@@ -6,6 +6,7 @@ import Cover from './Cover.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import Icon from './Icon.jsx'
 import { AlbumLink, ArtistLink } from './TrackLinks.jsx'
+import SoundWave from './SoundWave.jsx'
 
 export default function Player() {
   const { catalog } = useCatalog()
@@ -34,6 +35,7 @@ export default function Player() {
 
   return (
     <footer className="player glass">
+      <SoundWave playing={playing} />
       <div className="track-info">
         <Cover color={color} size="sm" image={current.cover_url} />
         <div>

@@ -6,6 +6,7 @@ import { usePlayerActions, usePlayerState } from '../PlayerContext.jsx'
 import { useCatalog } from '../CatalogContext.jsx'
 import Cover from '../components/Cover.jsx'
 import FavoriteButton from '../components/FavoriteButton.jsx'
+import PlayingBars from '../components/PlayingBars.jsx'
 import { ArtistLink } from '../components/TrackLinks.jsx'
 import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
@@ -89,7 +90,9 @@ function DiscoverHome() {
             const playlist = catalog.playlists.find((p) => String(p.id) === String(song.playlist))
             return (
               <div key={song.id} className={`release ${current.id === song.id ? 'active' : ''}`}>
-                <span className="release-number">{String(index + 1).padStart(2, '0')}</span>
+                {current.id === song.id
+                  ? <PlayingBars active={playing} className="release-bars" />
+                  : <span className="release-number">{String(index + 1).padStart(2, '0')}</span>}
                 <Cover color={playlist?.color ?? 'violet'} size="sm" image={song.cover_url} />
                 <span className="release-copy">
                   <strong><button className="text-button" type="button" onClick={() => play(song)}>{song.title}</button></strong>

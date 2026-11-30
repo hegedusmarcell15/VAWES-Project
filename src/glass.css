@@ -323,6 +323,17 @@ tr.row td:last-child{border-radius:0 12px 12px 0}
 tr.row.playing .t{color:color-mix(in srgb,var(--cyan) 55%,#fff); font-weight:600}
 .t-cell{display:flex; align-items:center; gap:.7rem}
 .result-artist{display:block; color:var(--text-dim); font-size:.72rem; margin-top:.15rem}
+.title-with-bars{display:inline-flex; align-items:center; gap:.45rem; min-width:0}
+.playing-bars{display:inline-flex; align-items:flex-end; justify-content:center; gap:2px; width:18px; height:15px; flex-shrink:0; vertical-align:middle; filter:drop-shadow(0 0 6px color-mix(in srgb,var(--cyan) 55%,transparent))}
+.playing-bars i{display:block; width:3px; height:100%; border-radius:999px; background:linear-gradient(180deg,#fff 0%,var(--cyan) 45%,var(--violet) 100%); transform:scaleY(.3); transform-origin:bottom; opacity:.8; will-change:transform}
+.playing-bars.is-playing i{animation-name:playing-bar; animation-timing-function:ease-in-out; animation-iteration-count:infinite}
+.playing-bars:not(.is-playing) i:nth-child(1){transform:scaleY(.42)}
+.playing-bars:not(.is-playing) i:nth-child(2){transform:scaleY(.7)}
+.playing-bars:not(.is-playing) i:nth-child(3){transform:scaleY(.5)}
+.playing-bars:not(.is-playing) i:nth-child(4){transform:scaleY(.3)}
+.release-bars{width:1.25rem}
+@keyframes playing-bar{0%,100%{transform:scaleY(.3); opacity:.6}40%{transform:scaleY(1); opacity:1}68%{transform:scaleY(.5); opacity:.8}}
+@media (prefers-reduced-motion:reduce){.playing-bars.is-playing i{animation:none; transform:scaleY(.55)}.playing-bars.is-playing i:nth-child(2){transform:scaleY(.8)}.playing-bars.is-playing i:nth-child(3){transform:scaleY(.4)}.playing-bars.is-playing i:nth-child(4){transform:scaleY(.65)}}
 mark{background:none; color:var(--pink); font-weight:bold}
 .empty{color:var(--text-dim); padding:2rem 0; font-size:.95rem}
 .empty b{color:#fff}
@@ -374,6 +385,9 @@ mark{background:none; color:var(--pink); font-weight:bold}
 
 /* lebegő lejátszó */
 .player{position:relative; z-index:2; border-radius:999px; padding:.7rem 1.5rem; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; margin:0 auto; width:min(980px,100%)}
+.player-wave{position:absolute; inset:0; z-index:0; border-radius:inherit; overflow:hidden; pointer-events:none; opacity:.8; -webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent); mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.player-wave canvas{display:block; width:100%; height:100%}
+.player>:not(.player-wave){position:relative; z-index:1}
 .track-info{display:flex; align-items:center; gap:.75rem; width:clamp(200px,24vw,300px)}
 .track-info p{margin:0; font-size:.88rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .track-info p:first-child{font-weight:600}

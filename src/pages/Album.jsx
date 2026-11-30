@@ -6,13 +6,14 @@ import { usePlayerActions, usePlayerState } from '../PlayerContext.jsx'
 import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
 import Cover from '../components/Cover.jsx'
 import FavoriteButton from '../components/FavoriteButton.jsx'
+import PlayingBars from '../components/PlayingBars.jsx'
 import { ArtistLink } from '../components/TrackLinks.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 
 export default function Album() {
   const { id } = useParams()
   const { catalog, status, updatePlaylist } = useCatalog()
-  const { current } = usePlayerState()
+  const { current, playing } = usePlayerState()
   const { play, playQueue } = usePlayerActions()
   const { t, playlistName } = useLanguage()
   const [selectedPlaylist, setSelectedPlaylist] = useState('')
@@ -65,7 +66,7 @@ export default function Album() {
             <thead><tr><th>#</th><th>{t('title')}</th><th>{t('duration')}</th><th /></tr></thead>
             <tbody>{tracks.map((song, index) => (
               <tr key={song.id} className={`row ${current.id === song.id ? 'playing' : ''}`} onClick={() => play(song, tracks)}>
-                <td>{index + 1}</td>
+                <td>{current.id === song.id ? <PlayingBars active={playing} /> : index + 1}</td>
                 <td>{song.title}</td>
                 <td>{fmt(song.duration_sec)}</td>
                 <td><FavoriteButton song={song} /></td>
