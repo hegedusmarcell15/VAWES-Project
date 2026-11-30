@@ -5,6 +5,7 @@ import Player from './Player.jsx'
 import { useCatalog } from '../CatalogContext.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import Icon from './Icon.jsx'
+import ColorPicker from './ColorPicker.jsx'
 import { useAuth } from '../AuthContext.jsx'
 import { isAllowedAdmin } from '../adminAccess.js'
 import { useTheme } from '../ThemeContext.jsx'
@@ -284,17 +285,15 @@ export default function Layout() {
             </div>
             <div className="custom-colors">
               <p className="appearance-label">{t('customColors')}</p>
-              {[
-                ['background', t('backgroundColor')],
-                ['violet', t('violetColor')],
-                ['cyan', t('cyanColor')],
-                ['pink', t('pinkColor')],
-              ].map(([key, label]) => (
-                <label key={key} className="color-control">
-                  <span>{label}</span>
-                  <span className="color-value"><input type="color" value={customTheme[key]} onChange={(event) => updateCustomColor(key, event.target.value)} /><code>{customTheme[key]}</code></span>
-                </label>
-              ))}
+              <ColorPicker
+                colors={[
+                  { key: 'background', label: t('backgroundColor'), value: customTheme.background },
+                  { key: 'violet', label: t('primaryColor'), value: customTheme.violet },
+                  { key: 'cyan', label: t('secondaryColor'), value: customTheme.cyan },
+                  { key: 'pink', label: t('accentColor'), value: customTheme.pink },
+                ]}
+                onChange={updateCustomColor}
+              />
             </div>
             <div className="play-style-section">
               <p className="appearance-label">{t('playButtonStyle')}</p>
