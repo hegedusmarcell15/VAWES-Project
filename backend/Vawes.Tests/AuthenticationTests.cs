@@ -125,7 +125,7 @@ public sealed class AuthenticationTests
     }
 
     [Fact]
-    public async Task AdminStatusAndEndpointsRequireDatabaseFlagAndAllowlistedEmail()
+    public async Task AdminStatusAndEndpointsFollowThePersistedAdminFlag()
     {
         using var factory = new VawesApplicationFactory();
         using var allowedAdmin = factory.CreateClient();
@@ -142,16 +142,20 @@ public sealed class AuthenticationTests
         Assert.True(currentUser.GetProperty("user").GetProperty("isAdmin").GetBoolean());
         Assert.Equal(HttpStatusCode.OK, (await allowedAdmin.GetAsync("/api/admin/users")).StatusCode);
 
+        // A grant made in the admin console must be enough on its own, even when the
+        // account is not part of the configured bootstrap allowlist.
         var unlistedLogin = await SignInAndGetUser(unlistedAdmin, "unlistedadmin", "StrongPass123");
-        Assert.False(unlistedLogin.GetProperty("user").GetProperty("isAdmin").GetBoolean());
+        Assert.True(unlistedLogin.GetProperty("user").GetProperty("isAdmin").GetBoolean());
         var unlistedCurrentUser = await unlistedAdmin.GetFromJsonAsync<JsonElement>("/api/auth/me");
-        Assert.False(unlistedCurrentUser.GetProperty("user").GetProperty("isAdmin").GetBoolean());
-        Assert.Equal(HttpStatusCode.Forbidden, (await unlistedAdmin.GetAsync("/api/admin/users")).StatusCode);
+        Assert.True(unlistedCurrentUser.GetProperty("user").GetProperty("isAdmin").GetBoolean());
+        Assert.Equal(HttpStatusCode.OK, (await unlistedAdmin.GetAsync("/api/admin/users")).StatusCode);
 
+        // Being on the configured list without the persisted flag is not enough.
         var listedLogin = await SignInAndGetUser(listedNonAdmin, "listeduser", "StrongPass123");
         Assert.False(listedLogin.GetProperty("user").GetProperty("isAdmin").GetBoolean());
         Assert.Equal(HttpStatusCode.Forbidden, (await listedNonAdmin.GetAsync("/api/admin/users")).StatusCode);
 
+        // Revoking the persisted flag removes access immediately.
         using (var scope = factory.Services.CreateScope())
         {
             var context = scope.ServiceProvider.GetRequiredService<VaweContext>();

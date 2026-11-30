@@ -423,7 +423,7 @@ export default function AdminDashboard() {
           <td>{item.username}</td>
           <td>{item.email}</td>
           <td><Badge ok={item.isAdmin} trueLabel={<Icon name="check" size={13} />} falseLabel="—" /></td>
-          <td>{formatDate(item.last_login_at)}</td>
+          <td>{formatDate(item.lastLoginAt)}</td>
           <td className="admin-actions">
             <button type="button" onClick={() => toggleAdmin(item)} disabled={busy}>
               {item.isAdmin ? t('adminDemote') : t('adminPromote')}
