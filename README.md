@@ -68,9 +68,9 @@ For databases created before the admin audit log, apply `backend/admin-audit-sch
 
 ## Administrator access
 
-Administrator status requires both the `is_admin` database flag and an email listed in `Admin:AllowedEmails`. Sign in at `/admin/login` to reach the console at `/admin`, which provides an overview, catalog, artist, user, playlist, upload, audit and status tabs. Links are shareable via `?tab=...`.
+Administrator status is controlled by the `is_admin` database flag. The `Admin:AllowedEmails` value is retained as a bootstrap reference for the site owners, but grants and revocations made in the console take effect immediately and do not require editing configuration. Sign in at `/admin/login` to reach the console at `/admin`, which provides an overview, catalog, artist, user, playlist, upload, audit and status tabs. Links are shareable via `?tab=...`.
 
-Upload requires only an administrator session cookie — sign in at `/login` or `/admin/login` with an allowlisted admin account. No API key is needed. It is available inside the console and at the standalone `/upload.html` page.
+Upload requires only an administrator session cookie — sign in at `/login` or `/admin/login` with an administrator account. No API key is needed. It is available inside the console and at the standalone `/upload.html` page.
 
 ## API documentation
 

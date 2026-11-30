@@ -12,7 +12,7 @@ namespace Vawes.Tests;
 public sealed class AdminConsoleTests
 {
     [Fact]
-    public async Task AdminEndpointsRequireAnAllowlistedSession()
+    public async Task AdminEndpointsRequireAnAdministratorSession()
     {
         using var factory = new VawesApplicationFactory();
         using var anonymous = factory.CreateClient();
@@ -108,6 +108,8 @@ public sealed class AdminConsoleTests
             $"/api/admin/users/{listenerId}",
             new { isAdmin = true });
         Assert.Equal(HttpStatusCode.OK, promote.StatusCode);
+        var promotedUser = await promote.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(promotedUser.GetProperty("isAdmin").GetBoolean());
 
         var reset = await client.PostAsync($"/api/admin/users/{listenerId}/reset-password", null);
         Assert.Equal(HttpStatusCode.OK, reset.StatusCode);

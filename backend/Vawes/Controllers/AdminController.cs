@@ -154,7 +154,8 @@ public sealed class AdminController(
             smtpConfigured = !string.IsNullOrWhiteSpace(configuration["Email:SmtpHost"]),
             resetUrlConfigured = !string.IsNullOrWhiteSpace(configuration["Frontend:PasswordResetUrl"]),
             storageReady = Directory.Exists(musicStorage.RootPath),
-            allowedAdmins = adminEmailAllowlist.AllowedEmailCount,
+            allowedAdmins = await context.Users.CountAsync(
+                user => user.IsAdmin, cancellationToken),
             apiDocsEnabled = true,
         });
     }
