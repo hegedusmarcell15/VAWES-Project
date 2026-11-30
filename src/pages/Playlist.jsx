@@ -6,6 +6,7 @@ import { usePlayerActions, usePlayerState } from '../PlayerContext.jsx'
 import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
 import Cover from '../components/Cover.jsx'
 import FavoriteButton from '../components/FavoriteButton.jsx'
+import PlayingBars from '../components/PlayingBars.jsx'
 import { AlbumLink, ArtistLink } from '../components/TrackLinks.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import Icon from '../components/Icon.jsx'
@@ -24,7 +25,7 @@ export default function Playlist() {
   const { id } = useParams()
   const { catalog, status, updatePlaylist, deletePlaylist, playlistError } = useCatalog()
   const { user } = useAuth()
-  const { current } = usePlayerState()
+  const { current, playing } = usePlayerState()
   const { play, playQueue } = usePlayerActions()
   const { t, playlistName } = useLanguage()
   const navigate = useNavigate()
@@ -129,7 +130,7 @@ export default function Playlist() {
           <thead><tr><th>#</th><th>{t('title')}</th><th>{t('album')}</th><th>{t('duration')}</th><th /></tr></thead>
           <tbody>{songs.map((song, index) => (
             <tr key={song.id} className={`row ${current.id === song.id ? 'playing' : ''}`} onClick={() => play(song, songs)}>
-              <td>{index + 1}</td>
+              <td>{current.id === song.id ? <PlayingBars active={playing} /> : index + 1}</td>
               <td><span className="t">{song.title}<small className="result-artist"><ArtistLink id={song.artist_id}>{song.artist}</ArtistLink></small></span></td>
               <td><AlbumLink id={song.album_id}>{song.album}</AlbumLink></td>
               <td>{fmt(song.duration_sec)}</td>

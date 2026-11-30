@@ -6,6 +6,7 @@ import { useCatalog } from '../CatalogContext.jsx'
 import Cover from '../components/Cover.jsx'
 import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
 import FavoriteButton from '../components/FavoriteButton.jsx'
+import PlayingBars from '../components/PlayingBars.jsx'
 import { AlbumLink, ArtistLink } from '../components/TrackLinks.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import Icon from '../components/Icon.jsx'
@@ -32,7 +33,7 @@ export default function Search() {
   const [chip, setChip] = useState('all')
   const [recent, setRecent] = useState(readRecentSearches)
   const searchInputRef = useRef(null)
-  const { current } = usePlayerState()
+  const { current, playing } = usePlayerState()
   const { play } = usePlayerActions()
   const { t, playlistName } = useLanguage()
   const term = q.trim()
@@ -137,7 +138,7 @@ export default function Search() {
                       <tr key={song.id} className={`row ${current.id === song.id ? 'playing' : ''}`} onClick={() => play(song)}>
                         <td><div className="t-cell">
                           <Cover color={playlist?.color ?? 'violet'} size="sm" image={song.cover_url} />
-                          <span className="t">{song.title}<small className="result-artist"><ArtistLink id={song.artist_id}>{song.artist}</ArtistLink></small></span>
+                          <span className="t"><span className="title-with-bars">{current.id === song.id && <PlayingBars active={playing} />}{song.title}</span><small className="result-artist"><ArtistLink id={song.artist_id}>{song.artist}</ArtistLink></small></span>
                         </div></td>
                         <td className="col-album"><AlbumLink id={song.album_id}>{song.album}</AlbumLink></td>
                         <td>{fmt(song.duration_sec)}</td>
