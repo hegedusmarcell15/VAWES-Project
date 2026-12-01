@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { COLORS, fmt, fmtClock } from '../catalogUtils.js'
 import { useCatalog } from '../CatalogContext.jsx'
@@ -21,9 +21,10 @@ export default function NowPlaying({ open, onClose, playStyle = 'prism' }) {
   const { current, playing, elapsed, duration, volume, muted, shuffle, repeat, queue, speed, sleepRemaining } = usePlayerState()
   const {
     toggle, seek, next, prev, changeVolume, toggleMute, toggleShuffle, cycleRepeat,
-    setSpeed, jumpTo, removeFromQueue, clearUpcoming, shuffleUpcoming,
+    setSpeed, jumpTo, removeFromQueue, clearUpcoming, shuffleUpcoming, reorderQueue,
   } = usePlayerActions()
   const closeRef = useRef(null)
+  const [draggedIndex, setDraggedIndex] = useState(null)
 
   useEffect(() => {
     if (!open) return undefined
@@ -71,6 +72,33 @@ export default function NowPlaying({ open, onClose, playStyle = 'prism' }) {
     } catch (error) {
       toast(error.message, 'error')
     }
+  }
+
+  const handleQueueDragStart = (event, index) => {
+    setDraggedIndex(index)
+    event.dataTransfer.setData('text/plain', String(index))
+    event.dataTransfer.effectAllowed = 'move'
+  }
+
+  const handleQueueDragOver = (event) => {
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'move'
+  }
+
+  const handleQueueDragEnd = () => {
+    setDraggedIndex(null)
+  }
+
+  const handleQueueDrop = (event, targetIndex) => {
+    const fromIndex = Number(event.dataTransfer.getData('text/plain'))
+    if (fromIndex < 0 || fromIndex === targetIndex) return
+    setDraggedIndex(null)
+    // upcoming is a slice of queue starting after the current track, so map
+    // the relative index back to an absolute queue index.
+    const activeIndex = queue.findIndex((song) => String(song.id) === String(current.id))
+    const absoluteFrom = activeIndex >= 0 ? activeIndex + 1 + fromIndex : fromIndex
+    const absoluteTo = activeIndex >= 0 ? activeIndex + 1 + targetIndex : targetIndex
+    reorderQueue(absoluteFrom, absoluteTo)
   }
 
   const coverSrc = current.cover_url ? resolveCoverSrc(current.cover_url) : ''
@@ -196,7 +224,16 @@ export default function NowPlaying({ open, onClose, playStyle = 'prism' }) {
                   const songColor = catalog.playlists.find((playlist) => String(playlist.id) === String(song.playlist))?.color ?? 'violet'
                   return (
                     <li key={`${song.id}-${index}`}>
-                      <button className="np-queue-row" type="button" onClick={() => jumpTo(song)}>
+                      <button
+                        className={`np-queue-row ${draggedIndex === index ? 'is-dragging' : ''}`}
+                        type="button"
+                        draggable
+                        onDragStart={(event) => handleQueueDragStart(event, index)}
+                        onDragOver={handleQueueDragOver}
+                        onDragEnd={handleQueueDragEnd}
+                        onDrop={(event) => handleQueueDrop(event, index)}
+                        onClick={() => jumpTo(song)}
+                      >
                         <span className="np-queue-index"><b>{String(index + 1).padStart(2, '0')}</b><Icon name="play" size={12} /></span>
                         <Cover color={songColor} size="sm" image={song.cover_url} />
                         <span className="np-queue-copy">

@@ -22,6 +22,8 @@ public partial class VaweContext : DbContext
     public virtual DbSet<AdminAuditEntry> AdminAuditLog { get; set; }
     public virtual DbSet<Follow> Follows { get; set; }
 
+    public virtual DbSet<RecentlyPlayed> RecentlyPlayed { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Album>(entity =>
@@ -212,6 +214,23 @@ public partial class VaweContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade).HasConstraintName("follows_follower_ibfk");
             entity.HasOne<User>().WithMany().HasForeignKey(e => e.FolloweeId)
                 .OnDelete(DeleteBehavior.Cascade).HasConstraintName("follows_followee_ibfk");
+        });
+
+        modelBuilder.Entity<RecentlyPlayed>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PRIMARY");
+            entity.ToTable("recently_played");
+            entity.HasIndex(e => new { e.UserId, e.PlayedAt }, "user_played_at");
+            entity.HasIndex(e => e.SongId, "song_id");
+            entity.Property(e => e.Id).HasColumnType("int(11)").HasColumnName("id");
+            entity.Property(e => e.UserId).HasColumnType("int(11)").HasColumnName("user_id");
+            entity.Property(e => e.SongId).HasColumnType("int(11)").HasColumnName("song_id");
+            entity.Property(e => e.PlayedAt).HasDefaultValueSql("'current_timestamp()'").HasColumnType("datetime").HasColumnName("played_at");
+
+            entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("recently_played_user_ibfk");
+            entity.HasOne(e => e.Song).WithMany().HasForeignKey(e => e.SongId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("recently_played_song_ibfk");
         });
 
         OnModelCreatingPartial(modelBuilder);

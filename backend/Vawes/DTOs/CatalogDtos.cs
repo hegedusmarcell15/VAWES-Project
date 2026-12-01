@@ -49,3 +49,14 @@ public sealed record PlaylistResponse(
     [property: JsonPropertyName("cover_url")] string? CoverUrl,
     [property: JsonPropertyName("song_ids")] IReadOnlyList<string> SongIds,
     [property: JsonPropertyName("is_public")] bool IsPublic = false);
+
+public sealed record RecentlyPlayedResponse(
+    string Id,
+    string Title,
+    string Artist,
+    [property: JsonPropertyName("artist_id")] string ArtistId,
+    string Album,
+    [property: JsonPropertyName("album_id")] string? AlbumId,
+    [property: JsonPropertyName("duration_sec")] int DurationSec,
+    [property: JsonPropertyName("cover_url")] string? CoverUrl,
+    [property: JsonPropertyName("played_at")] DateTime PlayedAt);

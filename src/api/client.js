@@ -108,6 +108,32 @@ export function streamUrl(id) {
   return `${apiBaseUrl}/songs/${encodeURIComponent(id)}/stream`
 }
 
+export async function recordPlay(songId) {
+  if (!apiBaseUrl) throw new ApiError('VITE_API_BASE_URL is not configured')
+  return apiGet(`playback/${encodeURIComponent(songId)}/play`, { method: 'POST' })
+}
+
+export async function fetchRecentlyPlayed(userId, { page = 1, pageSize = 50, signal } = {}) {
+  if (!apiBaseUrl) throw new ApiError('VITE_API_BASE_URL is not configured')
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) })
+  const path = userId
+    ? `playback/recent/${encodeURIComponent(userId)}?${params}`
+    : `playback/recent?${params}`
+  return apiGet(path, { signal })
+}
+
+export async function fetchFollowers(userId, { page = 1, pageSize = 50, signal } = {}) {
+  if (!apiBaseUrl) throw new ApiError('VITE_API_BASE_URL is not configured')
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) })
+  return apiGet(`profiles/${encodeURIComponent(userId)}/followers?${params}`, { signal })
+}
+
+export async function fetchFollowing(userId, { page = 1, pageSize = 50, signal } = {}) {
+  if (!apiBaseUrl) throw new ApiError('VITE_API_BASE_URL is not configured')
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) })
+  return apiGet(`profiles/${encodeURIComponent(userId)}/following?${params}`, { signal })
+}
+
 export function audioUrlForSong(song) {
   const source = song?.audio_url ?? song?.audio_file ?? song?.file_path ?? ''
   if (!source) return ''
