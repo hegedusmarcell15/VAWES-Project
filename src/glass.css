@@ -125,7 +125,9 @@ body{margin:0; font-family:"Segoe UI",ui-sans-serif,-apple-system,BlinkMacSystem
 
 .sidebar{width:230px; border-radius:24px; padding:1.2rem 1rem; flex-shrink:0; overflow-y:auto; display:flex; flex-direction:column}
 .brand{font-weight:bold; font-size:1.25rem; letter-spacing:.14em; margin-bottom:1.2rem}
-.sidebar nav a{display:block; color:var(--text-dim); text-decoration:none; padding:.55rem .8rem; margin:0 -.8rem; border-radius:12px; font-size:.92rem; transition:background .2s,color .2s}
+.sidebar nav a{display:flex; align-items:center; gap:.65rem; color:var(--text-dim); text-decoration:none; padding:.55rem .8rem; margin:0 -.8rem; border-radius:12px; font-size:.92rem; transition:background .2s,color .2s}
+.sidebar nav a .icon{opacity:.7; transition:opacity .2s,transform .2s}
+.sidebar nav a:hover .icon,.sidebar nav a.active .icon{opacity:1}
 .sidebar nav a:hover{color:#fff; background:linear-gradient(135deg,color-mix(in srgb,var(--violet) 20%,transparent),color-mix(in srgb,var(--cyan) 10%,transparent)); box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
 .sidebar nav a.active{color:#fff; font-weight:bold; background:rgba(255,255,255,.16); box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
 .label{color:var(--text-dim); font-size:.72rem; letter-spacing:.1em; text-transform:uppercase; margin:1.4rem 0 .5rem}
@@ -468,61 +470,79 @@ mark{background:none; color:var(--pink); font-weight:bold}
 .text-link:hover .icon{transform:translateX(3px)}
 .mood-card:hover .icon{transform:translate(2px,-2px)}
 
-@media (max-width:720px){
-  .app{height:auto; min-height:100vh; padding:.55rem; gap:.55rem; overflow-x:clip; overflow-y:visible}
-  .main{display:block; min-height:0; flex:none; padding-bottom:0}
-  .sidebar{position:fixed; left:.55rem; right:.55rem; bottom:.55rem; z-index:12; display:flex; flex-direction:row; align-items:center; gap:.35rem; width:auto; height:4rem; padding:.45rem; border-radius:20px; overflow:visible}
+@media (max-width:720px), (max-width:900px) and (max-height:500px) and (orientation:landscape){
+  .app{height:auto; min-height:100vh; padding:calc(.55rem + env(safe-area-inset-top)) .55rem .55rem; gap:.55rem; overflow-x:clip; overflow-y:visible}
+  .main{display:block; min-height:0; flex:none; padding-bottom:0; z-index:auto}
+  .sidebar{position:fixed; left:.55rem; right:.55rem; bottom:calc(.55rem + env(safe-area-inset-bottom)); z-index:12; display:flex; flex-direction:row; align-items:center; gap:.35rem; width:auto; height:4.1rem; padding:.35rem; border-radius:20px; overflow:visible}
   .sidebar .brand,.sidebar>.label,.sidebar>.pl-item,.language-picker{display:none}
-  .sidebar nav{display:flex; flex:1; align-items:stretch; gap:.2rem}
-  .sidebar nav a{flex:1; display:grid; place-items:center; min-width:0; margin:0; padding:.55rem .3rem; border-radius:13px; font-size:.72rem; text-align:center}
-  .profile-area{width:auto; margin:0; padding:0; border:0}
-  .profile-trigger{justify-content:center; width:3rem; height:3rem; padding:0; border-radius:14px}
+  .sidebar nav{display:flex; flex:1; align-items:stretch; gap:.15rem; min-width:0; overflow:visible}
+  .sidebar nav a{flex:1 1 0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.22rem; min-width:0; margin:0; padding:.35rem .12rem; border-radius:13px; font-size:.6rem; line-height:1.1; letter-spacing:.01em; text-align:center; white-space:nowrap}
+  .sidebar nav a .icon{width:1.15rem; height:1.15rem; opacity:.88}
+  .sidebar nav a span{max-width:100%; overflow:hidden; text-overflow:ellipsis}
+  .profile-area{width:auto; margin:0; padding:0; border:0; flex-shrink:0}
+  .profile-trigger{justify-content:center; width:2.9rem; height:2.9rem; padding:0; border-radius:14px}
   .profile-trigger-copy,.profile-trigger>.icon{display:none}
-  .profile-menu{left:auto; right:0; bottom:calc(100% + 6.3rem); width:min(275px,calc(100vw - 1.1rem)); max-height:calc(100vh - 8.1rem); overflow-y:auto; overscroll-behavior:contain}
-  .content{width:100%; min-height:0; height:auto; padding:.85rem .85rem calc(10rem + env(safe-area-inset-bottom)); border-radius:20px; overflow:visible}
+  .profile-menu{position:fixed; left:.55rem; right:.55rem; bottom:calc(4.65rem + env(safe-area-inset-bottom)); width:auto; max-height:calc(100dvh - 6rem); overflow-y:auto; overscroll-behavior:contain; z-index:14}
+  .content{width:100%; min-height:0; height:auto; padding:.85rem .85rem calc(15rem + env(safe-area-inset-bottom)); border-radius:20px; overflow:visible}
+  .app:not(:has(.player)) .content{padding-bottom:calc(6.4rem + env(safe-area-inset-bottom))}
   .progress{width:100%; min-width:0; order:3; gap:.45rem}
   .col-album{display:none}
-  .player{position:fixed; left:.55rem; right:.55rem; bottom:4.75rem; z-index:11; width:auto; margin:0; border-radius:22px; padding:.65rem .8rem .7rem; flex-wrap:wrap; row-gap:.45rem; column-gap:.65rem}
-  .track-info{width:auto; min-width:0; flex:1}
+  .player{position:fixed; left:.55rem; right:.55rem; bottom:calc(4.65rem + env(safe-area-inset-bottom)); z-index:11; width:auto; margin:0; border-radius:20px; padding:.55rem .7rem .6rem; flex-wrap:wrap; row-gap:.35rem; column-gap:.6rem}
+  .track-info{width:auto; min-width:0; flex:1 1 100%}
   .track-info>div{min-width:0}
-  .track-info p{max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-  .controls{margin-left:auto; gap:.7rem}
-  .controls button{min-width:2rem; min-height:2rem}
-  #playBtn{width:2.55rem; height:2.55rem}
-  .progress span{font-size:.65rem; flex-shrink:0}
+  .track-info .cover{width:2.2rem; height:2.2rem}
+  .track-info p{font-size:.8rem; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .track-info p.muted{font-size:.7rem}
+  .controls{flex:1 1 100%; margin:0; justify-content:space-between; gap:.2rem}
+  .controls button{min-width:2.4rem; min-height:2.4rem; border-radius:50%}
+  .controls button:hover{transform:none}
+  .controls button:active{transform:scale(.92)}
+  #playBtn{width:2.7rem; height:2.7rem}
+  .progress span{font-size:.65rem; flex-shrink:0; font-variant-numeric:tabular-nums}
   .sort-picker{margin-left:0; width:100%}
   .sort-trigger,.sort-menu{width:100%}
-  .welcome{min-height:220px; padding:1.2rem 1.1rem; margin:-.1rem 0 1.35rem; align-items:flex-start}
-  .hero-copy{max-width:calc(100% - 1.5rem); padding-top:.2rem}
-  .greeting{max-width:100%; white-space:normal; font-size:clamp(1.2rem,6vw,1.65rem)}
-  .welcome h1{max-width:100%; font-size:clamp(1.9rem,9vw,2.7rem); line-height:1.02}
-  .welcome-copy{max-width:68%; font-size:.78rem; line-height:1.4; margin-top:.8rem}
-  .welcome-orb{position:absolute; right:-2.5rem; bottom:-1.6rem; width:132px; height:132px; margin:0; opacity:.82}
+  .welcome{min-height:200px; padding:1.1rem 1rem; margin:-.1rem 0 1.25rem; align-items:flex-start; border-radius:20px}
+  .hero-copy{max-width:calc(100% - .75rem); padding-top:.15rem}
+  .greeting{max-width:100%; white-space:normal; font-size:clamp(1.05rem,5.4vw,1.5rem); margin-bottom:.55rem}
+  .welcome h1{max-width:100%; font-size:clamp(1.7rem,8.6vw,2.4rem); line-height:1.03}
+  .welcome-copy{max-width:66%; font-size:.76rem; line-height:1.45; margin-top:.65rem}
+  .welcome-orb{position:absolute; right:-2.6rem; bottom:-1.8rem; width:118px; height:118px; margin:0; opacity:.7}
   .release-list,.mood-row{grid-template-columns:1fr}
   .recent-row{grid-template-columns:repeat(3,minmax(0,1fr))}
   .section-heading{align-items:center; gap:.75rem}
   .section-heading h2{font-size:1.1rem}
   .section-heading .text-link{white-space:nowrap}
-  .release{padding:.55rem .5rem}
+  .release{padding:.5rem .45rem; gap:.55rem}
   .release-copy{min-width:0}
+  .release .favorite-button,.release .release-play{min-width:2.25rem; min-height:2.25rem}
   .mood-card{min-height:3.3rem}
   .playlist-header{align-items:center; gap:1rem; margin-bottom:1.2rem}
   .cover.big{width:92px; height:92px}
   table{min-width:0}
-  th,td{padding:.55rem .35rem; font-size:.78rem}
+  th,td{padding:.6rem .35rem; font-size:.78rem}
   td:nth-child(3),th:nth-child(3){display:none}
-  .appearance-modal{max-height:calc(100vh - 2rem); overflow-y:auto; padding:1rem}
+  tr.row{height:3.2rem}
+  .t-cell{gap:.55rem}
+  .t-cell .cover{width:2.1rem; height:2.1rem}
+  .favorite-button,.icon-action{min-width:2.35rem; min-height:2.35rem}
+  .search-box{max-width:none; margin-bottom:1rem}
+  .search-box input,.field,.sort-trigger,.cp-hex{font-size:1rem}
+  .chip{min-height:2.25rem; padding:.5rem .95rem}
+  .appearance-modal{max-height:calc(100dvh - 2rem); overflow-y:auto; padding:1rem}
 }
 @media (max-width:420px){
-  .content{padding:.7rem .7rem calc(10rem + env(safe-area-inset-bottom))}
-  .welcome{min-height:235px; padding:1rem}
-  .welcome-copy{max-width:72%}
-  .welcome-orb{right:-3.2rem; bottom:-2.2rem; width:125px; height:125px}
-  .track-info .cover{width:2.1rem; height:2.1rem}
-  .controls{gap:.35rem}
-  .controls button{min-width:1.75rem}
-  #playBtn{width:2.35rem; height:2.35rem}
+  .content{padding:.7rem .7rem calc(15rem + env(safe-area-inset-bottom))}
+  .welcome{min-height:190px; padding:.95rem .9rem}
+  .welcome-copy{max-width:66%}
+  .welcome-orb{right:-2.6rem; bottom:-2rem; width:104px; height:104px; opacity:.62}
+  .track-info .cover{width:2.05rem; height:2.05rem}
+  .controls{gap:.15rem}
+  .controls button{min-width:2.3rem}
+  #playBtn{width:2.6rem; height:2.6rem}
   .section-heading .text-link{font-size:.68rem}
+  .release-duration{display:none}
+  .sidebar nav a{font-size:.54rem; padding-left:0; padding-right:0}
+  .sidebar nav a .icon{width:1.05rem; height:1.05rem}
 }
 /* ha a böngésző nem tud backdrop-filtert, legyen olvasható sötét panel */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
@@ -539,9 +559,8 @@ mark{background:none; color:var(--pink); font-weight:bold}
 .volume-control button:hover{color:var(--cyan)}
 .volume-control input{width:100%; min-width:0; accent-color:var(--cyan)}
 .controls button:focus-visible,.volume-control button:focus-visible,.volume-control input:focus-visible{outline:2px solid var(--cyan); outline-offset:3px; border-radius:6px}
-@media (max-width:720px){
-  .player{width:auto; gap:.5rem}
-  .controls{gap:.7rem}
+@media (max-width:720px), (max-width:900px) and (max-height:500px) and (orientation:landscape){
+  .player{width:auto}
   .volume-control{width:82px}
 }
 .entity-link{display:block; min-width:0; color:inherit; text-decoration:none}
@@ -589,27 +608,68 @@ mark{background:none; color:var(--pink); font-weight:bold}
 .icon-action:disabled{opacity:.3; cursor:default; transform:none}
 .remove-track:hover{color:var(--pink)}
 .search-results table td:last-child,.search-results table th:last-child{width:2.7rem}
-@media (max-width:720px){
+@media (max-width:720px), (max-width:900px) and (max-height:500px) and (orientation:landscape){
   .entity-grid{grid-template-columns:repeat(auto-fill,minmax(125px,1fr)); gap:.6rem}
-  .artist-hero,.album-hero{align-items:center; gap:.8rem; padding:.8rem; border-radius:18px}
-  .artist-hero .cover,.album-hero .cover{width:88px}
-  .artist-hero h1,.album-hero h1{font-size:1.35rem}
+  .artist-hero,.album-hero{flex-direction:column; align-items:flex-start; gap:.9rem; padding:.9rem; border-radius:18px}
+  .artist-hero .cover,.album-hero .cover{width:104px}
+  .artist-hero h1,.album-hero h1{font-size:1.6rem}
+  .artist-hero>div,.album-hero>div{width:100%; min-width:0}
   .album-actions .field{max-width:100%; flex:1 1 100%}
-  .track-actions .favorite-button,.track-actions .icon-action{min-width:1.65rem; min-height:1.65rem}
+  .track-actions .favorite-button,.track-actions .icon-action{min-width:2.2rem; min-height:2.2rem}
 }
 
 /* Mobile: keep the tab bar inside the viewport and give the player room for the track title. */
-@media (max-width:720px){
-  .sidebar nav{min-width:0; overflow-x:auto; scrollbar-width:none}
-  .sidebar nav::-webkit-scrollbar{display:none}
-  .sidebar nav a{flex:1 0 auto; padding-inline:.7rem; white-space:nowrap}
-  .profile-area{flex-shrink:0}
-  .player{row-gap:.4rem}
-  .track-info{flex:1 1 100%}
-  .controls{flex:1; margin:0; justify-content:space-between}
+@media (max-width:720px), (max-width:900px) and (max-height:500px) and (orientation:landscape){
   .volume-control{display:none}
-  .content{padding-bottom:calc(13rem + env(safe-area-inset-bottom))}
 }
-@media (max-width:420px){
-  .content{padding-bottom:calc(13rem + env(safe-area-inset-bottom))}
+
+/* Phone sheets: modals dock to the bottom edge and scroll as one surface. */
+@media (max-width:560px){
+  .appearance-backdrop{padding:0; align-items:end}
+  .appearance-modal{width:100%; max-width:100%; max-height:92dvh; border-radius:22px 22px 0 0; padding:1rem 1rem calc(1.1rem + env(safe-area-inset-bottom)); animation:sheet-in .28s cubic-bezier(.22,1,.36,1) both}
+  .appearance-heading{position:sticky; top:-1rem; z-index:2; margin:-1rem -1rem .4rem; padding:1rem 1rem .85rem; background:linear-gradient(to bottom,color-mix(in srgb,var(--accent) 14%,var(--app-bg) 86%) 78%,transparent)}
+  .appearance-heading h2{font-size:1.2rem}
+  .appearance-close{width:2.5rem; height:2.5rem}
+  .theme-option{padding:.5rem; font-size:.72rem}
+  .theme-preview{width:2rem; height:1.7rem}
+  .cp-area{height:7.6rem}
+  .cp-hex{width:5.8rem}
+  .appearance-row{padding:.65rem 0}
+  .speed-option{padding:.55rem .25rem; font-size:.72rem}
+  .shortcuts-modal{border-radius:22px 22px 0 0}
+  .shortcut-row{font-size:.74rem}
 }
+@keyframes sheet-in{from{opacity:0; transform:translateY(18px)}to{opacity:1; transform:translateY(0)}}
+
+/* Narrow phones: trim chrome so headings and rows keep their breathing room. */
+@media (max-width:360px){
+  .content{padding-left:.6rem; padding-right:.6rem}
+  .welcome{padding:.9rem .85rem}
+  .welcome-copy{font-size:.72rem}
+  .section-heading h2{font-size:1rem}
+  .recent-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .entity-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .entity-card{padding:.55rem}
+  .tile{height:88px; font-size:.88rem}
+  .tabs,.chips{gap:.4rem}
+}
+
+/* Landscape phones: one compact player row so the page is not swallowed. */
+@media (max-width:900px) and (max-height:500px) and (orientation:landscape){
+  .sidebar{height:3.5rem; bottom:calc(.4rem + env(safe-area-inset-bottom))}
+  .sidebar nav a{flex-direction:row; gap:.3rem; font-size:.66rem; padding:.3rem .2rem}
+  .sidebar nav a .icon{width:1rem; height:1rem}
+  .profile-trigger{width:2.6rem; height:2.6rem}
+  .player{bottom:calc(4.1rem + env(safe-area-inset-bottom)); padding:.4rem .65rem .45rem; row-gap:.2rem}
+  .track-info{flex:1 1 auto; width:auto}
+  .track-info .cover{display:none}
+  .controls{flex:0 0 auto; gap:.1rem}
+  .controls button{min-width:2.2rem; min-height:2.2rem}
+  #playBtn{width:2.4rem; height:2.4rem}
+  .progress{order:0; flex:1 1 100%}
+  .content{padding-top:.6rem; padding-bottom:calc(9.5rem + env(safe-area-inset-bottom))}
+  .app:not(:has(.player)) .content{padding-bottom:calc(5rem + env(safe-area-inset-bottom))}
+  .welcome{min-height:0; padding:.85rem}
+  .profile-menu{bottom:calc(4.05rem + env(safe-area-inset-bottom))}
+}
+

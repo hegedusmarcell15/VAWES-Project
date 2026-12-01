@@ -158,5 +158,32 @@
 .admin-pager button:disabled{opacity:.45;cursor:not-allowed}
 .admin-upload-frame{padding:0;overflow:hidden}
 .admin-upload-frame iframe{display:block;width:100%;min-height:720px;border:0;background:transparent}
-@media(max-width:520px){.auth-page{padding:5.5rem 1rem 2rem}.auth-header{top:1.1rem}.admin-grid{grid-template-columns:1fr}.admin-toolbar{flex-wrap:wrap}.admin-upload-frame iframe{min-height:620px}}
+@media(max-width:720px), (max-width:900px) and (max-height:500px) and (orientation:landscape){
+  .auth-page{padding:4.7rem .8rem 2.2rem;grid-template-columns:minmax(0,1fr);place-items:start center}
+  .auth-header{top:calc(1.1rem + env(safe-area-inset-top));left:.9rem;right:.9rem}
+  .auth-card{width:100%;max-width:100%;min-width:0;border-radius:20px}
+  .admin-console{width:100%}
+  .admin-account{padding:.85rem}
+  .admin-account strong{font-size:.8rem;overflow-wrap:anywhere}
+  .admin-tabs{margin-left:-.15rem;margin-right:-.15rem;padding:.28rem;border-radius:12px}
+  .admin-tabs button{padding:.55rem .7rem;font-size:.74rem}
+  .admin-toolbar{flex-wrap:wrap}
+  .admin-toolbar label{flex:1 1 100%}
+  .auth-field input,.admin-toolbar input,.admin-inline-editor input,.admin-artist input,.admin-artist textarea{font-size:1rem}
+  .admin-table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  .admin-table{min-width:440px}
+  .admin-table th:first-child,.admin-table td:first-child{position:sticky;left:0;z-index:1;background:var(--app-bg)}
+  .admin-panel{padding:.7rem;min-width:0}
+  .admin-table th{white-space:nowrap}
+  .admin-grid{grid-template-columns:minmax(0,1fr)}
+  .admin-inline-editor{grid-template-columns:minmax(0,1fr)}
+  .admin-pager{gap:.6rem}
+  .admin-upload-frame iframe{min-height:78vh}
+}
+@media(max-width:400px){
+  .auth-page{padding-left:.65rem;padding-right:.65rem}
+  .auth-card{padding:1.1rem .9rem}
+  .admin-stats{grid-template-columns:1fr}
+  .admin-actions button{font-size:.7rem}
+}
 @media(prefers-reduced-motion:reduce){.auth-page *{scroll-behavior:auto;transition:none}}
