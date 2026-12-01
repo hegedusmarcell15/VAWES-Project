@@ -24,6 +24,9 @@ public sealed class AdminController(
 {
     private static readonly Regex InvalidSlugCharacters = new("[^a-z0-9]+", RegexOptions.Compiled);
     private const int AuditDetailLength = 500;
+    private const long MaxCoverImageBytes = 5 * 1024 * 1024;
+    private static readonly HashSet<string> AllowedCoverExtensions =
+        new(StringComparer.OrdinalIgnoreCase) { ".png", ".jpg", ".jpeg", ".webp", ".gif" };
 
     [HttpGet("users")]
     public async Task<IActionResult> Users(CancellationToken cancellationToken)
@@ -401,6 +404,41 @@ public sealed class AdminController(
         await context.SaveChangesAsync(cancellationToken);
         await LogAsync("song.artwork", song.Slug ?? song.Id.ToString(), image, cancellationToken);
         return Ok(new { coverUrl = image });
+    }
+
+    [HttpPost("songs/{id}/artwork/upload")]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxCoverImageBytes + 1024 * 16)]
+    [RequestSizeLimit(MaxCoverImageBytes + 1024 * 16)]
+    public async Task<IActionResult> UploadSongArtwork(string id, IFormFile? file, CancellationToken cancellationToken)
+    {
+        var song = await FindSong(id, cancellationToken);
+        if (song is null) return NotFound();
+        if (file is null || file.Length == 0)
+            return BadRequest(new ProblemDetails { Title = "Choose an image file." });
+        if (file.Length > MaxCoverImageBytes)
+            return BadRequest(new ProblemDetails { Title = "The image must be 5 MB or smaller." });
+
+        var extension = Path.GetExtension(file.FileName);
+        if (string.IsNullOrWhiteSpace(extension) || !AllowedCoverExtensions.Contains(extension))
+            return BadRequest(new ProblemDetails { Title = "Only PNG, JPG, WEBP or GIF images are supported." });
+
+        // Reject mismatched content types; fall back to extension when absent.
+        var contentType = file.ContentType ?? string.Empty;
+        if (contentType.Length > 0 && !contentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+            return BadRequest(new ProblemDetails { Title = "Only image files are supported." });
+
+        var targetPath = musicStorage.CreateCoverUploadPath(song.Id, extension.ToLowerInvariant());
+        await using (var destination = new FileStream(
+            targetPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true))
+        {
+            await file.CopyToAsync(destination, cancellationToken);
+        }
+
+        // API-relative URL; the client resolves it against the API origin.
+        song.CoverUrl = $"/api/songs/{song.Id}/cover-image";
+        await context.SaveChangesAsync(cancellationToken);
+        await LogAsync("song.artwork.upload", song.Slug ?? song.Id.ToString(), song.CoverUrl, cancellationToken);
+        return Ok(new { coverUrl = song.CoverUrl });
     }
 
     [HttpPost("songs/artwork/refresh")]

@@ -74,6 +74,15 @@ public sealed class SongsController(
         return PhysicalFile(filePath, "audio/mpeg", enableRangeProcessing: true);
     }
 
+    [HttpGet("{id:int}/cover-image")]
+    public IActionResult CoverImage(int id, CancellationToken cancellationToken)
+    {
+        if (!musicStorage.TryResolveCoverPath(id, out var filePath, out var contentType) ||
+            !System.IO.File.Exists(filePath))
+            return NotFound();
+        return PhysicalFile(filePath, contentType);
+    }
+
     [HttpPost]
     [Authorize(Policy = AdminEmailAllowlist.PolicyName)]
     [RequestSizeLimit(MaximumRequestBytes)]

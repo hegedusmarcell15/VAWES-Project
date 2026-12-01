@@ -259,6 +259,24 @@ export default function AdminDashboard() {
     }
   }
 
+  const uploadSongCover = async (id, file) => {
+    if (!file) return
+    setBusy(true)
+    setError('')
+    setMessage('')
+    try {
+      const form = new FormData()
+      form.append('file', file)
+      await apiGet(`admin/songs/${encodeURIComponent(id)}/artwork/upload`, { method: 'POST', body: form })
+      setMessage(t('adminArtworkUpdated'))
+      refresh()
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const remove = async (type, item) => {
     const confirmations = {
       song: 'adminConfirmDeleteSong',
@@ -376,6 +394,19 @@ export default function AdminDashboard() {
                 ['genre', t('adminGenre')],
                 ['coverUrl', t('adminCoverUrl')],
               ])}
+              <label className="admin-cover-upload">
+                <span>{t('adminUploadCover')}</span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  disabled={busy}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0]
+                    event.target.value = ''
+                    uploadSongCover(song.id, file)
+                  }}
+                />
+              </label>
             </td>
           )}
         </tr>

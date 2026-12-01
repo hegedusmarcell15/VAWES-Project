@@ -1,5 +1,16 @@
 import { memo } from 'react'
 import { COLORS } from '../catalogUtils.js'
+import { apiBaseUrl } from '../api/client.js'
+
+const apiOrigin = apiBaseUrl.replace(/\/api\/?$/, '')
+
+// Uploaded covers are stored as API-relative paths; resolve them against the
+// API origin. External (http/https) artwork URLs pass through untouched.
+function resolveCoverSrc(image) {
+  if (!image) return image
+  if (image.startsWith('/api/') || image.startsWith('/api')) return apiOrigin + image
+  return image
+}
 
 function Cover({ color, size = 'md', image }) {
   return (
@@ -10,7 +21,7 @@ function Cover({ color, size = 'md', image }) {
         '--cover-image': 'none',
       }}
     >
-      {image && <img src={image} alt="" loading="lazy" decoding="async" />}
+      {image && <img src={resolveCoverSrc(image)} alt="" loading="lazy" decoding="async" />}
     </span>
   )
 }
