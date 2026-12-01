@@ -16,6 +16,8 @@ const paths = {
   heart: <path d="M20.4 9.1c0 4-8.4 9.7-8.4 9.7s-8.4-5.7-8.4-9.7a4.6 4.6 0 0 1 8.4-2.5 4.6 4.6 0 0 1 8.4 2.5Z" />,
   music: <><path d="M9.2 18.2V6.8l9.2-2v11.2" /><ellipse cx="6.6" cy="18.2" rx="2.6" ry="2" /><ellipse cx="15.8" cy="16" rx="2.6" ry="2" /></>,
   queue: <><path d="M4 7h10M4 12h10M4 17h5.5" /><path d="M17.4 8.2v8.4" /><circle cx="17.4" cy="18.3" r="1.6" fill="currentColor" stroke="none" /></>,
+  more: <><circle cx="6" cy="12" r="1.5" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" /><circle cx="18" cy="12" r="1.5" fill="currentColor" stroke="none" /></>,
+  wifiOff: <><path d="M4.2 8.4a12 12 0 0 1 3.6-1.9" /><path d="M15.9 6.4a12 12 0 0 1 3.9 2" /><path d="M7.4 11.4a7.4 7.4 0 0 1 3-1.2" /><path d="M16.6 10.9a7.4 7.4 0 0 1 .9.5" /><path d="M10.2 14.4a3.4 3.4 0 0 1 3.6 0" /><circle cx="12" cy="17.8" r="1.1" fill="currentColor" stroke="none" /><path d="m4 4 16 16" /></>,
   edit: <><path d="m14.2 5.2 4.6 4.6" /><path d="M4.5 19.5 5 15.8 18.2 2.6a2 2 0 0 1 2.8 2.8L7.8 18.6l-3.3.9Z" /></>,
   plus: <path d="M12 5.2v13.6M5.2 12h13.6" />,
   up: <path d="m6.2 14.4 5.8-5.8 5.8 5.8" />,

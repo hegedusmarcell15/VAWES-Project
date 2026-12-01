@@ -1,25 +1,17 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { fmt } from '../catalogUtils.js'
+import { fmt, shuffleSongs } from '../catalogUtils.js'
 import { useCatalog } from '../CatalogContext.jsx'
 import { usePlayerActions, usePlayerState } from '../PlayerContext.jsx'
 import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
 import Cover from '../components/Cover.jsx'
 import FavoriteButton from '../components/FavoriteButton.jsx'
+import TrackMenu from '../components/TrackMenu.jsx'
 import PlayingBars from '../components/PlayingBars.jsx'
 import { AlbumLink, ArtistLink } from '../components/TrackLinks.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import Icon from '../components/Icon.jsx'
 import { useAuth } from '../AuthContext.jsx'
-
-function shuffleSongs(songs) {
-  const shuffled = [...songs]
-  for (let index = shuffled.length - 1; index > 0; index -= 1) {
-    const target = Math.floor(Math.random() * (index + 1))
-    ;[shuffled[index], shuffled[target]] = [shuffled[target], shuffled[index]]
-  }
-  return shuffled
-}
 
 export default function Playlist() {
   const { id } = useParams()
@@ -136,6 +128,7 @@ export default function Playlist() {
               <td>{fmt(song.duration_sec)}</td>
               <td className="track-actions">
                 <FavoriteButton song={song} />
+                {!editing && <TrackMenu song={song} />}
                 {editing && (
                   <>
                     <button className="icon-action" type="button" aria-label={`${t('moveUp')}: ${song.title}`} disabled={index === 0} onClick={(event) => { event.stopPropagation(); moveSong(index, -1) }}><Icon name="up" size={16} /></button>

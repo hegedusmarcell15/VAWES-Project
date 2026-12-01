@@ -3,6 +3,7 @@ import { useLanguage } from '../LanguageContext.jsx'
 import Icon from './Icon.jsx'
 import { useAuth } from '../AuthContext.jsx'
 import { useNavigate } from 'react-router-dom'
+import { toast } from '../toast.js'
 
 export default function FavoriteButton({ song, className = '' }) {
   const { favorites, favoriteError, toggleFavorite } = useCatalog()
@@ -24,7 +25,9 @@ export default function FavoriteButton({ song, className = '' }) {
           navigate('/login')
           return
         }
-        toggleFavorite(song.id)
+        void toggleFavorite(song.id).then((ok) => {
+          if (ok) toast(isFavorite ? t('removedFromFavorites') : t('addedToFavorites'))
+        })
       }}
     >
       <Icon name="heart" size={17} />

@@ -1,0 +1,210 @@
+import { useEffect, useMemo, useRef } from 'react'
+import { createPortal } from 'react-dom'
+import { fmt, fmtClock } from '../catalogUtils.js'
+import { useCatalog } from '../CatalogContext.jsx'
+import { usePlayerActions, usePlayerState } from '../PlayerContext.jsx'
+import { useAuth } from '../AuthContext.jsx'
+import { useLanguage } from '../LanguageContext.jsx'
+import Cover from './Cover.jsx'
+import FavoriteButton from './FavoriteButton.jsx'
+import Icon from './Icon.jsx'
+import { AlbumLink, ArtistLink } from './TrackLinks.jsx'
+import { toast } from '../toast.js'
+
+const SPEEDS = [0.75, 1, 1.25, 1.5]
+
+export default function NowPlaying({ open, onClose, playStyle = 'prism' }) {
+  const { catalog, updatePlaylist } = useCatalog()
+  const { user } = useAuth()
+  const { t, playlistName } = useLanguage()
+  const { current, playing, elapsed, duration, volume, muted, shuffle, repeat, queue, speed, sleepRemaining } = usePlayerState()
+  const {
+    toggle, seek, next, prev, changeVolume, toggleMute, toggleShuffle, cycleRepeat,
+    setSpeed, jumpTo, removeFromQueue, clearUpcoming, shuffleUpcoming,
+  } = usePlayerActions()
+  const closeRef = useRef(null)
+
+  useEffect(() => {
+    if (!open) return undefined
+    closeRef.current?.focus()
+    const onKey = (event) => {
+      if (event.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose, open])
+
+  const upcoming = useMemo(() => {
+    if (!queue.length) return []
+    const index = current ? queue.findIndex((song) => String(song.id) === String(current.id)) : -1
+    return index >= 0 ? queue.slice(index + 1) : queue
+  }, [current, queue])
+
+  const personalPlaylists = useMemo(
+    () => catalog.playlists.filter((playlist) => playlist.type === 'mine'),
+    [catalog.playlists],
+  )
+
+  if (!open || !current) return null
+
+  const color = catalog.playlists.find((playlist) => String(playlist.id) === String(current.playlist))?.color ?? 'violet'
+  const total = duration || current.duration_sec || 0
+  const repeatLabel = repeat === 'one' ? t('repeatOne') : repeat === 'all' ? t('repeatAll') : t('repeatOff')
+
+  const cycleSpeed = () => {
+    const index = SPEEDS.indexOf(speed)
+    setSpeed(SPEEDS[(index + 1) % SPEEDS.length])
+  }
+
+  const addToPlaylist = async (playlistId) => {
+    const playlist = catalog.playlists.find((item) => String(item.id) === String(playlistId))
+    if (!playlist) return
+    const ids = (playlist.song_ids ?? []).map(String)
+    if (ids.includes(String(current.id))) {
+      toast(t('playlistAddDuplicate'), 'info')
+      return
+    }
+    try {
+      await updatePlaylist(playlist.id, { song_ids: [...ids, current.id] })
+      toast(t('playlistAddSuccess'))
+    } catch (error) {
+      toast(error.message, 'error')
+    }
+  }
+
+  return createPortal(
+    <div
+      className="np-backdrop"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+    >
+      <section className="np-panel glass" role="dialog" aria-modal="true" aria-labelledby="np-title">
+        <div className="np-head">
+          <div>
+            <p className="eyebrow">{t('nowPlaying')}</p>
+            <h2 id="np-title">{current.title}</h2>
+          </div>
+          <button ref={closeRef} className="appearance-close" type="button" aria-label={t('close')} onClick={onClose}>
+            <Icon name="close" size={17} />
+          </button>
+        </div>
+
+        <div className="np-main">
+          <div className={`np-art ${playing ? 'is-playing' : ''}`}>
+            <Cover color={color} size="big" image={current.cover_url} />
+          </div>
+          <div className="np-info">
+            <p className="np-artist"><ArtistLink id={current.artist_id}>{current.artist}</ArtistLink></p>
+            <p className="np-album"><AlbumLink id={current.album_id}>{current.album}</AlbumLink></p>
+            <div className="np-progress">
+              <span>{fmt(elapsed)}</span>
+              <input
+                className="np-range"
+                type="range"
+                min="0"
+                max={total || 1}
+                step="1"
+                value={Math.min(elapsed, total)}
+                aria-label={`${current.title} progress`}
+                onChange={(event) => seek(event.target.value)}
+              />
+              <span>{fmt(total)}</span>
+            </div>
+            <div className="np-controls">
+              <button type="button" className={shuffle ? 'is-active' : ''} aria-label={t('shuffle')} aria-pressed={shuffle} onClick={toggleShuffle}>
+                <Icon name="shuffle" />
+              </button>
+              <button type="button" aria-label={t('previous')} onClick={prev}><Icon name="previous" /></button>
+              <button type="button" className={`np-play play-style-${playStyle} ${playing ? 'is-playing' : ''}`} aria-label={playing ? t('pause') : t('play')} onClick={toggle}>
+                <Icon name={playing ? 'pause' : 'play'} size={18} />
+              </button>
+              <button type="button" aria-label={t('next')} onClick={next}><Icon name="next" /></button>
+              <button type="button" className={repeat !== 'off' ? 'is-active' : ''} aria-label={repeatLabel} title={repeatLabel} aria-pressed={repeat !== 'off'} onClick={cycleRepeat}>
+                <Icon name={repeat === 'one' ? 'repeatOne' : 'repeat'} />
+              </button>
+            </div>
+            <div className="np-tools">
+              <button type="button" className="np-tool" onClick={cycleSpeed} aria-label={t('playbackSpeed')} title={t('playbackSpeed')}>{speed}×</button>
+              <FavoriteButton song={current} className="np-fav" />
+              <label className="np-volume">
+                <button type="button" aria-label={muted || volume === 0 ? t('unmute') : t('mute')} onClick={toggleMute}>
+                  <Icon name={muted || volume === 0 ? 'volumeMuted' : 'volume'} size={16} />
+                </button>
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.01"
+                  value={muted ? 0 : volume}
+                  aria-label={t('volume')}
+                  onChange={(event) => changeVolume(event.target.value)}
+                />
+              </label>
+              {sleepRemaining > 0 && <span className="np-sleep">{t('sleepEndsIn')} {fmtClock(sleepRemaining)}</span>}
+            </div>
+            {user && personalPlaylists.length > 0 && (
+              <label className="np-add">
+                <span>{t('addToPlaylist')}</span>
+                <select value="" onChange={(event) => addToPlaylist(event.target.value)}>
+                  <option value="" disabled>{t('choosePlaylist')}</option>
+                  {personalPlaylists.map((playlist) => (
+                    <option key={playlist.id} value={playlist.id}>{playlistName(playlist.id)}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+        </div>
+
+        <div className="np-queue">
+          <div className="np-queue-head">
+            <h3>{t('upNext')}</h3>
+            <div className="np-queue-actions">
+              {upcoming.length > 1 && (
+                <button className="np-queue-action" type="button" onClick={shuffleUpcoming} title={t('shuffleQueue')} aria-label={t('shuffleQueue')}>
+                  <Icon name="shuffle" size={14} /><span>{t('shuffleQueue')}</span>
+                </button>
+              )}
+              {upcoming.length > 0 && (
+                <button className="text-button" type="button" onClick={clearUpcoming}>{t('clearUpcoming')}</button>
+              )}
+            </div>
+          </div>
+          {upcoming.length === 0 ? (
+            <p className="np-queue-empty">{t('queueEmpty')}</p>
+          ) : (
+            <ol className="np-queue-list">
+              {upcoming.map((song, index) => {
+                const songColor = catalog.playlists.find((playlist) => String(playlist.id) === String(song.playlist))?.color ?? 'violet'
+                return (
+                  <li key={`${song.id}-${index}`}>
+                    <button className="np-queue-row" type="button" onClick={() => jumpTo(song)}>
+                      <span className="np-queue-index">{String(index + 1).padStart(2, '0')}</span>
+                      <Cover color={songColor} size="xs" image={song.cover_url} />
+                      <span className="np-queue-copy">
+                        <strong>{song.title}</strong>
+                        <small>{song.artist}</small>
+                      </span>
+                      <span className="np-queue-time">{fmt(song.duration_sec)}</span>
+                    </button>
+                    <button
+                      className="icon-action np-queue-remove"
+                      type="button"
+                      aria-label={`${t('removeFromQueue')}: ${song.title}`}
+                      onClick={() => removeFromQueue(song.id)}
+                    >
+                      <Icon name="close" size={14} />
+                    </button>
+                  </li>
+                )
+              })}
+            </ol>
+          )}
+        </div>
+      </section>
+    </div>,
+    document.body,
+  )
+}

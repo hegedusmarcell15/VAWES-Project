@@ -34,7 +34,7 @@ function getHeadline(language) {
 function DiscoverHome() {
   const { catalog, status } = useCatalog()
   const { current, recent, playing } = usePlayerState()
-  const { play, toggle } = usePlayerActions()
+  const { play, toggle, clearRecent } = usePlayerActions()
   const { language, t, playlistName } = useLanguage()
   const { user } = useAuth()
   const displayName = user?.username ?? t('account')
@@ -114,6 +114,7 @@ function DiscoverHome() {
               <p className="eyebrow">{t('forYou')}</p>
               <h2>{t('recent')}</h2>
             </div>
+            <button className="text-button recent-clear" type="button" onClick={clearRecent}>{t('clearRecent')}</button>
           </div>
           <div className="recent-row">
             {recentSongs.map((song) => {

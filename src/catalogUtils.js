@@ -21,3 +21,21 @@ export const norm = (value) => String(value ?? '')
   .replace(/[^\p{L}\p{N}]+/gu, ' ')
   .trim()
   .replace(/\s+/g, ' ')
+
+export const shuffleSongs = (songs) => {
+  const shuffled = [...songs]
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const target = Math.floor(Math.random() * (index + 1))
+    ;[shuffled[index], shuffled[target]] = [shuffled[target], shuffled[index]]
+  }
+  return shuffled
+}
+
+export const totalMinutes = (songs) => Math.round(
+  songs.reduce((total, song) => total + (Number(song.duration_sec) || 0), 0) / 60,
+)
+
+export const fmtClock = (milliseconds) => {
+  const total = Math.max(0, Math.ceil((Number(milliseconds) || 0) / 1000))
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
+}

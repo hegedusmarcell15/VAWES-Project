@@ -6,6 +6,7 @@ import { useCatalog } from '../CatalogContext.jsx'
 import Cover from '../components/Cover.jsx'
 import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
 import FavoriteButton from '../components/FavoriteButton.jsx'
+import TrackMenu from '../components/TrackMenu.jsx'
 import PlayingBars from '../components/PlayingBars.jsx'
 import { AlbumLink, ArtistLink } from '../components/TrackLinks.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
@@ -142,7 +143,7 @@ export default function Search() {
                         </div></td>
                         <td className="col-album"><AlbumLink id={song.album_id}>{song.album}</AlbumLink></td>
                         <td>{fmt(song.duration_sec)}</td>
-                        <td><FavoriteButton song={song} /></td>
+                        <td><FavoriteButton song={song} /><TrackMenu song={song} /></td>
                       </tr>
                     )
                   })}
