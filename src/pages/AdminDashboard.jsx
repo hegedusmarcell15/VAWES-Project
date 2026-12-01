@@ -121,7 +121,10 @@ export default function AdminDashboard() {
             break
           case 'artists': {
             const artists = await apiList('artists', { search, size: 100 })
-            result = { items: artists, total: artists.length }
+            // apiList returns a PageResult { items, total, ... }; use .items.
+            const artistItems = Array.isArray(artists) ? artists : (artists?.items ?? [])
+            const artistTotal = Array.isArray(artists) ? artists.length : (artists?.total ?? artistItems.length)
+            result = { items: artistItems, total: artistTotal }
             break
           }
           case 'users': {
