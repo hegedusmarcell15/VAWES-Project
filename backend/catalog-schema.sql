@@ -12,6 +12,9 @@ ALTER TABLE `albums`
 ALTER TABLE `songs`
   ADD COLUMN `slug` varchar(255) DEFAULT NULL;
 
+ALTER TABLE `songs`
+  ADD COLUMN `cover_url` varchar(500) DEFAULT NULL;
+
 ALTER TABLE `playlists`
   ADD COLUMN `slug` varchar(160) DEFAULT NULL,
   ADD COLUMN `color` varchar(32) NOT NULL DEFAULT 'violet',

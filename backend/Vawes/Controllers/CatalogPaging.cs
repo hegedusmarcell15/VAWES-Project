@@ -16,7 +16,7 @@ internal static class CatalogPaging
         song.Artist.Slug ?? song.Artist.Id.ToString(),
         song.Album?.Slug,
         song.DurationSec,
-        song.Album?.CoverUrl ?? song.Artist.CoverUrl,
+        song.CoverUrl ?? song.Album?.CoverUrl ?? song.Artist.CoverUrl,
         song.Playlists.OrderBy(playlist => playlist.Id)
             .Select(playlist => playlist.Slug ?? playlist.Id.ToString())
             .FirstOrDefault(),

@@ -111,6 +111,7 @@ public partial class VaweContext : DbContext
             entity.Property(e => e.ArtistId).HasColumnType("int(11)").HasColumnName("artist_id");
             entity.Property(e => e.DurationSec).HasColumnType("int(11)").HasColumnName("duration_sec");
             entity.Property(e => e.FilePath).HasMaxLength(500).HasColumnName("file_path");
+            entity.Property(e => e.CoverUrl).HasMaxLength(500).HasColumnName("cover_url");
             entity.Property(e => e.Genre).HasMaxLength(100).HasDefaultValueSql("'NULL'").HasColumnName("genre");
             entity.Property(e => e.Slug).HasMaxLength(255).HasColumnName("slug");
             entity.Property(e => e.Title).HasMaxLength(200).HasColumnName("title");

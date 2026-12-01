@@ -28,11 +28,21 @@ namespace Vawes
             builder.Services.AddSingleton<Vawes.Services.MusicStorage>();
             builder.Services.AddScoped<Vawes.Services.EmailService>();
             builder.Services.AddMemoryCache();
+            // Open-source artwork provider first (MusicBrainz + Cover Art Archive),
+            // proprietary Deezer as a fallback. Both require no API key.
+            builder.Services.AddHttpClient<Vawes.Services.CoverArtArchiveLookup>(client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(8);
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("VAWES/1.0 (+https://vawes.app)");
+            });
             builder.Services.AddHttpClient<Vawes.Services.DeezerArtworkLookup>(client =>
             {
                 client.Timeout = TimeSpan.FromSeconds(3);
-                client.DefaultRequestHeaders.UserAgent.ParseAdd("VAWES/1.0");
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("VAWES/1.0 (+https://vawes.app)");
             });
+            builder.Services.AddTransient<Vawes.Services.IArtworkLookup>(sp => new Vawes.Services.ChainedArtworkLookup(
+                sp.GetRequiredService<Vawes.Services.CoverArtArchiveLookup>(),
+                sp.GetRequiredService<Vawes.Services.DeezerArtworkLookup>()));
 
             builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
                 .AddCookie(options =>

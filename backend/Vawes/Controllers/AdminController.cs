@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -19,7 +19,7 @@ public sealed class AdminController(
     VaweContext context,
     AdminEmailAllowlist adminEmailAllowlist,
     MusicStorage musicStorage,
-    DeezerArtworkLookup artworkLookup,
+    IArtworkLookup artworkLookup,
     IConfiguration configuration) : ControllerBase
 {
     private static readonly Regex InvalidSlugCharacters = new("[^a-z0-9]+", RegexOptions.Compiled);
@@ -368,6 +368,61 @@ public sealed class AdminController(
         return Ok(new { coverUrl });
     }
 
+    [HttpPost("songs/{id}/artwork")]
+    public async Task<IActionResult> RefreshSongArtwork(string id, CancellationToken cancellationToken)
+    {
+        int? numericId = int.TryParse(id, out var parsedId) ? parsedId : null;
+        var song = await context.Songs.Include(item => item.Artist).Include(item => item.Album)
+            .FirstOrDefaultAsync(item => item.Slug == id ||
+                (numericId.HasValue && item.Id == numericId.Value), cancellationToken);
+        if (song is null) return NotFound();
+
+        var image = await artworkLookup.FindTrackImageAsync(
+            song.Title, song.Artist.Name, song.Album?.Title, cancellationToken);
+        if (string.IsNullOrWhiteSpace(image))
+            return NotFound(new ProblemDetails { Title = "No artwork was found for this track." });
+
+        song.CoverUrl = image;
+        await context.SaveChangesAsync(cancellationToken);
+        await LogAsync("song.artwork", song.Slug ?? song.Id.ToString(), image, cancellationToken);
+        return Ok(new { coverUrl = image });
+    }
+
+    [HttpPost("songs/artwork/refresh")]
+    public async Task<IActionResult> RefreshAllSongArtwork(CancellationToken cancellationToken)
+    {
+        var songs = await context.Songs.Include(item => item.Artist).Include(item => item.Album)
+            .OrderBy(item => item.Id).ToListAsync(cancellationToken);
+
+        var updated = 0;
+        var missing = 0;
+        foreach (var song in songs)
+        {
+            // Only fill tracks that currently have no artwork anywhere; never
+            // override a per-track, album or artist image that already exists.
+            var hasEffectiveArtwork =
+                !string.IsNullOrWhiteSpace(song.CoverUrl) ||
+                !string.IsNullOrWhiteSpace(song.Album?.CoverUrl) ||
+                !string.IsNullOrWhiteSpace(song.Artist.CoverUrl);
+            if (hasEffectiveArtwork) continue;
+
+            var image = await artworkLookup.FindTrackImageAsync(
+                song.Title, song.Artist.Name, song.Album?.Title, cancellationToken);
+            if (string.IsNullOrWhiteSpace(image))
+            {
+                missing++;
+                continue;
+            }
+
+            song.CoverUrl = image;
+            updated++;
+        }
+
+        if (updated > 0) await context.SaveChangesAsync(cancellationToken);
+        await LogAsync("songs.artwork.refresh", "songs", $"updated={updated} missing={missing}", cancellationToken);
+        return Ok(new { updated, missing, total = songs.Count });
+    }
+
     [HttpGet("playlists")]
     public async Task<IActionResult> Playlists(
         [FromQuery] string? search,
@@ -634,3 +689,4 @@ public sealed class AdminController(
         public int? ReleaseYear { get; set; }
     }
 }
+

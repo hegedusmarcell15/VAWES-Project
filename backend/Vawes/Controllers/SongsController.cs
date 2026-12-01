@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using System.Text;
@@ -15,7 +15,7 @@ namespace Vawes.Controllers;
 public sealed class SongsController(
     VaweContext context,
     MusicStorage musicStorage,
-    DeezerArtworkLookup artworkLookup,
+    IArtworkLookup artworkLookup,
     ILogger<SongsController> logger) : ControllerBase
 {
     private const long MaximumUploadBytes = 50 * 1024 * 1024;
@@ -177,6 +177,15 @@ public sealed class SongsController(
                 FilePath = musicStorage.GetDatabasePath(fullPath),
                 UploadedAt = DateTime.UtcNow,
             };
+
+            // Per-track artwork from an open-source provider (MusicBrainz +
+            // Cover Art Archive), falling back to proprietary Deezer, then to
+            // album/artist artwork. Never blocks upload on failure.
+            var trackImage = await artworkLookup.FindTrackImageAsync(
+                song.Title, artistEntity.Name, cleanAlbum, cancellationToken);
+            if (!string.IsNullOrWhiteSpace(trackImage))
+                song.CoverUrl = trackImage;
+
             context.Songs.Add(song);
             await context.SaveChangesAsync(cancellationToken);
             songPersisted = true;
@@ -383,3 +392,4 @@ public sealed class SongsController(
         return string.IsNullOrWhiteSpace(slug) ? "song" : slug;
     }
 }
+
