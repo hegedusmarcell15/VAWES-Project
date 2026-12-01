@@ -190,6 +190,7 @@ export default function ProfilePage() {
         )}
 
         <div className="profile-identity">
+          <p className="profile-eyebrow">{t('profile')}</p>
           <h1>{profile.username}</h1>
           <div className="profile-stats">
             <span><strong>{profile.followers}</strong> {t('followers')}</span>
