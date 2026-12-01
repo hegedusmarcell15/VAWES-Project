@@ -15,6 +15,7 @@ import { useLanguage } from '../LanguageContext.jsx'
 import Icon from '../components/Icon.jsx'
 import { useAuth } from '../AuthContext.jsx'
 import { exportPlaylistJson, exportPlaylistText } from '../api/playlistIO.js'
+import CollaboratorsPanel from '../components/CollaboratorsPanel.jsx'
 
 export default function Playlist() {
   const { id } = useParams()
@@ -30,8 +31,7 @@ export default function Playlist() {
   const coverFileRef = useRef(null)
   const [draggedIndex, setDraggedIndex] = useState(null)
   const localPlaylist = catalog.playlists.find((item) => String(item.id) === String(id))
-  const hasLocal = Boolean(localPlaylist)
-  // Playlists that are not in the catalog (someone else's public playlist, opened
+  const hasLocal = Boolean(localPlaylist)  // Playlists that are not in the catalog (someone else's public playlist, opened
   // from their profile) are fetched on their own and shown read-only.
   const [remote, setRemote] = useState(null)
   const [remoteStatus, setRemoteStatus] = useState('idle') // idle | loading | ready | error
@@ -139,7 +139,9 @@ export default function Playlist() {
     setDraggedIndex(null)
     moveSongTo(fromIndex, targetIndex)
   }
-  const isPersonal = Boolean(user && localPlaylist && playlist.type === 'mine')
+  const isOwner = Boolean(user && localPlaylist && playlist.type === 'mine' && playlist.is_owner !== false)
+  const canEdit = Boolean(user && localPlaylist && playlist.type === 'mine' && playlist.can_edit !== false)
+  const isPersonal = canEdit
   const addSong = (songId) => {
     const song = catalog.songs.find((item) => String(item.id) === String(songId))
     if (song && !songs.some((item) => String(item.id) === String(song.id)))
@@ -174,7 +176,7 @@ export default function Playlist() {
   return (
     <>
       <section className={`playlist-header ${editing ? 'is-editing' : ''}`}>
-        {editing && isPersonal ? (
+        {editing && isOwner ? (
           <div className="cover-edit">
             <button className="cover-edit-btn" type="button" aria-label={t('changePhoto')} onClick={() => coverFileRef.current?.click()}>
               <Cover color={playlist.color} size="big" image={playlist.cover_url} />
@@ -192,7 +194,7 @@ export default function Playlist() {
         ) : <Cover color={playlist.color} size="big" image={playlist.cover_url} />}
         <div className="playlist-heading-copy">
           <p className="meta">{t('playlist')}</p>
-          {editing ? (
+          {editing && isOwner ? (
             <>
               <form className="rename-form" onSubmit={saveName}>
                 <input className="field" value={draftName} maxLength="150" autoFocus aria-label={t('rename')} onChange={(event) => setDraftName(event.target.value)} />
@@ -216,22 +218,24 @@ export default function Playlist() {
                 <button className="chip" type="button" onClick={share} title={t('copyLink')}><Icon name="upload" size={15} />{t('copyLink')}</button>
               <button className="chip on" type="button" disabled={!songs.length} onClick={() => playQueue(songs)}>{t('playAll')}</button>
               <button className="chip" type="button" disabled={!songs.length} onClick={() => playQueue(shuffleSongs(songs))}><Icon name="shuffle" size={15} />{t('shuffle')}</button>
-              {isPersonal && <button className="chip" type="button" onClick={startEditing}><Icon name="edit" size={15} />{t('playlistEdit')}</button>}
+              {canEdit && <button className="chip" type="button" onClick={startEditing}><Icon name="edit" size={15} />{t('playlistEdit')}</button>}
               <button className="chip" type="button" disabled={!songs.length} onClick={() => exportPlaylistJson(playlist, songs)} title={t('exportJson')}><Icon name="download" size={15} />{t('exportJson')}</button>
               <button className="chip" type="button" disabled={!songs.length} onClick={() => exportPlaylistText(playlist, songs)} title={t('exportText')}><Icon name="download" size={15} />{t('exportText')}</button>
             </div>
           )}
           {(notice || playlistError) && <p className="inline-notice" role="status">{notice || playlistError}</p>}
-          {editing && isPersonal && (
+          {editing && canEdit && (
             <>
-              <label className="visibility-toggle">
-                <input type="checkbox" role="switch" checked={Boolean(playlist.is_public)} onChange={togglePublic} />
-                <span className="visibility-switch" aria-hidden="true" />
-                <span className="visibility-copy">
-                  <strong>{playlist.is_public ? t('visibilityPublic') : t('visibilityPrivate')}</strong>
-                  <small>{playlist.is_public ? t('visibilityPublicHint') : t('visibilityPrivateHint')}</small>
-                </span>
-              </label>
+              {isOwner && (
+                <label className="visibility-toggle">
+                  <input type="checkbox" role="switch" checked={Boolean(playlist.is_public)} onChange={togglePublic} />
+                  <span className="visibility-switch" aria-hidden="true" />
+                  <span className="visibility-copy">
+                    <strong>{playlist.is_public ? t('visibilityPublic') : t('visibilityPrivate')}</strong>
+                    <small>{playlist.is_public ? t('visibilityPublicHint') : t('visibilityPrivateHint')}</small>
+                  </span>
+                </label>
+              )}
               <PlaylistPicker
                 songs={catalog.songs.filter((song) => !songs.some((item) => String(item.id) === String(song.id)))}
                 onAdd={(songId) => { void addToPlaylist(playlist.id, songId).then(() => setNotice(t('playlistUpdated'))).catch((error) => setNotice(error.message)) }}
@@ -239,7 +243,12 @@ export default function Playlist() {
                 placeholder={t('search')}
                 emptyLabel={t('catalogEmpty')}
               />
-              <button className="chip danger" type="button" onClick={handleDeletePlaylist}>{t('deletePlaylist')}</button>
+              {isOwner && (
+                <>
+                  <CollaboratorsPanel playlistId={playlist.id} t={t} />
+                  <button className="chip danger" type="button" onClick={handleDeletePlaylist}>{t('deletePlaylist')}</button>
+                </>
+              )}
             </>
           )}
         </div>

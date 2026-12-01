@@ -48,7 +48,10 @@ public sealed record PlaylistResponse(
     int Recent,
     [property: JsonPropertyName("cover_url")] string? CoverUrl,
     [property: JsonPropertyName("song_ids")] IReadOnlyList<string> SongIds,
-    [property: JsonPropertyName("is_public")] bool IsPublic = false);
+    [property: JsonPropertyName("is_public")] bool IsPublic = false,
+    [property: JsonPropertyName("user_id")] int UserId = 0,
+    [property: JsonPropertyName("can_edit")] bool CanEdit = false,
+    [property: JsonPropertyName("is_owner")] bool IsOwner = false);
 
 public sealed record RecentlyPlayedResponse(
     string Id,
