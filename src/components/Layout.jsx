@@ -246,7 +246,7 @@ export default function Layout() {
           <p className="label">{t('playlists')}</p>
           {catalog.playlists.slice(0, 4).map((p) => (
             <Link key={p.id} className="pl-item" to={`/lista/${p.id}`}>
-              <Cover color={p.color} size="xs" />{playlistName(p.id)}
+              <Cover color={p.color} size="xs" image={p.cover_url} />{playlistName(p.id)}
             </Link>
           ))}
           <div className={`language-picker ${languageOpen ? 'open' : ''}`} ref={languageRef}>

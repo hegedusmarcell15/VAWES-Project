@@ -181,7 +181,8 @@ export function CatalogProvider({ children }) {
     try {
       setPlaylistError('')
       const result = await apiGet(`playlists/${encodeURIComponent(playlistId)}/cover/upload`, { method: 'POST', body: form })
-      const nextCover = result?.coverUrl ?? result?.cover_url ?? null
+      const uploaded = result?.coverUrl ?? result?.cover_url ?? null
+      const nextCover = uploaded ? `${uploaded}${uploaded.includes('?') ? '&' : '?'}v=${Date.now()}` : null
       setMyPlaylists((current) => current.map((playlist) =>
         String(playlist.id) === key ? { ...playlist, cover_url: nextCover } : playlist))
       return nextCover

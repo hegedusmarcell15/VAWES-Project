@@ -4,7 +4,7 @@ import { fmt } from '../catalogUtils.js'
 import heroHeadlines from '../hero-headlines.json'
 import { usePlayerActions, usePlayerState } from '../PlayerContext.jsx'
 import { useCatalog } from '../CatalogContext.jsx'
-import Cover from '../components/Cover.jsx'
+import Cover, { resolveCoverSrc } from '../components/Cover.jsx'
 import FavoriteButton from '../components/FavoriteButton.jsx'
 import PlayingBars from '../components/PlayingBars.jsx'
 import { ArtistLink } from '../components/TrackLinks.jsx'
@@ -143,7 +143,7 @@ function DiscoverHome() {
           {featured.map((playlist) => (
             <Link key={playlist.id} className="mood-card" to={`/lista/${playlist.id}`}>
               <span className="mood-art" style={{ '--c': `var(--${playlist.color})` }}>
-                {playlist.cover_url && <img src={playlist.cover_url} alt="" loading="lazy" decoding="async" />}
+                {playlist.cover_url && <img src={resolveCoverSrc(playlist.cover_url)} alt="" loading="lazy" decoding="async" />}
               </span>
               <span><strong>{playlistName(playlist.id)}</strong><small>{t('tracks', playlist.tracks, playlist.minutes)}</small></span>
               <span className="mood-arrow"><Icon name="external" size={15} /></span>

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { resolveCoverSrc } from '../components/Cover.jsx'
 import { norm } from '../catalogUtils.js'
 import { useCatalog } from '../CatalogContext.jsx'
 import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
@@ -84,7 +85,7 @@ export default function Library() {
         {list.map((p) => (
           <Link key={p.id} className="card" to={`/lista/${p.id}`}>
             <div className="art" style={{ '--c': `var(--${p.color})` }}>
-              {p.cover_url && <img src={p.cover_url} alt="" loading="lazy" decoding="async" />}
+              {p.cover_url && <img src={resolveCoverSrc(p.cover_url)} alt="" loading="lazy" decoding="async" />}
             </div>
             <h3>{playlistName(p.id)}</h3>
             <p className="muted">{t('tracks', p.tracks, p.minutes)}</p>
