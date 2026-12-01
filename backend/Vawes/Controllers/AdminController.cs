@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -20,6 +20,7 @@ public sealed class AdminController(
     AdminEmailAllowlist adminEmailAllowlist,
     MusicStorage musicStorage,
     IArtworkLookup artworkLookup,
+    CoverImageStore coverImageStore,
     IConfiguration configuration) : ControllerBase
 {
     private static readonly Regex InvalidSlugCharacters = new("[^a-z0-9]+", RegexOptions.Compiled);
@@ -244,9 +245,25 @@ public sealed class AdminController(
             var coverUrl = request.CoverUrl.Trim();
             if (coverUrl.Length > 500)
                 return BadRequest(new ProblemDetails { Title = "Cover image URL is too long." });
-            if (!IsValidHttpUrl(coverUrl))
-                return BadRequest(new ProblemDetails { Title = "Enter a valid HTTP(S) cover image URL." });
-            song.CoverUrl = string.IsNullOrWhiteSpace(coverUrl) ? null : coverUrl;
+            if (string.IsNullOrWhiteSpace(coverUrl))
+            {
+                song.CoverUrl = null; // clear, restore album/artist fallback
+            }
+            else if (CoverImageStore.IsSelfHosted(coverUrl) || coverUrl.StartsWith("/api/", StringComparison.OrdinalIgnoreCase))
+            {
+                song.CoverUrl = coverUrl; // already ours; no re-ingest
+            }
+            else
+            {
+                if (!CoverImageStore.IsValidHttpUrl(coverUrl))
+                    return BadRequest(new ProblemDetails { Title = "Enter a valid HTTP(S) cover image URL." });
+                // Ingest external image server-side and self-host it; nothing
+                // is stored if it isn't a verifiable image.
+                var ingested = await coverImageStore.IngestSongCoverAsync(song.Id, coverUrl, cancellationToken);
+                if (string.IsNullOrWhiteSpace(ingested))
+                    return BadRequest(new ProblemDetails { Title = "Could not download a valid image from that URL." });
+                song.CoverUrl = ingested;
+            }
         }
 
         await context.SaveChangesAsync(cancellationToken);
@@ -745,5 +762,6 @@ public sealed class AdminController(
         public int? ReleaseYear { get; set; }
     }
 }
+
 
 
