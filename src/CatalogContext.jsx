@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+﻿import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { apiGet, emptyCatalog, loadCatalog } from './api/client.js'
 import { useAuth } from './AuthContext.jsx'
 
@@ -150,6 +150,74 @@ export function CatalogProvider({ children }) {
     })
   }
 
+  const setPlaylistCover = async (playlistId, coverUrl) => {
+    const key = String(playlistId)
+    const previous = myPlaylists.find((playlist) => String(playlist.id) === key)
+    const nextCover = coverUrl || null
+    // Optimistic local update; persist via the dedicated cover endpoint.
+    setMyPlaylists((current) => current.map((playlist) =>
+      String(playlist.id) === key ? { ...playlist, cover_url: nextCover } : playlist))
+    try {
+      setPlaylistError('')
+      await apiGet(`playlists/${encodeURIComponent(playlistId)}/cover`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ coverUrl: nextCover ?? '' }),
+      })
+    } catch (error) {
+      // Roll back on failure.
+      setMyPlaylists((current) => current.map((playlist) =>
+        String(playlist.id) === key ? { ...playlist, cover_url: previous?.cover_url ?? null } : playlist))
+      setPlaylistError(error.message)
+      throw error
+    }
+  }
+
+  const uploadPlaylistCover = async (playlistId, file) => {
+    if (!file) return null
+    const key = String(playlistId)
+    const form = new FormData()
+    form.append('file', file)
+    try {
+      setPlaylistError('')
+      const result = await apiGet(`playlists/${encodeURIComponent(playlistId)}/cover/upload`, { method: 'POST', body: form })
+      const nextCover = result?.coverUrl ?? result?.cover_url ?? null
+      setMyPlaylists((current) => current.map((playlist) =>
+        String(playlist.id) === key ? { ...playlist, cover_url: nextCover } : playlist))
+      return nextCover
+    } catch (error) {
+      setPlaylistError(error.message)
+      throw error
+    }
+  }
+
+  const addToPlaylist = async (playlistId, songId) => {
+    const key = String(playlistId)
+    try {
+      setPlaylistError('')
+      await apiGet(`playlists/${encodeURIComponent(playlistId)}/songs`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ songId: String(songId) }),
+      })
+      // Reflect addition locally if we have the song.
+      const song = state.catalog.songs.find((item) => String(item.id) === String(songId))
+      if (song) {
+        setMyPlaylists((current) => current.map((playlist) => {
+          if (String(playlist.id) !== key) return playlist
+          const ids = playlist.song_ids ?? []
+          if (ids.map(String).includes(String(songId))) return playlist
+          const songIds = [...ids, songId]
+          return { ...playlist, song_ids: songIds, tracks: songIds.length }
+        }))
+      }
+      return true
+    } catch (error) {
+      setPlaylistError(error.message)
+      throw error
+    }
+  }
+
   const createPlaylist = async (name) => {
     try {
       setPlaylistError('')
@@ -189,8 +257,12 @@ export function CatalogProvider({ children }) {
     updatePlaylist,
     createPlaylist,
     deletePlaylist,
+    setPlaylistCover,
+    addToPlaylist,
+    uploadPlaylistCover,
   }), [catalog, favorites, favoriteError, myPlaylists, playlistError, playlistOverrides, state])
   return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>
 }
 
 export const useCatalog = () => useContext(CatalogContext)
+

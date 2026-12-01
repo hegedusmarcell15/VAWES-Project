@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,8 +10,10 @@ namespace Vawes.Controllers;
 
 [ApiController]
 [Route("api/playlists")]
-public sealed class PlaylistsController(VaweContext context) : ControllerBase
+public sealed class PlaylistsController(VaweContext context, Vawes.Services.MusicStorage musicStorage) : ControllerBase
 {
+    private const long MaxCoverImageBytes = 5 * 1024 * 1024;
+    private static readonly System.Collections.Generic.HashSet<string> AllowedCoverExtensions = new(System.StringComparer.OrdinalIgnoreCase) { ".png", ".jpg", ".jpeg", ".webp", ".gif" };
     [HttpGet]
     public async Task<ActionResult<PageResult<PlaylistResponse>>> List(
         [FromQuery] string? search,
@@ -76,7 +78,9 @@ public sealed class PlaylistsController(VaweContext context) : ControllerBase
             Recent = 0,
             Tracks = 0,
             Minutes = 0,
+            CoverUrl = string.IsNullOrWhiteSpace(request.CoverUrl) ? null : request.CoverUrl.Trim(),
         };
+        if (!IsValidHttpUrl(playlist.CoverUrl)) return BadRequest(new ProblemDetails { Title = "Enter a valid HTTP(S) cover image URL." });
         context.Playlists.Add(playlist);
         await context.SaveChangesAsync(cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = playlist.Slug }, MapPlaylist(playlist));
@@ -110,6 +114,13 @@ public sealed class PlaylistsController(VaweContext context) : ControllerBase
             return BadRequest(new ProblemDetails { Title = "One or more selected songs do not exist." });
 
         playlist.Name = request.Name.Trim();
+        if (request.CoverUrl is not null)
+        {
+            var coverUrl = request.CoverUrl.Trim();
+            if (coverUrl.Length > 500) return BadRequest(new ProblemDetails { Title = "Cover image URL is too long." });
+            if (!IsValidHttpUrl(coverUrl)) return BadRequest(new ProblemDetails { Title = "Enter a valid HTTP(S) cover image URL." });
+            playlist.CoverUrl = string.IsNullOrWhiteSpace(coverUrl) ? null : coverUrl;
+        }
         playlist.Songs.Clear();
         var orderedSongs = requestedSongIds.Select(songId => songsByPublicId[songId]).ToArray();
         foreach (var song in orderedSongs) playlist.Songs.Add(song);
@@ -130,6 +141,89 @@ public sealed class PlaylistsController(VaweContext context) : ControllerBase
         return Ok(MapPlaylist(playlist, orderedSongs.Select(song => song.Slug ?? song.Id.ToString()).ToArray()));
     }
 
+    [HttpPut("{id}/cover")]
+    [Authorize]
+    public async Task<IActionResult> UpdateCover(string id, [FromBody] UpdatePlaylistCoverRequest request, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var playlist = await FindOwnedPlaylist(id, userId, cancellationToken);
+        if (playlist is null) return NotFound();
+
+        var coverUrl = request.CoverUrl?.Trim();
+        if (coverUrl is { Length: > 500 }) return BadRequest(new ProblemDetails { Title = "Cover image URL is too long." });
+        if (!IsValidHttpUrl(coverUrl)) return BadRequest(new ProblemDetails { Title = "Enter a valid HTTP(S) cover image URL." });
+
+        playlist.CoverUrl = string.IsNullOrWhiteSpace(coverUrl) ? null : coverUrl;
+        await context.SaveChangesAsync(cancellationToken);
+        return Ok(MapPlaylist(playlist));
+    }
+
+    [HttpPost("{id}/songs")]
+    [Authorize]
+    public async Task<IActionResult> AddSong(string id, [FromBody] AddPlaylistSongRequest request, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var playlist = await FindOwnedPlaylist(id, userId, cancellationToken);
+        if (playlist is null) return NotFound();
+
+        var songId = request.SongId.Trim();
+        int? numericSongId = int.TryParse(songId, out var parsedSongId) ? parsedSongId : null;
+        var song = await context.Songs.FirstOrDefaultAsync(item =>
+            (numericSongId.HasValue && item.Id == numericSongId.Value) ||
+            (item.Slug != null && item.Slug == songId), cancellationToken);
+        if (song is null) return BadRequest(new ProblemDetails { Title = "Selected song does not exist." });
+        if (playlist.Songs.Any(item => item.Id == song.Id)) return Ok(MapPlaylist(playlist)); // already present, no duplicate
+
+        playlist.Songs.Add(song);
+        await context.SaveChangesAsync(cancellationToken);
+        var link = await context.PlaylistSongs
+            .FirstAsync(item => item.PlaylistId == playlist.Id && item.SongId == song.Id, cancellationToken);
+        link.Position = await context.PlaylistSongs
+            .CountAsync(item => item.PlaylistId == playlist.Id && item.SongId != song.Id, cancellationToken);
+        playlist.Tracks = playlist.Songs.Count;
+        playlist.Minutes = (int)Math.Round(playlist.Songs.Sum(item => item.DurationSec) / 60d);
+        await context.SaveChangesAsync(cancellationToken);
+
+        var orderedSongIds = await context.PlaylistSongs.AsNoTracking()
+            .Where(item => item.PlaylistId == playlist.Id)
+            .OrderBy(item => item.Position).ThenBy(item => item.SongId)
+            .Select(item => item.Song.Slug ?? item.SongId.ToString())
+            .ToArrayAsync(cancellationToken);
+        return Ok(MapPlaylist(playlist, orderedSongIds));
+    }
+
+    [HttpDelete("{id}/songs/{songId}")]
+    [Authorize]
+    public async Task<IActionResult> RemoveSong(string id, string songId, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var playlist = await FindOwnedPlaylist(id, userId, cancellationToken);
+        if (playlist is null) return NotFound();
+
+        int? numericSongId = int.TryParse(songId, out var parsedSongId) ? parsedSongId : null;
+        var song = playlist.Songs.FirstOrDefault(item =>
+            (numericSongId.HasValue && item.Id == numericSongId.Value) ||
+            (item.Slug != null && item.Slug == songId));
+        if (song is not null)
+        {
+            playlist.Songs.Remove(song);
+            await context.SaveChangesAsync(cancellationToken);
+            var links = await context.PlaylistSongs.Where(item => item.PlaylistId == playlist.Id)
+                .OrderBy(item => item.Position).ThenBy(item => item.SongId).ToListAsync(cancellationToken);
+            for (var i = 0; i < links.Count; i++) links[i].Position = i;
+            playlist.Tracks = playlist.Songs.Count;
+            playlist.Minutes = (int)Math.Round(playlist.Songs.Sum(item => item.DurationSec) / 60d);
+            await context.SaveChangesAsync(cancellationToken);
+        }
+
+        var orderedSongIds = await context.PlaylistSongs.AsNoTracking()
+            .Where(item => item.PlaylistId == playlist.Id)
+            .OrderBy(item => item.Position).ThenBy(item => item.SongId)
+            .Select(item => item.Song.Slug ?? item.SongId.ToString())
+            .ToArrayAsync(cancellationToken);
+        return Ok(MapPlaylist(playlist, orderedSongIds));
+    }
+
     [HttpDelete("{id}")]
     [Authorize]
     public async Task<IActionResult> DeleteMine(string id, CancellationToken cancellationToken)
@@ -140,6 +234,46 @@ public sealed class PlaylistsController(VaweContext context) : ControllerBase
         context.Playlists.Remove(playlist);
         await context.SaveChangesAsync(cancellationToken);
         return NoContent();
+    }
+
+    [HttpPost("{id}/cover/upload")]
+    [Authorize]
+    [Microsoft.AspNetCore.Mvc.RequestFormLimits(MultipartBodyLengthLimit = MaxCoverImageBytes + 1024 * 16)]
+    [Microsoft.AspNetCore.Mvc.RequestSizeLimit(MaxCoverImageBytes + 1024 * 16)]
+    public async Task<IActionResult> UploadCover(string id, IFormFile? file, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var playlist = await FindOwnedPlaylist(id, userId, cancellationToken);
+        if (playlist is null) return NotFound();
+        if (file is null || file.Length == 0) return BadRequest(new ProblemDetails { Title = "Choose an image file." });
+        if (file.Length > MaxCoverImageBytes) return BadRequest(new ProblemDetails { Title = "The image must be 5 MB or smaller." });
+
+        var extension = System.IO.Path.GetExtension(file.FileName);
+        if (string.IsNullOrWhiteSpace(extension) || !AllowedCoverExtensions.Contains(extension))
+            return BadRequest(new ProblemDetails { Title = "Only PNG, JPG, WEBP or GIF images are supported." });
+        var contentType = file.ContentType ?? string.Empty;
+        if (contentType.Length > 0 && !contentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+            return BadRequest(new ProblemDetails { Title = "Only image files are supported." });
+
+        var targetPath = musicStorage.CreatePlaylistCoverUploadPath(playlist.Id, extension.ToLowerInvariant());
+        await using (var destination = new System.IO.FileStream(
+            targetPath, System.IO.FileMode.CreateNew, System.IO.FileAccess.Write, System.IO.FileShare.None, 81920, useAsync: true))
+        {
+            await file.CopyToAsync(destination, cancellationToken);
+        }
+
+        playlist.CoverUrl = $"/api/playlists/{playlist.Id}/cover-image";
+        await context.SaveChangesAsync(cancellationToken);
+        return Ok(new { coverUrl = playlist.CoverUrl });
+    }
+
+    [HttpGet("{id:int}/cover-image")]
+    public IActionResult CoverImage(int id)
+    {
+        if (!musicStorage.TryResolvePlaylistCoverPath(id, out var filePath, out var contentType) ||
+            !System.IO.File.Exists(filePath))
+            return NotFound();
+        return PhysicalFile(filePath, contentType);
     }
 
     [HttpGet("{id}")]
@@ -180,6 +314,13 @@ public sealed class PlaylistsController(VaweContext context) : ControllerBase
     private bool TryGetUserId(out int userId) =>
         int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out userId);
 
+    private static bool IsValidHttpUrl(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return true;
+        return Uri.TryCreate(value.Trim(), UriKind.Absolute, out var uri) &&
+               (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+    }
+
     private static PlaylistResponse MapPlaylist(Playlist playlist, IReadOnlyList<string>? orderedSongIds = null) => new(
         playlist.Slug ?? playlist.Id.ToString(),
         playlist.Name,
@@ -198,6 +339,8 @@ public sealed class CreatePlaylistRequest
 {
     [Required, StringLength(150, MinimumLength = 1)]
     public string Name { get; set; } = string.Empty;
+
+    public string? CoverUrl { get; set; }
 }
 
 public sealed class UpdatePlaylistRequest
@@ -207,4 +350,20 @@ public sealed class UpdatePlaylistRequest
 
     [Required]
     public IReadOnlyList<string> SongIds { get; set; } = Array.Empty<string>();
+
+    public string? CoverUrl { get; set; }
 }
+
+public sealed class AddPlaylistSongRequest
+{
+    [Required, StringLength(200)]
+    public string SongId { get; set; } = string.Empty;
+}
+
+public sealed class UpdatePlaylistCoverRequest
+{
+    public string? CoverUrl { get; set; }
+}
+
+
+

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+﻿import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { fmt, shuffleSongs } from '../catalogUtils.js'
 import { useCatalog } from '../CatalogContext.jsx'
@@ -7,6 +7,7 @@ import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
 import Cover from '../components/Cover.jsx'
 import FavoriteButton from '../components/FavoriteButton.jsx'
 import TrackMenu from '../components/TrackMenu.jsx'
+import PlaylistPicker from '../components/PlaylistPicker.jsx'
 import PlayingBars from '../components/PlayingBars.jsx'
 import { AlbumLink, ArtistLink } from '../components/TrackLinks.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
@@ -15,7 +16,7 @@ import { useAuth } from '../AuthContext.jsx'
 
 export default function Playlist() {
   const { id } = useParams()
-  const { catalog, status, updatePlaylist, deletePlaylist, playlistError } = useCatalog()
+  const { catalog, status, updatePlaylist, deletePlaylist, playlistError, setPlaylistCover, addToPlaylist, uploadPlaylistCover } = useCatalog()
   const { user } = useAuth()
   const { current, playing } = usePlayerState()
   const { play, playQueue } = usePlayerActions()
@@ -23,6 +24,7 @@ export default function Playlist() {
   const navigate = useNavigate()
   const [editing, setEditing] = useState(false)
   const [draftName, setDraftName] = useState('')
+  const [draftCover, setDraftCover] = useState('')
   const [notice, setNotice] = useState('')
   const playlist = catalog.playlists.find((item) => String(item.id) === String(id))
   const songs = useMemo(() => playlist
@@ -34,6 +36,7 @@ export default function Playlist() {
 
   const startEditing = () => {
     setDraftName(playlist.name)
+    setDraftCover(playlist.cover_url ?? '')
     setEditing(true)
     setNotice('')
   }
@@ -47,6 +50,33 @@ export default function Playlist() {
     try {
       await updatePlaylist(playlist.id, { name })
       setEditing(false)
+      setNotice(t('playlistUpdated'))
+    } catch (error) {
+      setNotice(error.message)
+    }
+  }
+  const saveCover = async () => {
+    try {
+      await setPlaylistCover(playlist.id, draftCover.trim())
+      setNotice(t('playlistUpdated'))
+    } catch (error) {
+      setNotice(error.message)
+    }
+  }
+  const clearCover = async () => {
+    setDraftCover('')
+    try {
+      await setPlaylistCover(playlist.id, '')
+      setNotice(t('playlistUpdated'))
+    } catch (error) {
+      setNotice(error.message)
+    }
+  }
+  const uploadCover = async (file) => {
+    if (!file) return
+    try {
+      const coverUrl = await uploadPlaylistCover(playlist.id, file)
+      setDraftCover(coverUrl ?? '')
       setNotice(t('playlistUpdated'))
     } catch (error) {
       setNotice(error.message)
@@ -96,7 +126,7 @@ export default function Playlist() {
               <button className="chip" type="button" onClick={() => setEditing(false)}>{t('cancel')}</button>
             </form>
           ) : <h1>{playlistName(playlist.id)}</h1>}
-          <p className="meta">VAWES · {t('tracks', songs.length, playlist.minutes)}</p>
+          <p className="meta">VAWES Ã‚Â· {t('tracks', songs.length, playlist.minutes)}</p>
           <div className="playlist-actions">
             <button className="chip on" type="button" disabled={!songs.length} onClick={() => playQueue(songs)}>{t('playAll')}</button>
             <button className="chip" type="button" disabled={!songs.length} onClick={() => playQueue(shuffleSongs(songs))}><Icon name="shuffle" size={15} />{t('shuffle')}</button>
@@ -105,15 +135,29 @@ export default function Playlist() {
           </div>
           {(notice || playlistError) && <p className="inline-notice" role="status">{notice || playlistError}</p>}
           {editing && isPersonal && (
-            <label className="playlist-add-track">
-              <span>{t('addToPlaylist')}</span>
-              <select value="" onChange={(event) => addSong(event.target.value)}>
-                <option value="" disabled>{t('chooseTrack')}</option>
-                {catalog.songs.filter((song) => !songs.some((item) => String(item.id) === String(song.id))).map((song) => (
-                  <option key={song.id} value={song.id}>{song.title} · {song.artist}</option>
-                ))}
-              </select>
-            </label>
+            <div className="playlist-cover-editor">
+              <label className="playlist-cover-url">
+                <span>{t('playlistCover')}</span>
+                <input className="field" type="url" value={draftCover} maxLength="500" placeholder={t('coverUrlPlaceholder')} onChange={(event) => setDraftCover(event.target.value)} />
+              </label>
+              <div className="playlist-cover-actions">
+                <button className="chip on" type="button" onClick={saveCover}>{t('save')}</button>
+                <button className="chip" type="button" onClick={clearCover}>{t('clearCover')}</button>
+                <label className="chip playlist-cover-upload">
+                  <Icon name="upload" size={14} />{t('uploadCover')}
+                  <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; void uploadCover(file) }} />
+                </label>
+              </div>
+            </div>
+          )}
+          {editing && isPersonal && (
+            <PlaylistPicker
+              songs={catalog.songs.filter((song) => !songs.some((item) => String(item.id) === String(song.id)))}
+              onAdd={(songId) => { void addToPlaylist(playlist.id, songId).then(() => setNotice(t('playlistUpdated'))).catch((error) => setNotice(error.message)) }}
+              label={t('addToPlaylist')}
+              placeholder={t('search')}
+              emptyLabel={t('catalogEmpty')}
+            />
           )}
         </div>
       </section>
@@ -144,3 +188,9 @@ export default function Playlist() {
     </>
   )
 }
+
+
+
+
+
+
