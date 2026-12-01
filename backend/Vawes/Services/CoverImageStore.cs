@@ -33,6 +33,24 @@ public sealed class CoverImageStore(HttpClient httpClient, MusicStorage musicSto
         return $"/api/playlists/{playlistId}/cover-image";
     }
 
+    public async Task<string?> IngestUserCoverAsync(int userId, string kind, string url, CancellationToken cancellationToken)
+    {
+        var image = await DownloadImageAsync(url, cancellationToken);
+        if (image is null) return null;
+        var target = musicStorage.CreateUserCoverUploadPath(userId, kind, image.Extension);
+        await File.WriteAllBytesAsync(target, image.Bytes, cancellationToken);
+        return $"/api/profiles/{userId}/{kind}";
+    }
+
+    public async Task<string?> IngestArtistCoverAsync(int artistId, string url, CancellationToken cancellationToken)
+    {
+        var image = await DownloadImageAsync(url, cancellationToken);
+        if (image is null) return null;
+        var target = musicStorage.CreateArtistCoverUploadPath(artistId, image.Extension);
+        await File.WriteAllBytesAsync(target, image.Bytes, cancellationToken);
+        return $"/api/artists/{artistId}/cover-image";
+    }
+
     public static bool IsValidHttpUrl(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return false;

@@ -144,6 +144,11 @@ export default function Playlist() {
           {(notice || playlistError) && <p className="inline-notice" role="status">{notice || playlistError}</p>}
           {editing && isPersonal && (
             <>
+              {isPersonal && (
+                <button className={`chip ${playlist.is_public ? '' : 'on'}`} type="button" onClick={async () => { try { await updatePlaylist(playlist.id, { is_public: !playlist.is_public }); setNotice(t('playlistUpdated')) } catch (e) { setNotice(e.message) } }}>
+                  <Icon name={playlist.is_public ? 'check' : 'plus'} size={14} />{playlist.is_public ? t('makePrivate') : t('makePublic')}
+                </button>
+              )}
               <PlaylistPicker
                 songs={catalog.songs.filter((song) => !songs.some((item) => String(item.id) === String(song.id)))}
                 onAdd={(songId) => { void addToPlaylist(playlist.id, songId).then(() => setNotice(t('playlistUpdated'))).catch((error) => setNotice(error.message)) }}

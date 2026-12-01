@@ -15,6 +15,12 @@ public partial class User
 
     public bool IsAdmin { get; set; }
 
+    public string? AvatarUrl { get; set; }
+
+    public string? CoverUrl { get; set; }
+
+    public string? Bio { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     public DateTime? LastLoginAt { get; set; }

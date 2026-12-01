@@ -293,6 +293,7 @@ export default function Layout() {
                 </div>
                 {user ? (
                   <>
+                    <Link className="profile-option" role="menuitem" to={`/u/${user?.id}`} onClick={() => setProfileOpen(false)}><Icon name="user" size={15} /><span>{t('viewProfile')}</span></Link>
                     {[
                       ['user', 'profile'],
                       ['settings', 'preferences'],

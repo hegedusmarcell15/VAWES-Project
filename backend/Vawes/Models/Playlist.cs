@@ -25,6 +25,8 @@ public partial class Playlist
 
     public string? CoverUrl { get; set; }
 
+    public bool IsPublic { get; set; }
+
     public virtual User User { get; set; } = null!;
 
     public virtual ICollection<Song> Songs { get; set; } = new List<Song>();

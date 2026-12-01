@@ -20,6 +20,8 @@ const AdminLogin = lazy(() => import('./pages/AdminLogin.jsx'))
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard.jsx'))
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword.jsx'))
 const ResetPassword = lazy(() => import('./pages/ResetPassword.jsx'))
+const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'))
+const ProfileSearch = lazy(() => import('./pages/ProfileSearch.jsx'))
 
 function RouteFallback() {
   return <main className="auth-page" aria-busy="true" />
@@ -66,6 +68,8 @@ export default function App() {
                       <Route path="kereses" element={<Search />} />
                       <Route path="konyvtar" element={<Library />} />
                       <Route path="kedvencek" element={<Favorites />} />
+                        <Route path="u/:id" element={<ProfilePage />} />
+                        <Route path="kullancsok" element={<ProfileSearch />} />
                       <Route path="eloado/:id" element={<Artist />} />
                       <Route path="album/:id" element={<Album />} />
                     </Route>
@@ -79,3 +83,4 @@ export default function App() {
     </ThemeProvider>
   )
 }
+

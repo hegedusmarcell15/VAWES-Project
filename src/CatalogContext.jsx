@@ -1,4 +1,4 @@
-﻿import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { apiGet, emptyCatalog, loadCatalog } from './api/client.js'
 import { useAuth } from './AuthContext.jsx'
 
@@ -123,7 +123,7 @@ export function CatalogProvider({ children }) {
         await apiGet(`playlists/${encodeURIComponent(playlistId)}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: next.name, songIds: next.song_ids ?? [] }),
+          body: JSON.stringify({ name: next.name, songIds: next.song_ids ?? [], isPublic: next.is_public ?? false }),
         })
         setMyPlaylists((current) => current.map((playlist) =>
           String(playlist.id) === String(playlistId) ? next : playlist))
