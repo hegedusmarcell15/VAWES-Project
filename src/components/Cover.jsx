@@ -1,4 +1,4 @@
-import { memo } from 'react'
+﻿import { memo } from 'react'
 import { COLORS } from '../catalogUtils.js'
 import { apiBaseUrl } from '../api/client.js'
 
@@ -21,9 +21,10 @@ function Cover({ color, size = 'md', image }) {
         '--cover-image': 'none',
       }}
     >
-      {image && <img src={resolveCoverSrc(image)} alt="" loading="lazy" decoding="async" />}
+      {image && <img src={resolveCoverSrc(image)} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />}
     </span>
   )
 }
 
 export default memo(Cover)
+
