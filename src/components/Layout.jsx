@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Link, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
-import Cover from './Cover.jsx'
+import Cover, { resolveCoverSrc } from './Cover.jsx'
 import Player from './Player.jsx'
 import Toaster from './Toaster.jsx'
 import { useCatalog } from '../CatalogContext.jsx'
@@ -13,13 +13,14 @@ import { useTheme } from '../ThemeContext.jsx'
 import { usePlayerActions, usePlayerState } from '../PlayerContext.jsx'
 import { fmtClock } from '../catalogUtils.js'
 import { toast } from '../toast.js'
+import { clearProfileImage, imageProblem, shrinkImage, uploadProfileImage } from '../api/profile.js'
 
 const SLEEP_OPTIONS = [0, 15, 30, 60]
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5]
 
 export default function Layout() {
   const { catalog, status, error } = useCatalog()
-  const { user, logout } = useAuth()
+  const { user, logout, refreshUser } = useAuth()
   const { language, setLanguage, t, playlistName } = useLanguage()
   const { theme, setTheme, customTheme, updateCustomColor, themes } = useTheme()
   const { speed, sleepMinutes, sleepRemaining, resume } = usePlayerState()
@@ -30,7 +31,11 @@ export default function Layout() {
   const [languageOpen, setLanguageOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [profileSettingsOpen, setProfileSettingsOpen] = useState(false)
-  const [avatar, setAvatar] = useState(() => localStorage.getItem('vawes-avatar') ?? '')
+  // The photo now lives on the server (shared with the public profile page).
+  // `legacyAvatar` is the old browser-only copy, kept only until it is migrated.
+  const [legacyAvatar, setLegacyAvatar] = useState(() => localStorage.getItem('vawes-avatar') ?? '')
+  const [avatarBusy, setAvatarBusy] = useState(false)
+  const avatar = user?.avatarUrl ? resolveCoverSrc(user.avatarUrl) : (user ? legacyAvatar : '')
   const [avatarError, setAvatarError] = useState('')
   const [profileError, setProfileError] = useState('')
   const [appearanceOpen, setAppearanceOpen] = useState(false)
@@ -41,55 +46,64 @@ export default function Layout() {
   const profileRef = useRef(null)
   const contentRef = useRef(null)
   const languages = [['hu', 'Magyar'], ['en', 'English'], ['zh', '中文']]
-  const handleAvatarChange = (event) => {
+  const handleAvatarChange = async (event) => {
     const file = event.target.files?.[0]
     event.target.value = ''
-    if (!file) return
-    if (!['image/png', 'image/jpeg'].includes(file.type)) {
-      setAvatarError(t('avatarTypeError'))
+    if (!file || avatarBusy) return
+    const problem = imageProblem(file)
+    if (problem) {
+      setAvatarError(t(problem))
       return
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setAvatarError(t('avatarSizeError'))
-      return
+    setAvatarBusy(true)
+    try {
+      await uploadProfileImage('avatar', await shrinkImage(file))
+      localStorage.removeItem('vawes-avatar')
+      setLegacyAvatar('')
+      await refreshUser()
+      setAvatarError('')
+    } catch (error) {
+      setAvatarError(error.message)
+    } finally {
+      setAvatarBusy(false)
     }
-    const reader = new FileReader()
-    reader.onload = () => {
-      if (typeof reader.result !== 'string') {
-        setAvatarError(t('avatarReadError'))
-        return
-      }
-      const image = new Image()
-      image.onload = () => {
-        const size = 512
-        const scale = Math.min(1, size / Math.max(image.naturalWidth, image.naturalHeight))
-        const canvas = document.createElement('canvas')
-        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
-        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
-        const context = canvas.getContext('2d')
-        if (!context) {
-          setAvatarError(t('avatarReadError'))
-          return
-        }
-        context.drawImage(image, 0, 0, canvas.width, canvas.height)
-        const optimized = canvas.toDataURL('image/jpeg', .82)
-        setAvatar(optimized)
-        localStorage.setItem('vawes-avatar', optimized)
-        window.dispatchEvent(new CustomEvent('vawes-avatar-change', { detail: optimized }))
-        setAvatarError('')
-      }
-      image.onerror = () => setAvatarError(t('avatarReadError'))
-      image.src = reader.result
+  }
+  const removeAvatar = async () => {
+    if (avatarBusy) return
+    setAvatarBusy(true)
+    try {
+      if (user?.avatarUrl) await clearProfileImage('avatar')
+      localStorage.removeItem('vawes-avatar')
+      setLegacyAvatar('')
+      await refreshUser()
+      setAvatarError('')
+    } catch (error) {
+      setAvatarError(error.message)
+    } finally {
+      setAvatarBusy(false)
     }
-    reader.onerror = () => setAvatarError(t('avatarReadError'))
-    reader.readAsDataURL(file)
   }
-  const removeAvatar = () => {
-    setAvatar('')
-    localStorage.removeItem('vawes-avatar')
-    window.dispatchEvent(new CustomEvent('vawes-avatar-change', { detail: '' }))
-    setAvatarError('')
-  }
+  // One-time move of the old browser-only photo to the account, so the public
+  // profile shows the same picture as the sidebar.
+  const migratedAvatarFor = useRef(null)
+  useEffect(() => {
+    if (!user || user.avatarUrl || migratedAvatarFor.current === user.id) return
+    const legacy = localStorage.getItem('vawes-avatar')
+    if (!legacy || !legacy.startsWith('data:image/')) return
+    migratedAvatarFor.current = user.id
+    void (async () => {
+      try {
+        const blob = await (await fetch(legacy)).blob()
+        const extension = blob.type === 'image/png' ? 'png' : 'jpg'
+        await uploadProfileImage('avatar', new File([blob], `avatar.${extension}`, { type: blob.type || 'image/jpeg' }))
+        localStorage.removeItem('vawes-avatar')
+        setLegacyAvatar('')
+        await refreshUser()
+      } catch {
+        // Keep the local copy and try again on the next visit.
+      }
+    })()
+  }, [user, refreshUser])
   const handleSignOut = async () => {
     setProfileError('')
     try {
@@ -241,6 +255,7 @@ export default function Layout() {
             <NavLink to="/kereses"><Icon name="search" size={17} /><span>{t('search')}</span></NavLink>
             <NavLink to="/konyvtar"><Icon name="library" size={17} /><span>{t('library')}</span></NavLink>
             <NavLink to="/kedvencek"><Icon name="heart" size={17} /><span>{t('favorites')}</span></NavLink>
+            <NavLink to="/felhasznalok"><Icon name="users" size={17} /><span>{t('findUsers')}</span></NavLink>
             {user && isAllowedAdmin(user) && <NavLink to="/admin"><Icon name="shield" size={17} /><span>{t('adminNav')}</span></NavLink>}
           </nav>
           <p className="label">{t('playlists')}</p>
@@ -496,11 +511,11 @@ export default function Layout() {
             </div>
             <label className="upload-button">
               <Icon name="user" size={15} />{t('choosePhoto')}
-              <input type="file" accept="image/png,image/jpeg" onChange={handleAvatarChange} />
+              <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={avatarBusy} onChange={handleAvatarChange} />
             </label>
-            {avatar && <button className="remove-photo" type="button" onClick={removeAvatar}>{t('removePhoto')}</button>}
+            {avatar && <button className="remove-photo" type="button" disabled={avatarBusy} onClick={removeAvatar}>{t('removePhoto')}</button>}
             {avatarError && <p className="avatar-error" role="alert">{avatarError}</p>}
-            <p className="appearance-copy profile-file-hint">{t('profilePhotoHint')}</p>
+            <p className="appearance-copy profile-file-hint">{t('imageHint')}</p>
           </section>
         </div>
       )}

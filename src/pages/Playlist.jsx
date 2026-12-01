@@ -1,5 +1,6 @@
-﻿import { useMemo, useRef, useState } from 'react'
+﻿import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { apiGet } from '../api/client.js'
 import { fmt, shuffleSongs } from '../catalogUtils.js'
 import { useCatalog } from '../CatalogContext.jsx'
 import { usePlayerActions, usePlayerState } from '../PlayerContext.jsx'
@@ -20,18 +21,37 @@ export default function Playlist() {
   const { user } = useAuth()
   const { current, playing } = usePlayerState()
   const { play, playQueue } = usePlayerActions()
-  const { t, playlistName } = useLanguage()
+  const { t } = useLanguage()
   const navigate = useNavigate()
   const [editing, setEditing] = useState(false)
   const [draftName, setDraftName] = useState('')
   const [notice, setNotice] = useState('')
   const coverFileRef = useRef(null)
-  const playlist = catalog.playlists.find((item) => String(item.id) === String(id))
+  const localPlaylist = catalog.playlists.find((item) => String(item.id) === String(id))
+  const hasLocal = Boolean(localPlaylist)
+  // Playlists that are not in the catalog (someone else's public playlist, opened
+  // from their profile) are fetched on their own and shown read-only.
+  const [remote, setRemote] = useState(null)
+  const [remoteStatus, setRemoteStatus] = useState('idle') // idle | loading | ready | error
+  useEffect(() => {
+    if (status === 'loading' || hasLocal) {
+      setRemote(null)
+      setRemoteStatus('idle')
+      return undefined
+    }
+    const controller = new AbortController()
+    setRemoteStatus('loading')
+    apiGet(`playlists/${encodeURIComponent(id)}`, { signal: controller.signal })
+      .then((data) => { setRemote(data); setRemoteStatus('ready') })
+      .catch(() => { if (!controller.signal.aborted) { setRemote(null); setRemoteStatus('error') } })
+    return () => controller.abort()
+  }, [id, status, hasLocal])
+  const playlist = localPlaylist ?? remote
   const songs = useMemo(() => playlist
     ? (playlist.song_ids ?? []).map((songId) => catalog.songs.find((song) => String(song.id) === String(songId))).filter(Boolean)
     : [], [catalog.songs, playlist])
 
-  if (status === 'loading') return <CatalogSkeleton rows={8} />
+  if (status === 'loading' || (!playlist && remoteStatus !== 'error')) return <CatalogSkeleton rows={8} />
   if (!playlist) return <p className="empty">{t('catalogEmpty')}</p>
 
   const startEditing = () => {
@@ -86,11 +106,19 @@ export default function Playlist() {
     ;[next[index], next[target]] = [next[target], next[index]]
     void updateSongs(next)
   }
-  const isPersonal = Boolean(user && playlist.type === 'mine')
+  const isPersonal = Boolean(user && localPlaylist && playlist.type === 'mine')
   const addSong = (songId) => {
     const song = catalog.songs.find((item) => String(item.id) === String(songId))
     if (song && !songs.some((item) => String(item.id) === String(song.id)))
       void updateSongs([...songs, song])
+  }
+  const togglePublic = async () => {
+    try {
+      await updatePlaylist(playlist.id, { is_public: !playlist.is_public })
+      setNotice(t('playlistUpdated'))
+    } catch (error) {
+      setNotice(error.message)
+    }
   }
   const handleDeletePlaylist = async () => {
     if (!window.confirm(t('playlistDeleteConfirm', playlist.name))) return
@@ -132,8 +160,16 @@ export default function Playlist() {
               </form>
               <p className="edit-hint">{t('editHint')}</p>
             </>
-          ) : <h1>{playlistName(playlist.id)}</h1>}
-          <p className="meta">VAWES · {t('tracks', songs.length, playlist.minutes)}</p>
+          ) : <h1>{playlist.name}</h1>}
+          <p className="meta">
+            VAWES · {t('tracks', songs.length, playlist.minutes)}
+            {isPersonal && (
+              <span className="visibility-pill">
+                <Icon name={playlist.is_public ? 'globe' : 'lock'} size={12} />
+                {playlist.is_public ? t('visibilityPublic') : t('visibilityPrivate')}
+              </span>
+            )}
+          </p>
           {!editing && (
             <div className="playlist-actions">
               <button className="chip on" type="button" disabled={!songs.length} onClick={() => playQueue(songs)}>{t('playAll')}</button>
@@ -144,11 +180,14 @@ export default function Playlist() {
           {(notice || playlistError) && <p className="inline-notice" role="status">{notice || playlistError}</p>}
           {editing && isPersonal && (
             <>
-              {isPersonal && (
-                <button className={`chip ${playlist.is_public ? '' : 'on'}`} type="button" onClick={async () => { try { await updatePlaylist(playlist.id, { is_public: !playlist.is_public }); setNotice(t('playlistUpdated')) } catch (e) { setNotice(e.message) } }}>
-                  <Icon name={playlist.is_public ? 'check' : 'plus'} size={14} />{playlist.is_public ? t('makePrivate') : t('makePublic')}
-                </button>
-              )}
+              <label className="visibility-toggle">
+                <input type="checkbox" role="switch" checked={Boolean(playlist.is_public)} onChange={togglePublic} />
+                <span className="visibility-switch" aria-hidden="true" />
+                <span className="visibility-copy">
+                  <strong>{playlist.is_public ? t('visibilityPublic') : t('visibilityPrivate')}</strong>
+                  <small>{playlist.is_public ? t('visibilityPublicHint') : t('visibilityPrivateHint')}</small>
+                </span>
+              </label>
               <PlaylistPicker
                 songs={catalog.songs.filter((song) => !songs.some((item) => String(item.id) === String(song.id)))}
                 onAdd={(songId) => { void addToPlaylist(playlist.id, songId).then(() => setNotice(t('playlistUpdated'))).catch((error) => setNotice(error.message)) }}

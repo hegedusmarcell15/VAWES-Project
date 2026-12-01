@@ -323,6 +323,7 @@ public sealed partial class AuthController(
         user.Id,
         user.Username,
         user.Email,
+        avatarUrl = user.AvatarUrl,
         isAdmin = adminEmailAllowlist.IsAllowed(user),
     };
 

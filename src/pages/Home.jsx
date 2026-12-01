@@ -45,12 +45,7 @@ function DiscoverHome() {
     headlineLanguage.current = language
     setHeadline(getHeadline(language))
   }, [language])
-  const [avatar, setAvatar] = useState(() => localStorage.getItem('vawes-avatar') ?? '')
-  useEffect(() => {
-    const updateAvatar = (event) => setAvatar(event.detail ?? '')
-    window.addEventListener('vawes-avatar-change', updateAvatar)
-    return () => window.removeEventListener('vawes-avatar-change', updateAvatar)
-  }, [])
+  const avatar = user?.avatarUrl ? resolveCoverSrc(user.avatarUrl) : (user ? (localStorage.getItem('vawes-avatar') ?? '') : '')
   const releases = catalog.songs.slice(0, 5)
   const featured = catalog.playlists.slice(0, 4)
   const recentSongs = recent

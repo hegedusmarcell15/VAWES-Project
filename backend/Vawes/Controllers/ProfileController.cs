@@ -254,7 +254,8 @@ public sealed class ProfileController(
         {
             await file.CopyToAsync(destination, cancellationToken);
         }
-        var url = $"/api/profiles/{userId.Value}/{kind}";
+        // The ?v= part changes on every upload so browsers never show a stale picture.
+        var url = $"/api/profiles/{userId.Value}/{kind}?v={DateTimeOffset.UtcNow.ToUnixTimeSeconds()}";
         await persist(url);
         return Ok(new { url });
     }

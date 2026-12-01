@@ -1,4 +1,4 @@
-﻿import { memo } from 'react'
+﻿import { memo, useEffect, useState } from 'react'
 import { COLORS } from '../catalogUtils.js'
 import { apiBaseUrl } from '../api/client.js'
 
@@ -13,6 +13,10 @@ export function resolveCoverSrc(image) {
 }
 
 function Cover({ color, size = 'md', image }) {
+  // If the image can't be loaded (missing file, unreachable host) show the
+  // colored placeholder instead of the browser's broken-image icon.
+  const [failed, setFailed] = useState(false)
+  useEffect(() => { setFailed(false) }, [image])
   return (
     <span
       className={`cover ${size}`}
@@ -21,7 +25,7 @@ function Cover({ color, size = 'md', image }) {
         '--cover-image': 'none',
       }}
     >
-      {image && <img src={resolveCoverSrc(image)} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />}
+      {image && !failed && <img src={resolveCoverSrc(image)} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} />}
     </span>
   )
 }

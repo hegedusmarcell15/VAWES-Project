@@ -6,6 +6,7 @@ const CatalogContext = createContext(null)
 
 export function CatalogProvider({ children }) {
   const { user, status: authStatus } = useAuth()
+  const userId = user?.id ?? null
   const [state, setState] = useState({
     catalog: emptyCatalog,
     status: 'loading',
@@ -40,7 +41,7 @@ export function CatalogProvider({ children }) {
   useEffect(() => {
     let active = true
     if (authStatus !== 'ready') return () => { active = false }
-    if (!user) {
+    if (!userId) {
       setFavorites([])
       setFavoriteError('')
       return () => { active = false }
@@ -67,12 +68,12 @@ export function CatalogProvider({ children }) {
     }
     loadFavorites()
     return () => { active = false }
-  }, [authStatus, user])
+  }, [authStatus, userId])
 
   useEffect(() => {
     let active = true
     if (authStatus !== 'ready') return () => { active = false }
-    if (!user) {
+    if (!userId) {
       setMyPlaylists([])
       setPlaylistError('')
       return () => { active = false }
@@ -88,7 +89,7 @@ export function CatalogProvider({ children }) {
       if (active) setPlaylistError(error.message)
     })
     return () => { active = false }
-  }, [authStatus, user])
+  }, [authStatus, userId])
 
   const toggleFavorite = async (songId) => {
     if (!user) return false

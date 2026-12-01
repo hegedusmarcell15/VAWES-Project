@@ -69,7 +69,7 @@ export default function App() {
                       <Route path="konyvtar" element={<Library />} />
                       <Route path="kedvencek" element={<Favorites />} />
                         <Route path="u/:id" element={<ProfilePage />} />
-                        <Route path="kullancsok" element={<ProfileSearch />} />
+                        <Route path="felhasznalok" element={<ProfileSearch />} />
                       <Route path="eloado/:id" element={<Artist />} />
                       <Route path="album/:id" element={<Album />} />
                     </Route>
