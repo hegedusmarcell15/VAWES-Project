@@ -7,8 +7,8 @@ import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
 import Cover from '../components/Cover.jsx'
 import FavoriteButton from '../components/FavoriteButton.jsx'
 import TrackMenu from '../components/TrackMenu.jsx'
-import PlayingBars from '../components/PlayingBars.jsx'
-import { AlbumLink, ArtistLink } from '../components/TrackLinks.jsx'
+import { AlbumLink } from '../components/TrackLinks.jsx'
+import TrackTitle, { AlbumCell } from '../components/TrackTitle.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 
 export default function Artist() {
@@ -49,8 +49,8 @@ export default function Artist() {
             <thead><tr><th>{t('title')}</th><th>{t('album')}</th><th>{t('duration')}</th><th /></tr></thead>
             <tbody>{popular.map((song) => (
               <tr key={song.id} className={`row ${current.id === song.id ? 'playing' : ''}`} onClick={() => play(song, popular)}>
-                <td><span className="title-with-bars">{current.id === song.id && <PlayingBars active={playing} />}{song.title}</span></td>
-                <td><AlbumLink id={song.album_id}>{song.album}</AlbumLink></td>
+                <td><TrackTitle song={song} active={current.id === song.id} playing={playing} showArtist={false} /></td>
+                <td><AlbumCell song={song} /></td>
                 <td>{fmt(song.duration_sec)}</td>
                 <td><FavoriteButton song={song} /><TrackMenu song={song} /></td>
               </tr>

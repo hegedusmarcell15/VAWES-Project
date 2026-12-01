@@ -10,7 +10,7 @@ import FavoriteButton from '../components/FavoriteButton.jsx'
 import TrackMenu from '../components/TrackMenu.jsx'
 import PlaylistPicker from '../components/PlaylistPicker.jsx'
 import PlayingBars from '../components/PlayingBars.jsx'
-import { AlbumLink, ArtistLink } from '../components/TrackLinks.jsx'
+import TrackTitle, { AlbumCell } from '../components/TrackTitle.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import Icon from '../components/Icon.jsx'
 import { useAuth } from '../AuthContext.jsx'
@@ -202,12 +202,12 @@ export default function Playlist() {
       </section>
       {songs.length === 0 ? <p className="empty">{t('catalogEmpty')}</p> : (
         <table>
-          <thead><tr><th>#</th><th>{t('title')}</th><th>{t('album')}</th><th>{t('duration')}</th><th /></tr></thead>
+          <thead><tr><th className="col-index">#</th><th>{t('title')}</th><th>{t('album')}</th><th>{t('duration')}</th><th /></tr></thead>
           <tbody>{songs.map((song, index) => (
             <tr key={song.id} className={`row ${current.id === song.id ? 'playing' : ''}`} onClick={() => play(song, songs)}>
-              <td>{current.id === song.id ? <PlayingBars active={playing} /> : index + 1}</td>
-              <td><span className="t">{song.title}<small className="result-artist"><ArtistLink id={song.artist_id}>{song.artist}</ArtistLink></small></span></td>
-              <td><AlbumLink id={song.album_id}>{song.album}</AlbumLink></td>
+              <td className="col-index">{current.id === song.id ? <PlayingBars active={playing} /> : (<><span className="idx-num">{index + 1}</span><span className="idx-play"><Icon name="play" size={13} /></span></>)}</td>
+              <td><TrackTitle song={song} showBars={false} /></td>
+              <td><AlbumCell song={song} /></td>
               <td>{fmt(song.duration_sec)}</td>
               <td className="track-actions">
                 <FavoriteButton song={song} />
