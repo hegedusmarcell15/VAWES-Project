@@ -82,10 +82,11 @@ public sealed class PlaybackController(
                 r.Song.Title,
                 r.Song.Artist.Name,
                 r.Song.Artist.Slug ?? r.Song.Artist.Id.ToString(),
-                r.Song.Album?.Title ?? string.Empty,
-                r.Song.Album?.Slug,
+                r.Song.Album == null ? string.Empty : r.Song.Album.Title,
+                r.Song.Album == null ? null : r.Song.Album.Slug,
                 r.Song.DurationSec,
-                r.Song.CoverUrl ?? r.Song.Album?.CoverUrl ?? r.Song.Artist.CoverUrl,
+                r.Song.CoverUrl != null ? r.Song.CoverUrl
+                    : r.Song.Album != null ? r.Song.Album.CoverUrl : r.Song.Artist.CoverUrl,
                 r.PlayedAt))
             .ToListAsync(cancellationToken);
 
@@ -120,10 +121,11 @@ public sealed class PlaybackController(
                 r.Song.Title,
                 r.Song.Artist.Name,
                 r.Song.Artist.Slug ?? r.Song.Artist.Id.ToString(),
-                r.Song.Album?.Title ?? string.Empty,
-                r.Song.Album?.Slug,
+                r.Song.Album == null ? string.Empty : r.Song.Album.Title,
+                r.Song.Album == null ? null : r.Song.Album.Slug,
                 r.Song.DurationSec,
-                r.Song.CoverUrl ?? r.Song.Album?.CoverUrl ?? r.Song.Artist.CoverUrl,
+                r.Song.CoverUrl != null ? r.Song.CoverUrl
+                    : r.Song.Album != null ? r.Song.Album.CoverUrl : r.Song.Artist.CoverUrl,
                 r.PlayedAt))
             .ToListAsync(cancellationToken);
 
