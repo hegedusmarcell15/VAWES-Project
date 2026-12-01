@@ -831,6 +831,7 @@ button.track-info:hover .track-info-open{opacity:1; transform:translateY(-2px)}
 .playlist-cover-actions{display:flex;flex-wrap:wrap;gap:.45rem}
 .playlist-cover-upload{display:inline-flex;align-items:center;gap:.35rem;cursor:pointer}
 .playlist-cover-upload input[type=file]{display:none}
+.playlist-cover-file-input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 
 @media (prefers-reduced-motion:reduce){
   .dropdown-menu,.dropdown-option,.playlist-picker-panel,.playlist-picker-option,.playlist-cover-editor{animation:none}
