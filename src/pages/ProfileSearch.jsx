@@ -9,7 +9,8 @@ export default function ProfileSearch() {
   const { t } = useLanguage()
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
-  const [status, setStatus] = useState('idle')
+  const [status, setStatus] = useState('loading') // loading | ready | error
+  const [error, setError] = useState('')
 
   useEffect(() => {
     let active = true
@@ -18,8 +19,10 @@ export default function ProfileSearch() {
     setStatus('loading')
     const handle = window.setTimeout(() => {
       apiGet(`profiles?search=${encodeURIComponent(q)}&pageSize=24`, { signal: controller.signal })
-        .then((data) => { if (active) { setResults(data.items ?? []); setStatus('ready') } })
-        .catch((error) => { if (active && !controller.signal.aborted) { setResults([]); setStatus(error.message) } })
+        .then((data) => { if (active) { setResults(data.items ?? []); setError(''); setStatus('ready') } })
+        .catch((failure) => {
+          if (active && !controller.signal.aborted) { setResults([]); setError(failure.message); setStatus('error') }
+        })
     }, q ? 220 : 0)
     return () => { active = false; controller.abort(); window.clearTimeout(handle) }
   }, [query])
@@ -31,11 +34,14 @@ export default function ProfileSearch() {
         <Icon name="search" size={16} />
         <input type="search" value={query} placeholder={t('searchUsers')} aria-label={t('searchUsers')} onChange={(e) => setQuery(e.target.value)} />
       </label>
-      <div className="grid">
+      {status === 'error' && <p className="inline-notice" role="alert">{error}</p>}
+      <div className={`grid ${status === 'loading' && results.length ? 'is-refreshing' : ''}`}>
         {results.map((p) => (
           <Link key={p.id} className="card profile-card" to={`/u/${p.id}`}>
-            <span className="profile-avatar-large">
-              {p.avatarUrl ? <img src={resolveCoverSrc(p.avatarUrl)} alt="" loading="lazy" /> : <Icon name="user" size={28} />}
+            <span className="pf-avatar">
+              {p.avatarUrl
+                ? <img src={resolveCoverSrc(p.avatarUrl)} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                : <span className="pf-initial" aria-hidden="true">{(p.username ?? '?').trim().charAt(0).toUpperCase()}</span>}
             </span>
             <h3>{p.username}</h3>
             <p className="muted">{p.followers} {t('followers')}</p>
