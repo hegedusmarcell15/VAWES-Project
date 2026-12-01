@@ -1,4 +1,4 @@
-﻿
+
 using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +20,7 @@ public partial class VaweContext : DbContext
     public virtual DbSet<User> Users { get; set; }
     public virtual DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
     public virtual DbSet<AdminAuditEntry> AdminAuditLog { get; set; }
+    public virtual DbSet<Follow> Follows { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -68,6 +69,7 @@ public partial class VaweContext : DbContext
             entity.Property(e => e.Name).HasMaxLength(150).HasColumnName("name");
             entity.Property(e => e.Color).HasMaxLength(32).HasDefaultValue("violet").HasColumnName("color");
             entity.Property(e => e.CoverUrl).HasMaxLength(500).HasColumnName("cover_url");
+            entity.Property(e => e.IsPublic).HasColumnName("is_public");
             entity.Property(e => e.Minutes).HasColumnType("int(11)").HasColumnName("minutes");
             entity.Property(e => e.Recent).HasColumnType("int(11)").HasColumnName("recent");
             entity.Property(e => e.Slug).HasMaxLength(160).HasColumnName("slug");
@@ -138,6 +140,9 @@ public partial class VaweContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("'current_timestamp()'").HasColumnType("datetime").HasColumnName("created_at");
             entity.Property(e => e.Email).HasColumnName("email");
             entity.Property(e => e.IsAdmin).HasColumnName("is_admin");
+            entity.Property(e => e.AvatarUrl).HasMaxLength(500).HasColumnName("avatar_url");
+            entity.Property(e => e.CoverUrl).HasMaxLength(500).HasColumnName("cover_url");
+            entity.Property(e => e.Bio).HasMaxLength(500).HasColumnName("bio");
             entity.Property(e => e.LastLoginAt).HasDefaultValueSql("'NULL'").HasColumnType("datetime").HasColumnName("last_login_at");
             entity.Property(e => e.PasswordHash).HasMaxLength(255).HasColumnName("password_hash");
             entity.Property(e => e.Username).HasMaxLength(50).HasColumnName("username");
@@ -192,6 +197,21 @@ public partial class VaweContext : DbContext
             entity.Property(e => e.Target).HasMaxLength(200).HasColumnName("target");
             entity.Property(e => e.Detail).HasMaxLength(500).HasColumnName("detail");
             entity.Property(e => e.CreatedAt).HasColumnType("datetime").HasColumnName("created_at");
+        });
+
+        modelBuilder.Entity<Follow>(entity =>
+        {
+            entity.HasKey(e => new { e.FollowerId, e.FolloweeId }).HasName("PRIMARY");
+            entity.ToTable("follows");
+            entity.HasIndex(e => e.FolloweeId, "followee_id");
+            entity.Property(e => e.FollowerId).HasColumnType("int(11)").HasColumnName("follower_id");
+            entity.Property(e => e.FolloweeId).HasColumnType("int(11)").HasColumnName("followee_id");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("'current_timestamp()'").HasColumnType("datetime").HasColumnName("created_at");
+
+            entity.HasOne<User>().WithMany().HasForeignKey(e => e.FollowerId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("follows_follower_ibfk");
+            entity.HasOne<User>().WithMany().HasForeignKey(e => e.FolloweeId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("follows_followee_ibfk");
         });
 
         OnModelCreatingPartial(modelBuilder);

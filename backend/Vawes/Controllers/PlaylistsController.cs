@@ -79,6 +79,7 @@ public sealed class PlaylistsController(VaweContext context, Vawes.Services.Musi
             Tracks = 0,
             Minutes = 0,
             CoverUrl = string.IsNullOrWhiteSpace(request.CoverUrl) ? null : request.CoverUrl.Trim(),
+            IsPublic = request.IsPublic ?? false,
         };
         if (!IsValidHttpUrl(playlist.CoverUrl)) return BadRequest(new ProblemDetails { Title = "Enter a valid HTTP(S) cover image URL." });
         context.Playlists.Add(playlist);
@@ -114,6 +115,7 @@ public sealed class PlaylistsController(VaweContext context, Vawes.Services.Musi
             return BadRequest(new ProblemDetails { Title = "One or more selected songs do not exist." });
 
         playlist.Name = request.Name.Trim();
+        if (request.IsPublic is bool isPublic) playlist.IsPublic = isPublic;
         if (request.CoverUrl is not null)
         {
             var coverUrl = request.CoverUrl.Trim();
@@ -303,7 +305,7 @@ public sealed class PlaylistsController(VaweContext context, Vawes.Services.Musi
         var playlist = await context.Playlists.AsNoTracking()
             .Include(item => item.Songs)
             .FirstOrDefaultAsync(item => item.Slug == id || (numericId.HasValue && item.Id == numericId.Value), cancellationToken);
-        if (playlist?.Type == "mine" &&
+        if (playlist?.Type == "mine" && !playlist.IsPublic &&
             (!TryGetUserId(out var userId) || playlist.UserId != userId))
             return NotFound();
         if (playlist is null) return NotFound();
@@ -352,7 +354,8 @@ public sealed class PlaylistsController(VaweContext context, Vawes.Services.Musi
         playlist.CoverUrl,
         orderedSongIds ?? playlist.Songs.OrderBy(song => song.Id)
             .Select(song => song.Slug ?? song.Id.ToString())
-            .ToArray());
+            .ToArray(),
+        playlist.IsPublic);
 }
 
 public sealed class CreatePlaylistRequest
@@ -361,6 +364,8 @@ public sealed class CreatePlaylistRequest
     public string Name { get; set; } = string.Empty;
 
     public string? CoverUrl { get; set; }
+
+    public bool? IsPublic { get; set; }
 }
 
 public sealed class UpdatePlaylistRequest
@@ -372,6 +377,8 @@ public sealed class UpdatePlaylistRequest
     public IReadOnlyList<string> SongIds { get; set; } = Array.Empty<string>();
 
     public string? CoverUrl { get; set; }
+
+    public bool? IsPublic { get; set; }
 }
 
 public sealed class AddPlaylistSongRequest
@@ -383,6 +390,8 @@ public sealed class AddPlaylistSongRequest
 public sealed class UpdatePlaylistCoverRequest
 {
     public string? CoverUrl { get; set; }
+
+    public bool? IsPublic { get; set; }
 }
 
 

@@ -9,7 +9,7 @@ namespace Vawes.Controllers;
 
 [ApiController]
 [Route("api/artists")]
-public sealed class ArtistsController(VaweContext context) : ControllerBase
+public sealed class ArtistsController(VaweContext context, Vawes.Services.CoverImageStore coverImageStore, Vawes.Services.MusicStorage musicStorage) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<PageResult<ArtistResponse>>> List(
@@ -68,10 +68,37 @@ public sealed class ArtistsController(VaweContext context) : ControllerBase
         if (artist is null) return NotFound();
 
         artist.Bio = string.IsNullOrWhiteSpace(request.Bio) ? null : request.Bio.Trim();
-        artist.CoverUrl = string.IsNullOrWhiteSpace(request.CoverUrl) ? null : request.CoverUrl.Trim();
+
+        var coverUrl = request.CoverUrl?.Trim();
+        if (string.IsNullOrWhiteSpace(coverUrl))
+        {
+            artist.CoverUrl = null;
+        }
+        else if (Vawes.Services.CoverImageStore.IsSelfHosted(coverUrl) || coverUrl.StartsWith("/api/", StringComparison.OrdinalIgnoreCase))
+        {
+            artist.CoverUrl = coverUrl;
+        }
+        else
+        {
+            var ingested = await coverImageStore.IngestArtistCoverAsync(artist.Id, coverUrl, cancellationToken);
+            if (string.IsNullOrWhiteSpace(ingested))
+                return BadRequest(new ProblemDetails { Title = "Could not download a valid image from that URL." });
+            artist.CoverUrl = ingested;
+        }
+
         await context.SaveChangesAsync(cancellationToken);
 
         return Ok(MapArtist(artist));
+    }
+
+    [Microsoft.AspNetCore.Mvc.HttpGet("{id:int}/cover-image")]
+    public Microsoft.AspNetCore.Mvc.IActionResult CoverImage(int id)
+    {
+        if (!musicStorage.TryResolveArtistCoverPath(id, out var filePath, out var contentType) || !System.IO.File.Exists(filePath))
+            return NotFound();
+        Response.Headers["Cache-Control"] = "no-cache, must-revalidate";
+        Response.Headers["Access-Control-Allow-Origin"] = "*";
+        return PhysicalFile(filePath, contentType);
     }
 
     private static bool IsValidHttpUrl(string? value)

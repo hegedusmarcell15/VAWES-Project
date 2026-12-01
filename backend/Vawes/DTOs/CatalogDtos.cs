@@ -47,4 +47,5 @@ public sealed record PlaylistResponse(
     string Type,
     int Recent,
     [property: JsonPropertyName("cover_url")] string? CoverUrl,
-    [property: JsonPropertyName("song_ids")] IReadOnlyList<string> SongIds);
+    [property: JsonPropertyName("song_ids")] IReadOnlyList<string> SongIds,
+    [property: JsonPropertyName("is_public")] bool IsPublic = false);

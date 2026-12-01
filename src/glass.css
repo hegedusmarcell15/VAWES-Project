@@ -852,3 +852,27 @@ button.track-info:hover .track-info-open{opacity:1; transform:translateY(-2px)}
 .edit-hint{margin:.1rem 0 .4rem;font-size:.78rem;color:var(--text-dim)}
 .chip.danger{margin-top:.9rem;color:#ff9b9b;border-color:rgba(255,120,120,.35)}
 .chip.danger:hover{background:rgba(255,80,80,.16);color:#fff}
+
+/* ---- Profiles ---- */
+.profile-page{display:flex;flex-direction:column;gap:1.2rem}
+.profile-banner{position:relative;min-height:160px;border-radius:18px;overflow:hidden;background:linear-gradient(135deg,color-mix(in srgb,var(--cyan) 20%,transparent),color-mix(in srgb,var(--app-bg) 80%,#000 10%));border:1px solid var(--app-rim)}
+.profile-banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.profile-banner-edit{position:absolute;right:.7rem;bottom:.7rem;z-index:2}
+.profile-banner-edit input[type=file],.profile-avatar-edit input[type=file]{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+.profile-head{display:flex;align-items:flex-end;gap:1rem;flex-wrap:wrap;margin-top:-2.5rem;padding:0 .4rem}
+.profile-avatar-large{display:inline-flex;place-items:center;width:84px;height:84px;border-radius:50%;overflow:hidden;background:color-mix(in srgb,var(--field-base) 70%,transparent);border:3px solid var(--app-bg);color:var(--text-dim);box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.profile-avatar-large img{width:100%;height:100%;object-fit:cover}
+.profile-identity{flex:1;min-width:160px}
+.profile-identity h1{margin:0;font-size:1.5rem}
+.profile-stats{display:flex;gap:1rem;flex-wrap:wrap;color:var(--text-dim);font-size:.82rem;margin-top:.3rem}
+.profile-stats strong{color:var(--text,#e9f4f6)}
+.profile-actions{margin-left:auto}
+.profile-bio{padding:.4rem;color:var(--text-dim)}
+.profile-bio textarea{width:100%;min-height:80px;border:1px solid var(--app-rim);border-radius:12px;background:color-mix(in srgb,var(--field-base) 70%,transparent);color:var(--text,#e9f4f6);font:inherit;padding:.6rem}
+.profile-bio-actions{display:flex;gap:.4rem;margin-top:.4rem}
+.profile-photo-controls{display:flex;gap:.8rem;padding:0 .4rem}
+.profile-section{margin-top:.5rem}
+.profile-section h2{font-size:1.1rem}
+.profile-search-field{display:flex;align-items:center;gap:.5rem;margin-bottom:1rem}
+.profile-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:.4rem}
+@media (max-width:560px){.profile-head{margin-top:-1.8rem}.profile-avatar-large{width:72px;height:72px}}
