@@ -355,7 +355,7 @@ tr.row td{padding:.5rem .7rem; border-bottom-color:rgba(255,255,255,.05); transi
 tr.row:hover td{background:rgba(255,255,255,.09)}
 tr.row .t{font-weight:500}
 tr.row .result-artist{font-weight:400}
-tr.row.playing td{background:linear-gradient(90deg,color-mix(in srgb,var(--cyan) 16%,transparent),rgba(255,255,255,.04))}
+tr.row.playing td{background:color-mix(in srgb,var(--cyan) 14%,rgba(255,255,255,.05))}
 tr.row.playing td:first-child{box-shadow:inset 3px 0 0 var(--cyan)}
 tr.row.playing .t{color:#fff; font-weight:600}
 tr.row.playing .result-artist{font-weight:400}
@@ -369,6 +369,28 @@ tr.row:hover .col-index .idx-play{display:inline-grid; vertical-align:middle}
 .track-actions .track-menu-trigger{opacity:.45; transition:opacity .16s}
 tr.row:hover .track-menu-trigger,tr.row:focus-within .track-menu-trigger,.track-menu-trigger[aria-expanded=true]{opacity:1}
 @media (hover:none){.track-actions .track-menu-trigger{opacity:1}}
+
+/* ---- now playing: soft rotating ring around the cover + breathing accent bar ----
+   Only animates while audio is really playing (the bars get .is-playing); when
+   paused the ring stays as a calm static outline. */
+@property --ring-angle{syntax:'<angle>'; initial-value:0deg; inherits:false}
+.cover-ring{position:relative; display:inline-flex; flex-shrink:0; border-radius:10px}
+.cover-ring::before{content:""; position:absolute; inset:-4px; padding:2px; border-radius:14px; pointer-events:none; opacity:0; transition:opacity .35s ease;
+  background:conic-gradient(from var(--ring-angle), transparent 0deg, transparent 190deg, color-mix(in srgb,var(--cyan) 85%,#fff) 295deg, var(--violet) 340deg, transparent 360deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite:exclude}
+tr.row.playing .cover-ring::before{opacity:.5}
+tr.row:has(.playing-bars.is-playing) .cover-ring{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--cyan) 35%,transparent))}
+tr.row:has(.playing-bars.is-playing) .cover-ring::before{opacity:.95; animation:ring-spin 5.5s linear infinite}
+tr.row:has(.playing-bars.is-playing) td:first-child{animation:row-bar-breathe 2.8s ease-in-out infinite}
+@keyframes ring-spin{to{--ring-angle:360deg}}
+@keyframes row-bar-breathe{
+  0%,100%{box-shadow:inset 3px 0 0 color-mix(in srgb,var(--cyan) 50%,transparent)}
+  50%{box-shadow:inset 3px 0 0 var(--cyan)}}
+@media (prefers-reduced-motion:reduce){
+  tr.row:has(.playing-bars.is-playing) .cover-ring::before,
+  tr.row:has(.playing-bars.is-playing) td:first-child{animation:none}
+}
 .playing-bars{display:inline-flex; align-items:flex-end; justify-content:center; gap:2px; width:18px; height:15px; flex-shrink:0; vertical-align:middle; filter:drop-shadow(0 0 6px color-mix(in srgb,var(--cyan) 55%,transparent))}
 .playing-bars i{display:block; width:3px; height:100%; border-radius:999px; background:linear-gradient(180deg,#fff 0%,var(--cyan) 45%,var(--violet) 100%); transform:scaleY(.3); transform-origin:bottom; opacity:.8; will-change:transform}
 .playing-bars.is-playing i{animation-name:playing-bar; animation-timing-function:ease-in-out; animation-iteration-count:infinite}

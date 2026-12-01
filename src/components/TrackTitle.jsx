@@ -10,7 +10,7 @@ export default function TrackTitle({ song, active = false, playing = false, show
   const playlist = catalog.playlists.find((item) => String(item.id) === String(song.playlist))
   return (
     <div className="t-cell">
-      <Cover color={playlist?.color ?? 'violet'} size="sm" image={song.cover_url} />
+      <span className="cover-ring"><Cover color={playlist?.color ?? 'violet'} size="sm" image={song.cover_url} /></span>
       <span className="t">
         <span className="title-with-bars">{active && showBars && <PlayingBars active={playing} />}{song.title}</span>
         {showArtist && <small className="result-artist"><ArtistLink id={song.artist_id}>{song.artist}</ArtistLink></small>}
