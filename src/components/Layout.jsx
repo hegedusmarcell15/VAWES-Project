@@ -146,11 +146,11 @@ export default function Layout() {
         <aside className="sidebar glass">
           <div className="brand">VAWES</div>
           <nav>
-            <NavLink to="/" end>{t('home')}</NavLink>
-            <NavLink to="/kereses">{t('search')}</NavLink>
-            <NavLink to="/konyvtar">{t('library')}</NavLink>
-            <NavLink to="/kedvencek">{t('favorites')}</NavLink>
-            {user && isAllowedAdmin(user) && <NavLink to="/admin">{t('adminPortalLink')}</NavLink>}
+            <NavLink to="/" end><Icon name="home" size={17} /><span>{t('home')}</span></NavLink>
+            <NavLink to="/kereses"><Icon name="search" size={17} /><span>{t('search')}</span></NavLink>
+            <NavLink to="/konyvtar"><Icon name="library" size={17} /><span>{t('library')}</span></NavLink>
+            <NavLink to="/kedvencek"><Icon name="heart" size={17} /><span>{t('favorites')}</span></NavLink>
+            {user && isAllowedAdmin(user) && <NavLink to="/admin"><Icon name="shield" size={17} /><span>{t('adminNav')}</span></NavLink>}
           </nav>
           <p className="label">{t('playlists')}</p>
           {catalog.playlists.slice(0, 4).map((p) => (
