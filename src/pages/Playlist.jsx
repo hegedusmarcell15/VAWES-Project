@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from 'react'
+﻿import { useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { fmt, shuffleSongs } from '../catalogUtils.js'
 import { useCatalog } from '../CatalogContext.jsx'
@@ -26,6 +26,7 @@ export default function Playlist() {
   const [draftName, setDraftName] = useState('')
   const [draftCover, setDraftCover] = useState('')
   const [notice, setNotice] = useState('')
+  const coverFileRef = useRef(null)
   const playlist = catalog.playlists.find((item) => String(item.id) === String(id))
   const songs = useMemo(() => playlist
     ? (playlist.song_ids ?? []).map((songId) => catalog.songs.find((song) => String(song.id) === String(songId))).filter(Boolean)
@@ -143,10 +144,16 @@ export default function Playlist() {
               <div className="playlist-cover-actions">
                 <button className="chip on" type="button" onClick={saveCover}>{t('save')}</button>
                 <button className="chip" type="button" onClick={clearCover}>{t('clearCover')}</button>
-                <label className="chip playlist-cover-upload">
+                <button className="chip playlist-cover-upload" type="button" onClick={() => coverFileRef.current?.click()}>
                   <Icon name="upload" size={14} />{t('uploadCover')}
-                  <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; void uploadCover(file) }} />
-                </label>
+                </button>
+                <input
+                  ref={coverFileRef}
+                  className="playlist-cover-file-input"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; void uploadCover(file) }}
+                />
               </div>
             </div>
           )}
