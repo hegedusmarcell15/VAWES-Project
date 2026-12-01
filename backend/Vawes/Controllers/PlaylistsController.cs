@@ -273,6 +273,9 @@ public sealed class PlaylistsController(VaweContext context, Vawes.Services.Musi
         if (!musicStorage.TryResolvePlaylistCoverPath(id, out var filePath, out var contentType) ||
             !System.IO.File.Exists(filePath))
             return NotFound();
+        // Never serve a stale cover; allow cross-origin <img> rendering.
+        Response.Headers["Cache-Control"] = "no-cache, must-revalidate";
+        Response.Headers["Access-Control-Allow-Origin"] = "*";
         return PhysicalFile(filePath, contentType);
     }
 
