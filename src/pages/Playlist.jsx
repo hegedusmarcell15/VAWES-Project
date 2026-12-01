@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+﻿import { useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { fmt, shuffleSongs } from '../catalogUtils.js'
 import { useCatalog } from '../CatalogContext.jsx'
@@ -24,7 +24,6 @@ export default function Playlist() {
   const navigate = useNavigate()
   const [editing, setEditing] = useState(false)
   const [draftName, setDraftName] = useState('')
-  const [draftCover, setDraftCover] = useState('')
   const [notice, setNotice] = useState('')
   const coverFileRef = useRef(null)
   const playlist = catalog.playlists.find((item) => String(item.id) === String(id))
@@ -37,7 +36,6 @@ export default function Playlist() {
 
   const startEditing = () => {
     setDraftName(playlist.name)
-    setDraftCover(playlist.cover_url ?? '')
     setEditing(true)
     setNotice('')
   }
@@ -49,36 +47,26 @@ export default function Playlist() {
       return
     }
     try {
-      await updatePlaylist(playlist.id, { name })
+      if (name !== playlist.name) await updatePlaylist(playlist.id, { name })
       setEditing(false)
-      setNotice(t('playlistUpdated'))
+      setNotice('')
     } catch (error) {
       setNotice(error.message)
     }
   }
-  const saveCover = async () => {
-    try {
-      await setPlaylistCover(playlist.id, draftCover.trim())
-      setNotice(t('playlistUpdated'))
-    } catch (error) {
-      setNotice(error.message)
-    }
-  }
-  const clearCover = async () => {
-    setDraftCover('')
+  const removePhoto = async () => {
     try {
       await setPlaylistCover(playlist.id, '')
-      setNotice(t('playlistUpdated'))
+      setNotice(t('photoRemoved'))
     } catch (error) {
       setNotice(error.message)
     }
   }
-  const uploadCover = async (file) => {
+  const uploadPhoto = async (file) => {
     if (!file) return
     try {
-      const coverUrl = await uploadPlaylistCover(playlist.id, file)
-      setDraftCover('')
-      setNotice(t('playlistUpdated'))
+      await uploadPlaylistCover(playlist.id, file)
+      setNotice(t('photoUpdated'))
     } catch (error) {
       setNotice(error.message)
     }
@@ -116,55 +104,55 @@ export default function Playlist() {
 
   return (
     <>
-      <section className="playlist-header">
-        <Cover color={playlist.color} size="big" image={playlist.cover_url} />
+      <section className={`playlist-header ${editing ? 'is-editing' : ''}`}>
+        {editing && isPersonal ? (
+          <div className="cover-edit">
+            <button className="cover-edit-btn" type="button" aria-label={t('changePhoto')} onClick={() => coverFileRef.current?.click()}>
+              <Cover color={playlist.color} size="big" image={playlist.cover_url} />
+              <span className="cover-edit-label"><Icon name="upload" size={14} />{t('changePhoto')}</span>
+            </button>
+            {playlist.cover_url && <button className="cover-remove" type="button" onClick={removePhoto}>{t('removePhoto')}</button>}
+            <input
+              ref={coverFileRef}
+              className="playlist-cover-file-input"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; void uploadPhoto(file) }}
+            />
+          </div>
+        ) : <Cover color={playlist.color} size="big" image={playlist.cover_url} />}
         <div className="playlist-heading-copy">
           <p className="meta">{t('playlist')}</p>
           {editing ? (
-            <form className="rename-form" onSubmit={saveName}>
-              <input className="field" value={draftName} maxLength="150" autoFocus aria-label={t('rename')} onChange={(event) => setDraftName(event.target.value)} />
-              <button className="chip on" type="submit">{t('save')}</button>
-              <button className="chip" type="button" onClick={() => setEditing(false)}>{t('cancel')}</button>
-            </form>
+            <>
+              <form className="rename-form" onSubmit={saveName}>
+                <input className="field" value={draftName} maxLength="150" autoFocus aria-label={t('rename')} onChange={(event) => setDraftName(event.target.value)} />
+                <button className="chip on" type="submit">{t('done')}</button>
+                <button className="chip" type="button" onClick={() => { setEditing(false); setNotice('') }}>{t('cancel')}</button>
+              </form>
+              <p className="edit-hint">{t('editHint')}</p>
+            </>
           ) : <h1>{playlistName(playlist.id)}</h1>}
           <p className="meta">VAWES · {t('tracks', songs.length, playlist.minutes)}</p>
-          <div className="playlist-actions">
-            <button className="chip on" type="button" disabled={!songs.length} onClick={() => playQueue(songs)}>{t('playAll')}</button>
-            <button className="chip" type="button" disabled={!songs.length} onClick={() => playQueue(shuffleSongs(songs))}><Icon name="shuffle" size={15} />{t('shuffle')}</button>
-            <button className="chip" type="button" onClick={startEditing}><Icon name="edit" size={15} />{t('playlistEdit')}</button>
-            {isPersonal && <button className="chip" type="button" onClick={handleDeletePlaylist}>{t('deletePlaylist')}</button>}
-          </div>
-          {(notice || playlistError) && <p className="inline-notice" role="status">{notice || playlistError}</p>}
-          {editing && isPersonal && (
-            <div className="playlist-cover-editor">
-              <label className="playlist-cover-url">
-                <span>{t('playlistCover')}</span>
-                <input className="field" type="url" value={draftCover} maxLength="500" placeholder={t('coverUrlPlaceholder')} onChange={(event) => setDraftCover(event.target.value)} />
-              </label>
-              <div className="playlist-cover-actions">
-                <button className="chip on" type="button" onClick={saveCover}>{t('save')}</button>
-                <button className="chip" type="button" onClick={clearCover}>{t('clearCover')}</button>
-                <button className="chip playlist-cover-upload" type="button" onClick={() => coverFileRef.current?.click()}>
-                  <Icon name="upload" size={14} />{t('uploadCover')}
-                </button>
-                <input
-                  ref={coverFileRef}
-                  className="playlist-cover-file-input"
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp,image/gif"
-                  onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; void uploadCover(file) }}
-                />
-              </div>
+          {!editing && (
+            <div className="playlist-actions">
+              <button className="chip on" type="button" disabled={!songs.length} onClick={() => playQueue(songs)}>{t('playAll')}</button>
+              <button className="chip" type="button" disabled={!songs.length} onClick={() => playQueue(shuffleSongs(songs))}><Icon name="shuffle" size={15} />{t('shuffle')}</button>
+              {isPersonal && <button className="chip" type="button" onClick={startEditing}><Icon name="edit" size={15} />{t('playlistEdit')}</button>}
             </div>
           )}
+          {(notice || playlistError) && <p className="inline-notice" role="status">{notice || playlistError}</p>}
           {editing && isPersonal && (
-            <PlaylistPicker
-              songs={catalog.songs.filter((song) => !songs.some((item) => String(item.id) === String(song.id)))}
-              onAdd={(songId) => { void addToPlaylist(playlist.id, songId).then(() => setNotice(t('playlistUpdated'))).catch((error) => setNotice(error.message)) }}
-              label={t('addToPlaylist')}
-              placeholder={t('search')}
-              emptyLabel={t('catalogEmpty')}
-            />
+            <>
+              <PlaylistPicker
+                songs={catalog.songs.filter((song) => !songs.some((item) => String(item.id) === String(song.id)))}
+                onAdd={(songId) => { void addToPlaylist(playlist.id, songId).then(() => setNotice(t('playlistUpdated'))).catch((error) => setNotice(error.message)) }}
+                label={t('addToPlaylist')}
+                placeholder={t('search')}
+                emptyLabel={t('catalogEmpty')}
+              />
+              <button className="chip danger" type="button" onClick={handleDeletePlaylist}>{t('deletePlaylist')}</button>
+            </>
           )}
         </div>
       </section>
