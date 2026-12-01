@@ -12,7 +12,7 @@ public sealed class RecentlyPlayed
 
     public DateTime PlayedAt { get; set; } = DateTime.UtcNow;
 
-    public virtual User User { get; set; } = null!;
+    public User User { get; set; } = null!;
 
-    public virtual Song Song { get; set; } = null!;
+    public Song Song { get; set; } = null!;
 }
