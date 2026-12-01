@@ -50,7 +50,7 @@ export default function Album() {
           <h1>{album.title}</h1>
           <p className="meta">{artist
             ? <ArtistLink id={artist.id}>{artist.name}</ArtistLink>
-            : <ArtistLink id={album.artist_id}>{album.artist}</ArtistLink>} Â· {t('tracks', tracks.length || album.tracks, Math.ceil(duration / 60))}</p>
+            : <ArtistLink id={album.artist_id}>{album.artist}</ArtistLink>} · {t('tracks', tracks.length || album.tracks, Math.ceil(duration / 60))}</p>
           <div className="album-actions">
             <button className="chip on" type="button" onClick={() => playQueue(tracks)}>{t('playAll')}</button>
             <Dropdown
