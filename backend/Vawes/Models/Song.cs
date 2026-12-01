@@ -21,6 +21,9 @@ public partial class Song
 
     public string FilePath { get; set; } = null!;
 
+    /// <summary>Per-track artwork URL. Falls back to album/artist artwork when null.</summary>
+    public string? CoverUrl { get; set; }
+
     public DateTime UploadedAt { get; set; }
 
     public virtual Album? Album { get; set; }

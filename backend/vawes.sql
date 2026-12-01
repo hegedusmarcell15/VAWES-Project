@@ -99,6 +99,7 @@ CREATE TABLE `songs` (
   `duration_sec` int(11) NOT NULL DEFAULT 0,
   `genre` varchar(100) DEFAULT NULL,
   `file_path` varchar(500) NOT NULL,
+  `cover_url` varchar(500) DEFAULT NULL,
   `uploaded_at` datetime NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
