@@ -10,6 +10,7 @@ import FavoriteButton from './FavoriteButton.jsx'
 import Icon from './Icon.jsx'
 import { AlbumLink, ArtistLink } from './TrackLinks.jsx'
 import { toast } from '../toast.js'
+import Dropdown from './Dropdown.jsx'
 
 const SPEEDS = [0.75, 1, 1.25, 1.5]
 
@@ -126,7 +127,7 @@ export default function NowPlaying({ open, onClose, playStyle = 'prism' }) {
               </button>
             </div>
             <div className="np-tools">
-              <button type="button" className="np-tool" onClick={cycleSpeed} aria-label={t('playbackSpeed')} title={t('playbackSpeed')}>{speed}×</button>
+              <button type="button" className="np-tool" onClick={cycleSpeed} aria-label={t('playbackSpeed')} title={t('playbackSpeed')}>{speed}Ã—</button>
               <FavoriteButton song={current} className="np-fav" />
               <label className="np-volume">
                 <button type="button" aria-label={muted || volume === 0 ? t('unmute') : t('mute')} onClick={toggleMute}>
@@ -145,15 +146,16 @@ export default function NowPlaying({ open, onClose, playStyle = 'prism' }) {
               {sleepRemaining > 0 && <span className="np-sleep">{t('sleepEndsIn')} {fmtClock(sleepRemaining)}</span>}
             </div>
             {user && personalPlaylists.length > 0 && (
-              <label className="np-add">
+              <div className="np-add">
                 <span>{t('addToPlaylist')}</span>
-                <select value="" onChange={(event) => addToPlaylist(event.target.value)}>
-                  <option value="" disabled>{t('choosePlaylist')}</option>
-                  {personalPlaylists.map((playlist) => (
-                    <option key={playlist.id} value={playlist.id}>{playlistName(playlist.id)}</option>
-                  ))}
-                </select>
-              </label>
+                <Dropdown
+                  value=""
+                  onChange={addToPlaylist}
+                  placeholder={t('choosePlaylist')}
+                  ariaLabel={t('addToPlaylist')}
+                  options={personalPlaylists.map((playlist) => ({ value: playlist.id, label: playlistName(playlist.id) }))}
+                />
+              </div>
             )}
           </div>
         </div>
@@ -208,3 +210,5 @@ export default function NowPlaying({ open, onClose, playStyle = 'prism' }) {
     document.body,
   )
 }
+
+
