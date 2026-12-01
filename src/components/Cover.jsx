@@ -6,7 +6,7 @@ const apiOrigin = apiBaseUrl.replace(/\/api\/?$/, '')
 
 // Uploaded covers are stored as API-relative paths; resolve them against the
 // API origin. External (http/https) artwork URLs pass through untouched.
-function resolveCoverSrc(image) {
+export function resolveCoverSrc(image) {
   if (!image) return image
   if (image.startsWith('/api/') || image.startsWith('/api')) return apiOrigin + image
   return image

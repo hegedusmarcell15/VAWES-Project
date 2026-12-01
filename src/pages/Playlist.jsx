@@ -1,4 +1,4 @@
-﻿import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { fmt, shuffleSongs } from '../catalogUtils.js'
 import { useCatalog } from '../CatalogContext.jsx'
@@ -77,7 +77,7 @@ export default function Playlist() {
     if (!file) return
     try {
       const coverUrl = await uploadPlaylistCover(playlist.id, file)
-      setDraftCover(coverUrl ?? '')
+      setDraftCover('')
       setNotice(t('playlistUpdated'))
     } catch (error) {
       setNotice(error.message)
@@ -127,7 +127,7 @@ export default function Playlist() {
               <button className="chip" type="button" onClick={() => setEditing(false)}>{t('cancel')}</button>
             </form>
           ) : <h1>{playlistName(playlist.id)}</h1>}
-          <p className="meta">VAWES Ã‚Â· {t('tracks', songs.length, playlist.minutes)}</p>
+          <p className="meta">VAWES · {t('tracks', songs.length, playlist.minutes)}</p>
           <div className="playlist-actions">
             <button className="chip on" type="button" disabled={!songs.length} onClick={() => playQueue(songs)}>{t('playAll')}</button>
             <button className="chip" type="button" disabled={!songs.length} onClick={() => playQueue(shuffleSongs(songs))}><Icon name="shuffle" size={15} />{t('shuffle')}</button>
