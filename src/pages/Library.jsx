@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { resolveCoverSrc } from '../components/Cover.jsx'
 import { norm } from '../catalogUtils.js'
@@ -7,9 +7,10 @@ import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
 import SortPicker from '../components/SortPicker.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import { useAuth } from '../AuthContext.jsx'
+import { importPlaylistJson } from '../api/playlistIO.js'
 
 export default function Library() {
-  const { catalog, status, createPlaylist, playlistError } = useCatalog()
+  const { catalog, status, createPlaylist, updatePlaylist, playlistError } = useCatalog()
   const { user } = useAuth()
   const { t, playlistName } = useLanguage()
   const [filter, setFilter] = useState('all')
@@ -18,6 +19,8 @@ export default function Library() {
   const [creating, setCreating] = useState(false)
   const [newName, setNewName] = useState('')
   const [actionMessage, setActionMessage] = useState('')
+  const [importing, setImporting] = useState(false)
+  const fileInputRef = useRef(null)
 
   const handleCreatePlaylist = async (event) => {
     event.preventDefault()
@@ -31,6 +34,28 @@ export default function Library() {
       setActionMessage(t('playlistCreated'))
     } catch (error) {
       setActionMessage(error.message)
+    }
+  }
+
+  const handleImport = async (event) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setImporting(true)
+    setActionMessage('')
+    try {
+      const text = await file.text()
+      const result = await importPlaylistJson(text, catalog.songs, { createPlaylist, updatePlaylist })
+      setFilter('mine')
+      if (result.unmatched.length > 0) {
+        setActionMessage(t('importDonePartial', result.matched, result.total, result.unmatched.length))
+      } else {
+        setActionMessage(t('importDone', result.matched))
+      }
+    } catch (error) {
+      setActionMessage(error.message || t('importFailed'))
+    } finally {
+      setImporting(false)
     }
   }
 
@@ -50,7 +75,11 @@ export default function Library() {
         <div className="library-heading-actions">
           <p className="meta">{t('libraryCount', list.length)}</p>
           {user ? (
-            <button type="button" className="chip on" onClick={() => setCreating((value) => !value)}>{t('createPlaylist')}</button>
+            <>
+              <button type="button" className="chip on" onClick={() => setCreating((value) => !value)}>{t('createPlaylist')}</button>
+              <button type="button" className="chip" disabled={importing} onClick={() => fileInputRef.current?.click()}>{importing ? t('importing') : t('importPlaylist')}</button>
+              <input ref={fileInputRef} type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={handleImport} />
+            </>
           ) : <Link className="chip" to="/login">{t('authLogin')}</Link>}
         </div>
       </div>

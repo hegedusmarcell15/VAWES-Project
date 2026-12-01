@@ -14,6 +14,7 @@ import TrackTitle, { AlbumCell } from '../components/TrackTitle.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import Icon from '../components/Icon.jsx'
 import { useAuth } from '../AuthContext.jsx'
+import { exportPlaylistJson, exportPlaylistText } from '../api/playlistIO.js'
 
 export default function Playlist() {
   const { id } = useParams()
@@ -216,6 +217,8 @@ export default function Playlist() {
               <button className="chip on" type="button" disabled={!songs.length} onClick={() => playQueue(songs)}>{t('playAll')}</button>
               <button className="chip" type="button" disabled={!songs.length} onClick={() => playQueue(shuffleSongs(songs))}><Icon name="shuffle" size={15} />{t('shuffle')}</button>
               {isPersonal && <button className="chip" type="button" onClick={startEditing}><Icon name="edit" size={15} />{t('playlistEdit')}</button>}
+              <button className="chip" type="button" disabled={!songs.length} onClick={() => exportPlaylistJson(playlist, songs)} title={t('exportJson')}><Icon name="download" size={15} />{t('exportJson')}</button>
+              <button className="chip" type="button" disabled={!songs.length} onClick={() => exportPlaylistText(playlist, songs)} title={t('exportText')}><Icon name="download" size={15} />{t('exportText')}</button>
             </div>
           )}
           {(notice || playlistError) && <p className="inline-notice" role="status">{notice || playlistError}</p>}
