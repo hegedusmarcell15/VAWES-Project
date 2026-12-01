@@ -1,19 +1,24 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useCatalog } from './CatalogContext.jsx'
 import { audioUrlForSong } from './api/client.js'
+import { shuffleSongs } from './catalogUtils.js'
 
 const StateCtx = createContext(null)
 const ActionsCtx = createContext(null)
 export const usePlayerState = () => useContext(StateCtx)
 export const usePlayerActions = () => useContext(ActionsCtx)
 
+const POSITIONS_KEY = 'vawes-positions'
+const RESUME_KEY = 'vawes-resume'
+
 const loadSavedPlayer = (songs) => {
   try {
     const saved = JSON.parse(localStorage.getItem('vawes-player') ?? '{}')
+    const resume = readResume()
     return {
       trackId: saved.trackId,
       current: songs.find((song) => song.id === saved.trackId) ?? songs[0],
-      elapsed: Number.isFinite(saved.position) && saved.position >= 0 ? saved.position : 0,
+      elapsed: resume && Number.isFinite(saved.position) && saved.position >= 0 ? saved.position : 0,
       volume: Number.isFinite(saved.volume) ? Math.min(1, Math.max(0, saved.volume)) : 0.8,
       muted: Boolean(saved.muted),
     }
@@ -63,6 +68,33 @@ const readShuffle = () => {
   }
 }
 
+const readPositions = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(POSITIONS_KEY) ?? '{}')
+    return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}
+  } catch {
+    return {}
+  }
+}
+
+const writePositions = (positions) => {
+  try {
+    localStorage.setItem(POSITIONS_KEY, JSON.stringify(positions))
+  } catch {
+    // Playback history is a convenience, not a requirement.
+  }
+}
+
+const readResume = () => {
+  try {
+    return localStorage.getItem(RESUME_KEY) !== '0'
+  } catch {
+    return true
+  }
+}
+
+const sameId = (a, b) => String(a?.id) === String(b?.id)
+
 export function PlayerProvider({ children }) {
   const { catalog } = useCatalog()
   const songs = catalog.songs
@@ -84,6 +116,8 @@ export function PlayerProvider({ children }) {
   const [sleepEndsAt, setSleepEndsAt] = useState(null)
   const [sleepRemaining, setSleepRemaining] = useState(0)
   const [recent, setRecent] = useState(readRecent)
+  const [queue, setQueueState] = useState(() => songs)
+  const [resume, setResumeState] = useState(readResume)
   const audioRef = useRef(null)
   const pendingSeekRef = useRef(saved.elapsed)
   const requestIdRef = useRef(0)
@@ -92,14 +126,58 @@ export function PlayerProvider({ children }) {
   const currentRef = useRef(current)
   const repeatRef = useRef(repeat)
   const speedRef = useRef(speed)
+  const volumeRef = useRef(volume)
+  const mutedRef = useRef(muted)
+  const durationRef = useRef(duration)
+  const resumeRef = useRef(resume)
+  const positionsRef = useRef(readPositions())
+  const lastPositionWriteRef = useRef(0)
   const stepRef = useRef(null)
   currentRef.current = current
   repeatRef.current = repeat
   speedRef.current = speed
+  volumeRef.current = volume
+  mutedRef.current = muted
+  durationRef.current = duration
+  resumeRef.current = resume
+
+  const setQueue = useCallback((next) => {
+    queueRef.current = next
+    setQueueState(next)
+  }, [])
+
+  const rememberPosition = useCallback((songId, position, durationValue) => {
+    if (songId == null) return
+    const key = String(songId)
+    const total = Number(durationValue) || 0
+    const value = Number(position) || 0
+    const positions = positionsRef.current
+    if (value < 5 || (total && value > total - 5)) {
+      if (positions[key] === undefined) return
+      delete positions[key]
+      writePositions(positions)
+      return
+    }
+    positions[key] = Math.round(value)
+    writePositions(positions)
+  }, [])
+
+  const savedPositionFor = useCallback((song) => {
+    if (!song || !resumeRef.current) return 0
+    const value = Number(positionsRef.current[String(song.id)])
+    if (!Number.isFinite(value) || value < 5) return 0
+    const total = Number(song.duration_sec) || 0
+    if (total && value > total - 5) return 0
+    return value
+  }, [])
 
   const startAudio = useCallback((song, position = 0) => {
     const audio = audioRef.current
     const requestId = ++requestIdRef.current
+    const previous = currentRef.current
+    if (previous && previous.id !== song?.id) {
+      rememberPosition(previous.id, audio?.currentTime ?? 0, audio?.duration ?? previous.duration_sec)
+    }
     pendingSeekRef.current = Math.max(0, position)
     setCurrentId(song?.id ?? null)
     setElapsed(Math.max(0, position))
@@ -115,6 +193,8 @@ export function PlayerProvider({ children }) {
     }
     if (!audio) return
 
+    audio.volume = volumeRef.current
+    audio.muted = mutedRef.current
     audio.src = source
     audio.load()
     audio.play().then(() => {
@@ -127,19 +207,69 @@ export function PlayerProvider({ children }) {
       setPlaying(false)
       setStatus('error')
     })
-  }, [])
+  }, [rememberPosition])
 
-  const play = useCallback((song, queue = songs) => {
+  const play = useCallback((song, nextQueue = songs) => {
+    const target = song ?? current
+    if (!target) return
     historyRef.current = []
-    queueRef.current = queue.length ? queue : [song]
-    startAudio(song ?? current, 0)
-  }, [current, songs, startAudio])
-  const playQueue = useCallback((queue) => {
-    if (!queue.length) return
+    setQueue(nextQueue.length ? nextQueue : [target])
+    startAudio(target, savedPositionFor(target))
+  }, [current, savedPositionFor, setQueue, songs, startAudio])
+
+  const playQueue = useCallback((nextQueue) => {
+    if (!nextQueue.length) return
     historyRef.current = []
-    queueRef.current = queue
-    startAudio(queue[0], 0)
-  }, [startAudio])
+    setQueue(nextQueue)
+    startAudio(nextQueue[0], savedPositionFor(nextQueue[0]))
+  }, [savedPositionFor, setQueue, startAudio])
+
+  const playNext = useCallback((song) => {
+    if (!song) return false
+    const active = currentRef.current
+    if (active && sameId(active, song)) return true
+    const base = (queueRef.current.length ? [...queueRef.current] : active ? [active] : [])
+      .filter((item) => !sameId(item, song))
+    const index = base.findIndex((item) => sameId(item, active))
+    base.splice(index >= 0 ? index + 1 : base.length, 0, song)
+    setQueue(base)
+    return true
+  }, [setQueue])
+
+  const addToQueue = useCallback((song) => {
+    if (!song) return false
+    const base = queueRef.current.length ? [...queueRef.current] : (currentRef.current ? [currentRef.current] : [])
+    if (base.some((item) => sameId(item, song))) return false
+    base.push(song)
+    setQueue(base)
+    return true
+  }, [setQueue])
+
+  const removeFromQueue = useCallback((songId) => {
+    if (currentRef.current && String(currentRef.current.id) === String(songId)) return false
+    const next = queueRef.current.filter((item) => String(item.id) !== String(songId))
+    setQueue(next)
+    return true
+  }, [setQueue])
+
+  const clearUpcoming = useCallback(() => {
+    setQueue(currentRef.current ? [currentRef.current] : [])
+  }, [setQueue])
+
+  const shuffleUpcoming = useCallback(() => {
+    const active = currentRef.current
+    const base = queueRef.current
+    if (!active || base.length < 3) return
+    const index = base.findIndex((item) => sameId(item, active))
+    if (index < 0 || base.length - index - 1 < 2) return
+    setQueue([...base.slice(0, index + 1), ...shuffleSongs(base.slice(index + 1))])
+  }, [setQueue])
+
+  const jumpTo = useCallback((song) => {
+    if (!song) return
+    if (currentRef.current && !sameId(currentRef.current, song)) historyRef.current.push(currentRef.current.id)
+    startAudio(song, savedPositionFor(song))
+  }, [savedPositionFor, startAudio])
 
   const toggle = useCallback(() => {
     const audio = audioRef.current
@@ -173,27 +303,27 @@ export function PlayerProvider({ children }) {
   }, [duration])
 
   const step = useCallback((direction) => {
-    const queue = queueRef.current.length ? queueRef.current : songs
-    if (!current || queue.length === 0) return
-    const index = queue.findIndex((song) => song.id === current.id)
+    const activeQueue = queueRef.current.length ? queueRef.current : songs
+    if (!current || activeQueue.length === 0) return
+    const index = activeQueue.findIndex((song) => song.id === current.id)
     if (direction < 0 && historyRef.current.length) {
       const previousId = historyRef.current.pop()
-      const previousSong = queue.find((song) => song.id === previousId)
+      const previousSong = activeQueue.find((song) => song.id === previousId)
       if (previousSong) {
         startAudio(previousSong, 0)
         return
       }
     }
     let nextIndex
-    if (shuffle && direction > 0 && queue.length > 1) {
-      const candidates = queue.filter((song) => song.id !== current.id)
+    if (shuffle && direction > 0 && activeQueue.length > 1) {
+      const candidates = activeQueue.filter((song) => song.id !== current.id)
       const nextSong = candidates[Math.floor(Math.random() * candidates.length)]
       historyRef.current.push(current.id)
       startAudio(nextSong, 0)
       return
     }
     nextIndex = index + direction
-    if (nextIndex < 0 || nextIndex >= queue.length) {
+    if (nextIndex < 0 || nextIndex >= activeQueue.length) {
       if (repeat !== 'all') {
         if (direction > 0) {
           audioRef.current?.pause()
@@ -201,11 +331,11 @@ export function PlayerProvider({ children }) {
         }
         return
       }
-      nextIndex = (nextIndex + queue.length) % queue.length
+      nextIndex = (nextIndex + activeQueue.length) % activeQueue.length
     }
     if (direction > 0) historyRef.current.push(current.id)
-    startAudio(queue[nextIndex], 0)
-  }, [current, repeat, shuffle, startAudio])
+    startAudio(activeQueue[nextIndex], 0)
+  }, [current, repeat, shuffle, songs, startAudio])
   stepRef.current = step
 
   const next = useCallback(() => step(1), [step])
@@ -216,6 +346,7 @@ export function PlayerProvider({ children }) {
     }
     step(-1)
   }, [elapsed, seek, step])
+
   const changeVolume = useCallback((value) => {
     const nextVolume = Math.min(1, Math.max(0, Number(value)))
     setVolume(nextVolume)
@@ -225,6 +356,7 @@ export function PlayerProvider({ children }) {
       audioRef.current.muted = nextVolume === 0
     }
   }, [])
+
   const toggleMute = useCallback(() => {
     setMuted((wasMuted) => {
       const nextMuted = !wasMuted
@@ -232,9 +364,11 @@ export function PlayerProvider({ children }) {
       return nextMuted
     })
   }, [])
+
   const cycleRepeat = useCallback(() => {
     setRepeat((value) => value === 'off' ? 'all' : value === 'all' ? 'one' : 'off')
   }, [])
+
   const setSpeed = useCallback((value) => {
     const next = SPEEDS.includes(Number(value)) ? Number(value) : 1
     setSpeedState(next)
@@ -245,12 +379,25 @@ export function PlayerProvider({ children }) {
       // Playback speed still applies for this session.
     }
   }, [])
+
+  const setResume = useCallback((value) => {
+    const next = Boolean(value)
+    setResumeState(next)
+    resumeRef.current = next
+    try {
+      localStorage.setItem(RESUME_KEY, next ? '1' : '0')
+    } catch {
+      // Resume still applies for this session.
+    }
+  }, [])
+
   const setSleepTimer = useCallback((minutes) => {
     const next = Number(minutes)
     if (!next || next < 0) {
       setSleepMinutes(0)
       setSleepEndsAt(null)
       setSleepRemaining(0)
+      if (audioRef.current) audioRef.current.volume = volumeRef.current
       return
     }
     setSleepMinutes(next)
@@ -258,11 +405,20 @@ export function PlayerProvider({ children }) {
     setSleepRemaining(next * 60000)
   }, [])
 
+  const clearRecent = useCallback(() => {
+    setRecent([])
+    try {
+      localStorage.removeItem('vawes-recent-tracks')
+    } catch {
+      // Listening history is a convenience, not a requirement.
+    }
+  }, [])
+
   useEffect(() => {
     const audio = new Audio()
     audio.preload = 'metadata'
-    audio.volume = volume
-    audio.muted = muted
+    audio.volume = volumeRef.current
+    audio.muted = mutedRef.current
     audio.playbackRate = speedRef.current
     audioRef.current = audio
 
@@ -279,6 +435,11 @@ export function PlayerProvider({ children }) {
       } catch {
         // Storage can be unavailable in private browsing; playback should continue.
       }
+      const now = Date.now()
+      if (now - lastPositionWriteRef.current > 4000) {
+        lastPositionWriteRef.current = now
+        rememberPosition(currentRef.current?.id, position, audio.duration)
+      }
     }
     const onMetadata = () => {
       if (Number.isFinite(audio.duration)) setDuration(audio.duration)
@@ -293,6 +454,7 @@ export function PlayerProvider({ children }) {
       setStatus('error')
     }
     const onEnded = () => {
+      rememberPosition(currentRef.current?.id, 0, 0)
       if (repeatRef.current === 'one') {
         audio.currentTime = 0
         audio.play().catch(() => {
@@ -303,10 +465,14 @@ export function PlayerProvider({ children }) {
         stepRef.current?.(1)
       }
     }
+    const onPageHide = () => {
+      rememberPosition(currentRef.current?.id, audio.currentTime, audio.duration)
+    }
     audio.addEventListener('timeupdate', onTimeUpdate)
     audio.addEventListener('loadedmetadata', onMetadata)
     audio.addEventListener('error', onError)
     audio.addEventListener('ended', onEnded)
+    window.addEventListener('pagehide', onPageHide)
 
     const savedSource = sourceFor(current)
     if (savedSource) {
@@ -320,9 +486,10 @@ export function PlayerProvider({ children }) {
       audio.removeEventListener('loadedmetadata', onMetadata)
       audio.removeEventListener('error', onError)
       audio.removeEventListener('ended', onEnded)
+      window.removeEventListener('pagehide', onPageHide)
       audioRef.current = null
     }
-  }, [])
+  }, [rememberPosition])
 
   useEffect(() => {
     if (audioRef.current) {
@@ -369,6 +536,7 @@ export function PlayerProvider({ children }) {
   useEffect(() => {
     if (!sleepEndsAt) {
       setSleepRemaining(0)
+      if (audioRef.current) audioRef.current.volume = volumeRef.current
       return undefined
     }
     const tick = () => {
@@ -377,12 +545,23 @@ export function PlayerProvider({ children }) {
       if (remaining <= 0) {
         setSleepEndsAt(null)
         setSleepMinutes(0)
-        audioRef.current?.pause()
+        if (audioRef.current) {
+          audioRef.current.pause()
+          audioRef.current.volume = volumeRef.current
+        }
         setPlaying(false)
+        return
+      }
+      if (audioRef.current) {
+        const fadeWindow = 15000
+        const target = remaining < fadeWindow
+          ? Math.max(0, (remaining / fadeWindow) * volumeRef.current)
+          : volumeRef.current
+        if (Math.abs(audioRef.current.volume - target) > 0.005) audioRef.current.volume = target
       }
     }
     tick()
-    const timer = window.setInterval(tick, 1000)
+    const timer = window.setInterval(tick, 250)
     return () => window.clearInterval(timer)
   }, [sleepEndsAt])
 
@@ -400,39 +579,74 @@ export function PlayerProvider({ children }) {
     })
   }, [playing, currentIdForHistory])
 
+  // Keep the play queue usable even when the catalog arrives after the player.
+  useEffect(() => {
+    if (!songs.length) return
+    if (!queueRef.current.length) {
+      setQueue(songs)
+      return
+    }
+    if (current && !queueRef.current.some((song) => sameId(song, current))) {
+      setQueue([...queueRef.current, current])
+    }
+  }, [current, setQueue, songs])
+
   useEffect(() => {
     const onKeyDown = (event) => {
       const target = event.target
-      if (target instanceof HTMLElement && (
+      const isTyping = target instanceof HTMLElement && (
         target.isContentEditable ||
-        ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(target.tagName)
-      )) return
+        ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
+      )
+      if (isTyping) return
+      // Let a focused button keep its native Space/Enter activation.
+      const isButton = target instanceof HTMLElement && target.tagName === 'BUTTON'
+      if (isButton && (event.code === 'Space' || event.key === 'Enter')) return
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      const key = event.key
       if (event.code === 'Space') {
         event.preventDefault()
         toggle()
-      } else if (event.key === 'ArrowLeft') {
+      } else if (key === 'ArrowLeft') {
         event.preventDefault()
-        seek(elapsed - 5)
-      } else if (event.key === 'ArrowRight') {
+        seek(elapsed - (event.shiftKey ? 30 : 5))
+      } else if (key === 'ArrowRight') {
         event.preventDefault()
-        seek(elapsed + 5)
-      } else if ((event.key === 'm' || event.key === 'M') && !event.repeat) {
+        seek(elapsed + (event.shiftKey ? 30 : 5))
+      } else if (key === 'ArrowUp') {
+        event.preventDefault()
+        changeVolume(volumeRef.current + 0.05)
+      } else if (key === 'ArrowDown') {
+        event.preventDefault()
+        changeVolume(volumeRef.current - 0.05)
+      } else if ((key === 'm' || key === 'M') && !event.repeat) {
         toggleMute()
-      } else if ((event.key === 's' || event.key === 'S') && !event.repeat) {
+      } else if ((key === 's' || key === 'S') && !event.repeat) {
         setShuffle((value) => !value)
-      } else if ((event.key === 'r' || event.key === 'R') && !event.repeat) {
+      } else if ((key === 'r' || key === 'R') && !event.repeat) {
         cycleRepeat()
-      } else if (event.key === '/') {
+      } else if ((key === 'n' || key === 'N') && !event.repeat) {
+        next()
+      } else if ((key === 'p' || key === 'P') && !event.repeat) {
+        prev()
+      } else if ((key === 'q' || key === 'Q') && !event.repeat) {
+        window.dispatchEvent(new CustomEvent('vawes-open-queue'))
+      } else if ((key === 'f' || key === 'F') && !event.repeat) {
+        window.dispatchEvent(new CustomEvent('vawes-toggle-favorite'))
+      } else if (/^[0-9]$/.test(key) && !event.repeat) {
+        event.preventDefault()
+        seek((durationRef.current || currentRef.current?.duration_sec || 0) * (Number(key) / 10))
+      } else if (key === '/') {
         event.preventDefault()
         window.dispatchEvent(new CustomEvent('vawes-focus-search'))
-      } else if (event.key === '?') {
+      } else if (key === '?') {
         event.preventDefault()
         window.dispatchEvent(new CustomEvent('vawes-shortcuts'))
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [cycleRepeat, elapsed, seek, toggle, toggleMute])
+  }, [changeVolume, cycleRepeat, elapsed, next, prev, seek, toggle, toggleMute])
 
   useEffect(() => {
     if (!current || !('mediaSession' in navigator)) return
@@ -485,14 +699,15 @@ export function PlayerProvider({ children }) {
   }, [current, duration, elapsed, next, prev, seek, speed, toggle])
 
   const state = useMemo(() => ({
-    current, playing, elapsed, duration, volume, muted, status, shuffle, repeat, queue: queueRef.current,
-    speed, sleepMinutes, sleepRemaining, sleepEndsAt, recent,
-  }), [current, playing, elapsed, duration, volume, muted, status, shuffle, repeat, speed, sleepMinutes, sleepRemaining, sleepEndsAt, recent])
+    current, playing, elapsed, duration, volume, muted, status, shuffle, repeat, queue,
+    speed, sleepMinutes, sleepRemaining, sleepEndsAt, recent, resume,
+  }), [current, playing, elapsed, duration, volume, muted, status, shuffle, repeat, queue, speed, sleepMinutes, sleepRemaining, sleepEndsAt, recent, resume])
   const actions = useMemo(() => ({
     play, playQueue, toggle, seek, next, prev, changeVolume, toggleMute,
     toggleShuffle: () => setShuffle((value) => !value),
-    cycleRepeat, setSpeed, setSleepTimer,
-  }), [next, play, playQueue, prev, seek, toggle, changeVolume, toggleMute, cycleRepeat, setSpeed, setSleepTimer])
+    cycleRepeat, setSpeed, setSleepTimer, setResume, clearRecent,
+    playNext, addToQueue, removeFromQueue, clearUpcoming, shuffleUpcoming, jumpTo,
+  }), [next, play, playQueue, prev, seek, toggle, changeVolume, toggleMute, cycleRepeat, setSpeed, setSleepTimer, setResume, clearRecent, playNext, addToQueue, removeFromQueue, clearUpcoming, shuffleUpcoming, jumpTo])
   return (
     <StateCtx.Provider value={state}>
       <ActionsCtx.Provider value={actions}>{children}</ActionsCtx.Provider>

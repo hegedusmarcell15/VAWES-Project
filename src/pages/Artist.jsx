@@ -6,6 +6,7 @@ import { usePlayerActions, usePlayerState } from '../PlayerContext.jsx'
 import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
 import Cover from '../components/Cover.jsx'
 import FavoriteButton from '../components/FavoriteButton.jsx'
+import TrackMenu from '../components/TrackMenu.jsx'
 import PlayingBars from '../components/PlayingBars.jsx'
 import { AlbumLink, ArtistLink } from '../components/TrackLinks.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
@@ -51,7 +52,7 @@ export default function Artist() {
                 <td><span className="title-with-bars">{current.id === song.id && <PlayingBars active={playing} />}{song.title}</span></td>
                 <td><AlbumLink id={song.album_id}>{song.album}</AlbumLink></td>
                 <td>{fmt(song.duration_sec)}</td>
-                <td><FavoriteButton song={song} /></td>
+                <td><FavoriteButton song={song} /><TrackMenu song={song} /></td>
               </tr>
             ))}</tbody>
           </table>

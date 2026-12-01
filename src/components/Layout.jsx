@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { NavLink, Link, Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Link, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import Cover from './Cover.jsx'
 import Player from './Player.jsx'
+import Toaster from './Toaster.jsx'
 import { useCatalog } from '../CatalogContext.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import Icon from './Icon.jsx'
@@ -10,23 +11,22 @@ import { useAuth } from '../AuthContext.jsx'
 import { isAllowedAdmin } from '../adminAccess.js'
 import { useTheme } from '../ThemeContext.jsx'
 import { usePlayerActions, usePlayerState } from '../PlayerContext.jsx'
+import { fmtClock } from '../catalogUtils.js'
+import { toast } from '../toast.js'
 
 const SLEEP_OPTIONS = [0, 15, 30, 60]
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5]
-
-function fmtSleep(ms) {
-  const total = Math.max(0, Math.ceil(ms / 1000))
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
-}
 
 export default function Layout() {
   const { catalog, status, error } = useCatalog()
   const { user, logout } = useAuth()
   const { language, setLanguage, t, playlistName } = useLanguage()
   const { theme, setTheme, customTheme, updateCustomColor, themes } = useTheme()
-  const { speed, sleepMinutes, sleepRemaining } = usePlayerState()
-  const { setSpeed, setSleepTimer } = usePlayerActions()
+  const { speed, sleepMinutes, sleepRemaining, resume } = usePlayerState()
+  const { setSpeed, setSleepTimer, setResume } = usePlayerActions()
   const navigate = useNavigate()
+  const location = useLocation()
+  const navigationType = useNavigationType()
   const [languageOpen, setLanguageOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [profileSettingsOpen, setProfileSettingsOpen] = useState(false)
@@ -36,8 +36,10 @@ export default function Layout() {
   const [appearanceOpen, setAppearanceOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [playStyle, setPlayStyle] = useState(() => localStorage.getItem('vawes-play-style') ?? 'prism')
+  const [online, setOnline] = useState(() => navigator.onLine !== false)
   const languageRef = useRef(null)
   const profileRef = useRef(null)
+  const contentRef = useRef(null)
   const languages = [['hu', 'Magyar'], ['en', 'English'], ['zh', '中文']]
   const handleAvatarChange = (event) => {
     const file = event.target.files?.[0]
@@ -130,6 +132,7 @@ export default function Layout() {
         setProfileOpen(false)
         setAppearanceOpen(false)
         setShortcutsOpen(false)
+        setProfileSettingsOpen(false)
       }
     }
     document.addEventListener('keydown', closeAppearance)
@@ -138,6 +141,94 @@ export default function Layout() {
       document.removeEventListener('keydown', closeAppearance)
     }
   }, [])
+
+  useEffect(() => {
+    const goOnline = () => {
+      setOnline(true)
+      toast(t('backOnline'))
+    }
+    const goOffline = () => setOnline(false)
+    window.addEventListener('online', goOnline)
+    window.addEventListener('offline', goOffline)
+    return () => {
+      window.removeEventListener('online', goOnline)
+      window.removeEventListener('offline', goOffline)
+    }
+  }, [t])
+
+  // Restore the content scroll position on back/forward, and start fresh on links.
+  useEffect(() => {
+    const key = `vawes-scroll:${location.pathname}${location.search}`
+    const saved = navigationType === 'POP'
+      ? (() => {
+          try {
+            return JSON.parse(sessionStorage.getItem(key) ?? 'null')
+          } catch {
+            return null
+          }
+        })()
+      : null
+    const apply = () => {
+      if (saved) {
+        if (contentRef.current) contentRef.current.scrollTop = saved.content ?? 0
+        window.scrollTo(0, saved.window ?? 0)
+      } else {
+        if (contentRef.current) contentRef.current.scrollTop = 0
+        window.scrollTo(0, 0)
+      }
+    }
+    apply()
+    const first = window.setTimeout(apply, 60)
+    const second = window.setTimeout(apply, 260)
+    const third = window.setTimeout(apply, 620)
+    return () => {
+      window.clearTimeout(first)
+      window.clearTimeout(second)
+      window.clearTimeout(third)
+    }
+  }, [location.pathname, location.search, navigationType])
+
+  useEffect(() => {
+    const routeKey = `${location.pathname}${location.search}`
+    const key = `vawes-scroll:${routeKey}`
+    // Keep the last observed position in a closure value: the browser can reset
+    // the scroll offset during the route commit, before this effect cleans up.
+    const position = {
+      content: contentRef.current?.scrollTop ?? 0,
+      window: window.scrollY,
+    }
+    let frame = 0
+    const write = () => {
+      frame = 0
+      try {
+        sessionStorage.setItem(key, JSON.stringify(position))
+      } catch {
+        // Scroll memory is a convenience, not a requirement.
+      }
+    }
+    const onScroll = () => {
+      // Ignore the reset-to-top scroll the browser emits once the next route
+      // has already changed the address.
+      if (`${window.location.pathname}${window.location.search}` !== routeKey) return
+      position.content = contentRef.current?.scrollTop ?? 0
+      position.window = window.scrollY
+      if (!frame) frame = window.requestAnimationFrame(write)
+    }
+    const content = contentRef.current
+    content?.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame)
+      content?.removeEventListener('scroll', onScroll)
+      window.removeEventListener('scroll', onScroll)
+      write()
+    }
+  }, [location.pathname, location.search])
+
+  const chooseSleepTimer = (minutes) => {
+    setSleepTimer(minutes)
+    toast(minutes ? t('sleepSet', minutes) : t('sleepCleared'))
+  }
 
   return (
     <div className="app">
@@ -244,7 +335,8 @@ export default function Layout() {
             </button>
           </div>
         </aside>
-        <main className="content glass">
+        <main className="content glass" ref={contentRef}>
+          {!online && <p className="catalog-offline connection-offline" role="status"><Icon name="wifiOff" size={15} /><span>{t('offlineNotice')}</span></p>}
           {status === 'ready' && error && <p className="catalog-offline" role="status">{t('catalogOffline')}</p>}
           <Outlet />
         </main>
@@ -324,13 +416,26 @@ export default function Layout() {
                     key={minutes}
                     type="button"
                     className={`speed-option ${(minutes === 0 ? !sleepMinutes : sleepMinutes === minutes) ? 'selected' : ''}`}
-                    onClick={() => setSleepTimer(minutes)}
+                    onClick={() => chooseSleepTimer(minutes)}
                   >
                     {minutes === 0 ? t('off') : `${minutes} ${t('minutesShort')}`}
                   </button>
                 ))}
               </div>
-              {sleepRemaining > 0 && <p className="sleep-remaining" role="status">{t('sleepEndsIn')} {fmtSleep(sleepRemaining)}</p>}
+              {sleepRemaining > 0 && <p className="sleep-remaining" role="status">{t('sleepEndsIn')} {fmtClock(sleepRemaining)}</p>}
+            </div>
+            <div className="appearance-row resume-row">
+              <span><strong>{t('resumePlayback')}</strong><small>{t('resumePlaybackDescription')}</small></span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={resume}
+                aria-label={t('resumePlayback')}
+                className={`switch ${resume ? 'on' : ''}`}
+                onClick={() => setResume(!resume)}
+              >
+                <span className="switch-thumb" />
+              </button>
             </div>
             <button type="button" className="appearance-link" onClick={() => { setAppearanceOpen(false); setShortcutsOpen(true) }}>
               <Icon name="queue" size={15} /><span>{t('keyboardShortcuts')}</span>
@@ -353,9 +458,15 @@ export default function Layout() {
               {[
                 [['Space'], t('shortcutPlayPause')],
                 [['←', '→'], t('shortcutSeek')],
+                [['Shift', '←', '→'], t('shortcutSeekLong')],
+                [['↑', '↓'], t('shortcutVolume')],
+                [['N', 'P'], t('shortcutNextPrev')],
                 [['M'], t('shortcutMute')],
                 [['S'], t('shortcutShuffle')],
                 [['R'], t('shortcutRepeat')],
+                [['0', '–', '9'], t('shortcutJump')],
+                [['Q'], t('shortcutQueue')],
+                [['F'], t('shortcutFavorite')],
                 [['/'], t('shortcutSearch')],
                 [['?'], t('shortcutHelp')],
               ].map(([keys, label]) => (
@@ -392,6 +503,7 @@ export default function Layout() {
           </section>
         </div>
       )}
+      <Toaster />
     </div>
   )
 }
