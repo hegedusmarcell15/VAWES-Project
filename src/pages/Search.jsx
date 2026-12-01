@@ -7,7 +7,7 @@ import Cover from '../components/Cover.jsx'
 import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
 import FavoriteButton from '../components/FavoriteButton.jsx'
 import TrackMenu from '../components/TrackMenu.jsx'
-import PlayingBars from '../components/PlayingBars.jsx'
+import TrackTitle, { AlbumCell } from '../components/TrackTitle.jsx'
 import { AlbumLink, ArtistLink } from '../components/TrackLinks.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import Icon from '../components/Icon.jsx'
@@ -134,14 +134,10 @@ export default function Search() {
                 <thead><tr><th>{t('title')}</th><th className="col-album">{t('album')}</th><th>{t('duration')}</th><th /></tr></thead>
                 <tbody>
                   {results.songs.map((song) => {
-                    const playlist = catalog.playlists.find((item) => String(item.id) === String(song.playlist))
                     return (
                       <tr key={song.id} className={`row ${current.id === song.id ? 'playing' : ''}`} onClick={() => play(song)}>
-                        <td><div className="t-cell">
-                          <Cover color={playlist?.color ?? 'violet'} size="sm" image={song.cover_url} />
-                          <span className="t"><span className="title-with-bars">{current.id === song.id && <PlayingBars active={playing} />}{song.title}</span><small className="result-artist"><ArtistLink id={song.artist_id}>{song.artist}</ArtistLink></small></span>
-                        </div></td>
-                        <td className="col-album"><AlbumLink id={song.album_id}>{song.album}</AlbumLink></td>
+                        <td><TrackTitle song={song} active={current.id === song.id} playing={playing} /></td>
+                        <td className="col-album"><AlbumCell song={song} /></td>
                         <td>{fmt(song.duration_sec)}</td>
                         <td><FavoriteButton song={song} /><TrackMenu song={song} /></td>
                       </tr>
