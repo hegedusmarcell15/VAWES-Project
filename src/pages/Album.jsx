@@ -11,6 +11,7 @@ import Dropdown from '../components/Dropdown.jsx'
 import PlayingBars from '../components/PlayingBars.jsx'
 import { ArtistLink } from '../components/TrackLinks.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
+import Icon from '../components/Icon.jsx'
 
 export default function Album() {
   const { id } = useParams()
@@ -68,10 +69,10 @@ export default function Album() {
         <h2>{t('albumTracks')}</h2>
         {tracks.length === 0 ? <p className="empty">{t('catalogEmpty')}</p> : (
           <table>
-            <thead><tr><th>#</th><th>{t('title')}</th><th>{t('duration')}</th><th /></tr></thead>
+            <thead><tr><th className="col-index">#</th><th>{t('title')}</th><th>{t('duration')}</th><th /></tr></thead>
             <tbody>{tracks.map((song, index) => (
               <tr key={song.id} className={`row ${current.id === song.id ? 'playing' : ''}`} onClick={() => play(song, tracks)}>
-                <td>{current.id === song.id ? <PlayingBars active={playing} /> : index + 1}</td>
+                <td className="col-index">{current.id === song.id ? <PlayingBars active={playing} /> : (<><span className="idx-num">{index + 1}</span><span className="idx-play"><Icon name="play" size={13} /></span></>)}</td>
                 <td>{song.title}</td>
                 <td>{fmt(song.duration_sec)}</td>
                 <td><FavoriteButton song={song} /><TrackMenu song={song} /></td>

@@ -349,6 +349,26 @@ tr.row.playing .t{color:color-mix(in srgb,var(--cyan) 55%,#fff); font-weight:600
 .t-cell{display:flex; align-items:center; gap:.7rem}
 .result-artist{display:block; color:var(--text-dim); font-size:.72rem; margin-top:.15rem}
 .title-with-bars{display:inline-flex; align-items:center; gap:.45rem; min-width:0}
+/* ---- track lists: richer rows ---- */
+th{text-transform:uppercase; letter-spacing:.09em; font-size:.66rem; font-weight:600}
+tr.row td{padding:.5rem .7rem; border-bottom-color:rgba(255,255,255,.05); transition:background .16s ease}
+tr.row:hover td{background:rgba(255,255,255,.09)}
+tr.row .t{font-weight:500}
+tr.row .result-artist{font-weight:400}
+tr.row.playing td{background:linear-gradient(90deg,color-mix(in srgb,var(--cyan) 16%,transparent),rgba(255,255,255,.04))}
+tr.row.playing td:first-child{box-shadow:inset 3px 0 0 var(--cyan)}
+tr.row.playing .t{color:#fff; font-weight:600}
+tr.row.playing .result-artist{font-weight:400}
+tr.row td:nth-last-child(2){font-variant-numeric:tabular-nums; color:var(--text-dim)}
+.t-cell .cover{width:2.8rem; height:2.8rem; border-radius:9px}
+.empty-dash{color:var(--text-dim); opacity:.45}
+.col-index{width:2.8rem; text-align:center; color:var(--text-dim); font-variant-numeric:tabular-nums}
+.col-index .idx-play{display:none; color:#fff}
+tr.row:hover .col-index .idx-num{display:none}
+tr.row:hover .col-index .idx-play{display:inline-grid; vertical-align:middle}
+.track-actions .track-menu-trigger{opacity:.45; transition:opacity .16s}
+tr.row:hover .track-menu-trigger,tr.row:focus-within .track-menu-trigger,.track-menu-trigger[aria-expanded=true]{opacity:1}
+@media (hover:none){.track-actions .track-menu-trigger{opacity:1}}
 .playing-bars{display:inline-flex; align-items:flex-end; justify-content:center; gap:2px; width:18px; height:15px; flex-shrink:0; vertical-align:middle; filter:drop-shadow(0 0 6px color-mix(in srgb,var(--cyan) 55%,transparent))}
 .playing-bars i{display:block; width:3px; height:100%; border-radius:999px; background:linear-gradient(180deg,#fff 0%,var(--cyan) 45%,var(--violet) 100%); transform:scaleY(.3); transform-origin:bottom; opacity:.8; will-change:transform}
 .playing-bars.is-playing i{animation-name:playing-bar; animation-timing-function:ease-in-out; animation-iteration-count:infinite}
