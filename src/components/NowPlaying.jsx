@@ -11,6 +11,7 @@ import Icon from './Icon.jsx'
 import { AlbumLink, ArtistLink } from './TrackLinks.jsx'
 import { toast } from '../toast.js'
 import Dropdown from './Dropdown.jsx'
+import LyricsPanel from './LyricsPanel.jsx'
 
 const SPEEDS = [0.75, 1, 1.25, 1.5]
 
@@ -25,6 +26,7 @@ export default function NowPlaying({ open, onClose, playStyle = 'prism' }) {
   } = usePlayerActions()
   const closeRef = useRef(null)
   const [draggedIndex, setDraggedIndex] = useState(null)
+  const [lyricsOpen, setLyricsOpen] = useState(false)
 
   useEffect(() => {
     if (!open) return undefined
@@ -183,6 +185,9 @@ export default function NowPlaying({ open, onClose, playStyle = 'prism' }) {
                   />
                 </label>
                 {sleepRemaining > 0 && <span className="np-sleep">{t('sleepEndsIn')} {fmtClock(sleepRemaining)}</span>}
+                <button type="button" className="np-tool" onClick={() => setLyricsOpen((open) => !open)} aria-label={t('lyrics')} title={t('lyrics')}>
+                  <Icon name="text" size={17} />
+                </button>
               </div>
 
               {user && personalPlaylists.length > 0 && (
@@ -196,6 +201,9 @@ export default function NowPlaying({ open, onClose, playStyle = 'prism' }) {
                     options={personalPlaylists.map((playlist) => ({ value: playlist.id, label: playlistName(playlist.id) }))}
                   />
                 </div>
+              )}
+              {lyricsOpen && (
+                <LyricsPanel song={current} elapsed={elapsed} />
               )}
             </div>
           </div>
