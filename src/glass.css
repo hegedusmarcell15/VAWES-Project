@@ -861,7 +861,11 @@ button.track-info:hover .track-info-open{opacity:1; transform:translateY(-2px)}
 .profile-banner-actions{position:absolute;right:.7rem;bottom:.7rem;z-index:2;display:flex;gap:.45rem;flex-wrap:wrap;justify-content:flex-end}
 .profile-banner-actions .chip{background:rgba(10,10,14,.6);backdrop-filter:blur(8px)}
 .profile-banner-actions input[type=file],.pf-avatar input[type=file]{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
-.profile-head{display:flex;align-items:flex-end;gap:1rem;flex-wrap:wrap;margin-top:-2.6rem;padding:0 .6rem;position:relative;z-index:1}
+.profile-head{--pf-size:clamp(130px,15vw,210px);display:flex;align-items:flex-end;gap:clamp(1rem,2vw,1.6rem);flex-wrap:wrap;margin-top:calc(var(--pf-size) * -.5);padding:0 .6rem;position:relative;z-index:1}
+.profile-head .pf-avatar{width:var(--pf-size);height:var(--pf-size);border-width:4px}
+.profile-head .pf-initial{font-size:calc(var(--pf-size) * .42)}
+.profile-head .pf-avatar-label{font-size:.78rem;padding:.55rem .2rem}
+.profile-head .pf-avatar-remove{top:6px;right:6px}
 .pf-avatar-wrap{position:relative;flex-shrink:0}
 .pf-avatar{position:relative;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:88px;height:88px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,color-mix(in srgb,var(--cyan) 35%,var(--field-base)),color-mix(in srgb,var(--violet) 35%,var(--field-base)));border:3px solid var(--app-bg);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 .pf-avatar img{width:100%;height:100%;object-fit:cover}
@@ -875,8 +879,9 @@ button.track-info:hover .track-info-open{opacity:1; transform:translateY(-2px)}
 .pf-avatar-remove{position:absolute;top:-2px;right:-2px;display:grid;place-items:center;width:24px;height:24px;padding:0;border-radius:50%;border:1px solid var(--app-rim);background:rgba(10,10,14,.85);color:#fff;cursor:pointer;transition:background .15s}
 .pf-avatar-remove:hover{background:rgba(255,80,80,.7)}
 .profile-identity{flex:1;min-width:160px}
-.profile-identity h1{margin:0;font-size:1.5rem}
-.profile-stats{display:flex;gap:1rem;flex-wrap:wrap;color:var(--text-dim);font-size:.82rem;margin-top:.3rem}
+.profile-eyebrow{margin:0 0 .2rem;font-size:.85rem;font-weight:600;color:var(--text,#e9f4f6)}
+.profile-identity h1{margin:0 0 .6rem;font-size:clamp(2rem,5.2vw,4.5rem);font-weight:800;line-height:1.05;letter-spacing:-.02em;overflow-wrap:anywhere}
+.profile-stats{display:flex;gap:1.1rem;flex-wrap:wrap;color:var(--text-dim);font-size:.9rem;margin-top:.3rem}
 .profile-stats strong{color:var(--text,#e9f4f6)}
 .profile-actions{margin-left:auto}
 .profile-bio{display:flex;flex-direction:column;align-items:flex-start;gap:.6rem;padding:.2rem .6rem;color:var(--text-dim);max-width:70ch}
@@ -893,7 +898,7 @@ button.track-info:hover .track-info-open{opacity:1; transform:translateY(-2px)}
 .profile-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:.4rem}
 .profile-search .grid{transition:opacity .15s}
 .profile-search .grid.is-refreshing{opacity:.55}
-@media (max-width:560px){.profile-head{margin-top:-2rem}.pf-avatar{width:76px;height:76px}.profile-banner{min-height:170px}}
+@media (max-width:560px){.profile-head{--pf-size:112px}.profile-banner{min-height:170px}}
 
 /* playlist visibility */
 .visibility-pill{display:inline-flex;align-items:center;gap:.3rem;margin-left:.6rem;padding:.12rem .55rem;border-radius:999px;font-size:.7rem;border:1px solid var(--app-rim);color:var(--text-dim);vertical-align:middle}
