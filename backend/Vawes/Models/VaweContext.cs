@@ -24,6 +24,8 @@ public partial class VaweContext : DbContext
 
     public virtual DbSet<RecentlyPlayed> RecentlyPlayed { get; set; }
 
+    public virtual DbSet<PlaylistCollaborator> PlaylistCollaborators { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Album>(entity =>
@@ -231,6 +233,22 @@ public partial class VaweContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade).HasConstraintName("recently_played_user_ibfk");
             entity.HasOne(e => e.Song).WithMany().HasForeignKey(e => e.SongId)
                 .OnDelete(DeleteBehavior.Cascade).HasConstraintName("recently_played_song_ibfk");
+        });
+
+        modelBuilder.Entity<PlaylistCollaborator>(entity =>
+        {
+            entity.HasKey(e => new { e.PlaylistId, e.UserId }).HasName("PRIMARY");
+            entity.ToTable("playlist_collaborators");
+            entity.HasIndex(e => e.UserId, "collaborator_user_id");
+            entity.Property(e => e.PlaylistId).HasColumnType("int(11)").HasColumnName("playlist_id");
+            entity.Property(e => e.UserId).HasColumnType("int(11)").HasColumnName("user_id");
+            entity.Property(e => e.Role).HasMaxLength(32).HasDefaultValue("contributor").HasColumnName("role");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("'current_timestamp()'").HasColumnType("datetime").HasColumnName("created_at");
+
+            entity.HasOne(e => e.Playlist).WithMany().HasForeignKey(e => e.PlaylistId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("playlist_collaborators_playlist_ibfk");
+            entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("playlist_collaborators_user_ibfk");
         });
 
         OnModelCreatingPartial(modelBuilder);

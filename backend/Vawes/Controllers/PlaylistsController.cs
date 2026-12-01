@@ -42,11 +42,21 @@ public sealed class PlaylistsController(VaweContext context, Vawes.Services.Musi
     public async Task<IActionResult> Mine(CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
-        var playlists = await context.Playlists.AsNoTracking()
+        var owned = await context.Playlists.AsNoTracking()
             .Include(playlist => playlist.Songs)
             .Where(playlist => playlist.UserId == userId && playlist.Type == "mine")
             .OrderBy(playlist => playlist.Id)
             .ToListAsync(cancellationToken);
+        var sharedIds = await context.PlaylistCollaborators.AsNoTracking()
+            .Where(c => c.UserId == userId)
+            .Select(c => c.PlaylistId)
+            .ToListAsync(cancellationToken);
+        var shared = await context.Playlists.AsNoTracking()
+            .Include(playlist => playlist.Songs)
+            .Where(playlist => sharedIds.Contains(playlist.Id) && playlist.Type == "mine")
+            .OrderBy(playlist => playlist.Id)
+            .ToListAsync(cancellationToken);
+        var playlists = owned.Concat(shared).OrderBy(p => p.Id).ToList();
         var result = new List<PlaylistResponse>(playlists.Count);
         foreach (var playlist in playlists)
         {
@@ -56,7 +66,9 @@ public sealed class PlaylistsController(VaweContext context, Vawes.Services.Musi
                 .ThenBy(link => link.SongId)
                 .Select(link => link.Song.Slug ?? link.SongId.ToString())
                 .ToArrayAsync(cancellationToken);
-            result.Add(MapPlaylist(playlist, orderedSongIds));
+            var isOwner = playlist.UserId == userId;
+            result.Add(MapPlaylist(playlist, orderedSongIds)
+                with { CanEdit = true, IsOwner = isOwner, UserId = playlist.UserId });
         }
         return Ok(result);
     }
@@ -95,8 +107,9 @@ public sealed class PlaylistsController(VaweContext context, Vawes.Services.Musi
         CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
-        var playlist = await FindOwnedPlaylist(id, userId, cancellationToken);
+        var playlist = await FindEditablePlaylist(id, userId, cancellationToken);
         if (playlist is null) return NotFound();
+        var isOwner = playlist.UserId == userId;
         var requestedSongIds = request.SongIds.Distinct(StringComparer.Ordinal).ToArray();
         var numericSongIds = requestedSongIds
             .Select(songId => int.TryParse(songId, out var numericId) ? numericId : -1)
@@ -114,14 +127,18 @@ public sealed class PlaylistsController(VaweContext context, Vawes.Services.Musi
         if (requestedSongIds.Any(songId => !songsByPublicId.ContainsKey(songId)))
             return BadRequest(new ProblemDetails { Title = "One or more selected songs do not exist." });
 
-        playlist.Name = request.Name.Trim();
-        if (request.IsPublic is bool isPublic) playlist.IsPublic = isPublic;
-        if (request.CoverUrl is not null)
+        // Only the owner can rename, change visibility, or change the cover.
+        if (isOwner)
         {
-            var coverUrl = request.CoverUrl.Trim();
-            if (coverUrl.Length > 500) return BadRequest(new ProblemDetails { Title = "Cover image URL is too long." });
-            if (!IsValidHttpUrl(coverUrl)) return BadRequest(new ProblemDetails { Title = "Enter a valid HTTP(S) cover image URL." });
-            playlist.CoverUrl = string.IsNullOrWhiteSpace(coverUrl) ? null : coverUrl;
+            playlist.Name = request.Name.Trim();
+            if (request.IsPublic is bool isPublic) playlist.IsPublic = isPublic;
+            if (request.CoverUrl is not null)
+            {
+                var coverUrl = request.CoverUrl.Trim();
+                if (coverUrl.Length > 500) return BadRequest(new ProblemDetails { Title = "Cover image URL is too long." });
+                if (!IsValidHttpUrl(coverUrl)) return BadRequest(new ProblemDetails { Title = "Enter a valid HTTP(S) cover image URL." });
+                playlist.CoverUrl = string.IsNullOrWhiteSpace(coverUrl) ? null : coverUrl;
+            }
         }
         playlist.Songs.Clear();
         var orderedSongs = requestedSongIds.Select(songId => songsByPublicId[songId]).ToArray();
@@ -140,7 +157,8 @@ public sealed class PlaylistsController(VaweContext context, Vawes.Services.Musi
             link.Position = positionBySongId[link.SongId];
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return Ok(MapPlaylist(playlist, orderedSongs.Select(song => song.Slug ?? song.Id.ToString()).ToArray()));
+        return Ok(MapPlaylist(playlist, orderedSongs.Select(song => song.Slug ?? song.Id.ToString()).ToArray())
+            with { CanEdit = true, IsOwner = isOwner, UserId = playlist.UserId });
     }
 
     [HttpPut("{id}/cover")]
@@ -182,7 +200,7 @@ public sealed class PlaylistsController(VaweContext context, Vawes.Services.Musi
     public async Task<IActionResult> AddSong(string id, [FromBody] AddPlaylistSongRequest request, CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
-        var playlist = await FindOwnedPlaylist(id, userId, cancellationToken);
+        var playlist = await FindEditablePlaylist(id, userId, cancellationToken);
         if (playlist is null) return NotFound();
 
         var songId = request.SongId.Trim();
@@ -216,7 +234,7 @@ public sealed class PlaylistsController(VaweContext context, Vawes.Services.Musi
     public async Task<IActionResult> RemoveSong(string id, string songId, CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
-        var playlist = await FindOwnedPlaylist(id, userId, cancellationToken);
+        var playlist = await FindEditablePlaylist(id, userId, cancellationToken);
         if (playlist is null) return NotFound();
 
         int? numericSongId = int.TryParse(songId, out var parsedSongId) ? parsedSongId : null;
@@ -305,10 +323,17 @@ public sealed class PlaylistsController(VaweContext context, Vawes.Services.Musi
         var playlist = await context.Playlists.AsNoTracking()
             .Include(item => item.Songs)
             .FirstOrDefaultAsync(item => item.Slug == id || (numericId.HasValue && item.Id == numericId.Value), cancellationToken);
-        if (playlist?.Type == "mine" && !playlist.IsPublic &&
-            (!TryGetUserId(out var userId) || playlist.UserId != userId))
-            return NotFound();
         if (playlist is null) return NotFound();
+        if (playlist.Type == "mine" && !playlist.IsPublic)
+        {
+            var uid = TryGetUserId(out var userId) ? userId : (int?)null;
+            if (uid != playlist.UserId)
+            {
+                var isCollaborator = uid.HasValue && await context.PlaylistCollaborators.AsNoTracking()
+                    .AnyAsync(c => c.PlaylistId == playlist.Id && c.UserId == uid.Value, cancellationToken);
+                if (!isCollaborator) return NotFound();
+            }
+        }
         if (playlist.Type == "mine")
         {
             var orderedSongIds = await context.PlaylistSongs.AsNoTracking()
@@ -317,7 +342,12 @@ public sealed class PlaylistsController(VaweContext context, Vawes.Services.Musi
                 .ThenBy(link => link.SongId)
                 .Select(link => link.Song.Slug ?? link.SongId.ToString())
                 .ToArrayAsync(cancellationToken);
-            return Ok(MapPlaylist(playlist, orderedSongIds));
+            var viewer = TryGetUserId(out var viewerId) ? viewerId : (int?)null;
+            var isOwner = viewer == playlist.UserId;
+            var canEdit = isOwner || (viewer.HasValue && await context.PlaylistCollaborators.AsNoTracking()
+                .AnyAsync(c => c.PlaylistId == playlist.Id && c.UserId == viewer.Value, cancellationToken));
+            return Ok(MapPlaylist(playlist, orderedSongIds)
+                with { CanEdit = canEdit, IsOwner = isOwner, UserId = playlist.UserId });
         }
         return Ok(MapPlaylist(playlist));
     }
@@ -331,6 +361,100 @@ public sealed class PlaylistsController(VaweContext context, Vawes.Services.Musi
                 playlist.Type == "mine" &&
                 (playlist.Slug == id || (numericId.HasValue && playlist.Id == numericId.Value)),
                 cancellationToken);
+    }
+
+    private async Task<Playlist?> FindEditablePlaylist(string id, int userId, CancellationToken cancellationToken)
+    {
+        int? numericId = int.TryParse(id, out var parsedId) ? parsedId : null;
+        var playlist = await context.Playlists.Include(playlist => playlist.Songs)
+            .FirstOrDefaultAsync(playlist =>
+                playlist.Type == "mine" &&
+                (playlist.Slug == id || (numericId.HasValue && playlist.Id == numericId.Value)),
+                cancellationToken);
+        if (playlist is null) return null;
+        if (playlist.UserId == userId) return playlist;
+        var isCollaborator = await context.PlaylistCollaborators.AsNoTracking()
+            .AnyAsync(c => c.PlaylistId == playlist.Id && c.UserId == userId, cancellationToken);
+        return isCollaborator ? playlist : null;
+    }
+
+    // ---- Collaboration (owner-only) ----
+
+    [HttpGet("{id}/collaborators")]
+    [Authorize]
+    public async Task<IActionResult> ListCollaborators(string id, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var playlist = await FindOwnedPlaylist(id, userId, cancellationToken);
+        if (playlist is null) return NotFound();
+
+        var collaborators = await context.PlaylistCollaborators.AsNoTracking()
+            .Include(c => c.User)
+            .Where(c => c.PlaylistId == playlist.Id)
+            .OrderBy(c => c.CreatedAt)
+            .Select(c => new CollaboratorResponse(
+                c.UserId, c.User.Username, c.User.AvatarUrl, c.Role))
+            .ToListAsync(cancellationToken);
+        return Ok(collaborators);
+    }
+
+    [HttpPost("{id}/collaborators")]
+    [Authorize]
+    public async Task<IActionResult> AddCollaborator(string id, [FromBody] AddCollaboratorRequest request, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var playlist = await FindOwnedPlaylist(id, userId, cancellationToken);
+        if (playlist is null) return NotFound();
+
+        var username = (request.Username ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(username))
+            return BadRequest(new ProblemDetails { Title = "Enter a username." });
+
+        var target = await context.Users.AsNoTracking()
+            .FirstOrDefaultAsync(u => u.Username == username, cancellationToken);
+        if (target is null) return NotFound(new ProblemDetails { Title = "That user could not be found." });
+        if (target.Id == playlist.UserId)
+            return BadRequest(new ProblemDetails { Title = "The owner is already part of this playlist." });
+
+        var exists = await context.PlaylistCollaborators
+            .AnyAsync(c => c.PlaylistId == playlist.Id && c.UserId == target.Id, cancellationToken);
+        if (!exists)
+        {
+            context.PlaylistCollaborators.Add(new PlaylistCollaborator
+            {
+                PlaylistId = playlist.Id,
+                UserId = target.Id,
+                Role = "contributor",
+                CreatedAt = DateTime.UtcNow,
+            });
+            await context.SaveChangesAsync(cancellationToken);
+        }
+
+        var collaborators = await context.PlaylistCollaborators.AsNoTracking()
+            .Include(c => c.User)
+            .Where(c => c.PlaylistId == playlist.Id)
+            .OrderBy(c => c.CreatedAt)
+            .Select(c => new CollaboratorResponse(c.UserId, c.User.Username, c.User.AvatarUrl, c.Role))
+            .ToListAsync(cancellationToken);
+        return Ok(collaborators);
+    }
+
+    [HttpDelete("{id}/collaborators/{collaboratorUserId}")]
+    [Authorize]
+    public async Task<IActionResult> RemoveCollaborator(string id, int collaboratorUserId, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var playlist = await FindOwnedPlaylist(id, userId, cancellationToken);
+        if (playlist is null) return NotFound();
+
+        var link = await context.PlaylistCollaborators
+            .FirstOrDefaultAsync(c => c.PlaylistId == playlist.Id && c.UserId == collaboratorUserId, cancellationToken);
+        if (link is not null)
+        {
+            context.PlaylistCollaborators.Remove(link);
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        return NoContent();
     }
 
     private bool TryGetUserId(out int userId) =>
@@ -385,6 +509,14 @@ public sealed class AddPlaylistSongRequest
 {
     [Required, StringLength(200)]
     public string SongId { get; set; } = string.Empty;
+}
+
+public sealed record CollaboratorResponse(int UserId, string Username, string? AvatarUrl, string Role);
+
+public sealed class AddCollaboratorRequest
+{
+    [Required, StringLength(50)]
+    public string Username { get; set; } = string.Empty;
 }
 
 public sealed class UpdatePlaylistCoverRequest
