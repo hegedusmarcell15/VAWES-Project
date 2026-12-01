@@ -3,6 +3,7 @@ import { ApiError, apiList, audioUrlForSong, deleteSong, uploadSong } from './ap
 import { useAuth } from './AuthContext.jsx'
 import { isAllowedAdmin } from './adminAccess.js'
 import { useLanguage } from './LanguageContext.jsx'
+import Dropdown from './components/Dropdown.jsx'
 import Icon from './components/Icon.jsx'
 
 const pageSize = 100
@@ -248,11 +249,7 @@ export default function UploadPage() {
           <a className="upload-brand" href="./" aria-label={`VAWES ${t('home')}`}>VAWES</a>
           <label className="upload-language">
             <span>{t('language')}</span>
-            <select value={language} onChange={(event) => setLanguage(event.target.value)}>
-              <option value="hu">Magyar</option>
-              <option value="en">English</option>
-              <option value="zh">中文</option>
-            </select>
+            <Dropdown value={language} onChange={setLanguage} ariaLabel={t('language')} options={[{ value: 'hu', label: 'Magyar' }, { value: 'en', label: 'English' }, { value: 'zh', label: '简体中文' }]} />
           </label>
         </header>
         <section className="upload-content">
@@ -279,11 +276,7 @@ export default function UploadPage() {
         <a className="upload-brand" href="./" aria-label={`VAWES ${t('home')}`}>VAWES</a>
         <label className="upload-language">
           <span>{t('language')}</span>
-          <select value={language} onChange={(event) => setLanguage(event.target.value)}>
-            <option value="hu">Magyar</option>
-            <option value="en">English</option>
-            <option value="zh">中文</option>
-          </select>
+          <Dropdown value={language} onChange={setLanguage} ariaLabel={t('language')} options={[{ value: 'hu', label: 'Magyar' }, { value: 'en', label: 'English' }, { value: 'zh', label: '简体中文' }]} />
         </label>
       </header>
 
