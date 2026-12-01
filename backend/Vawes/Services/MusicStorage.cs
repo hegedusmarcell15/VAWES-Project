@@ -26,6 +26,49 @@ public sealed class MusicStorage
     public string GetDatabasePath(string fullPath) =>
         $"uploads/{Path.GetFileName(fullPath)}";
 
+    public string CreateCoverUploadPath(int songId, string extension)
+    {
+        var coversDirectory = Path.Combine(rootPath, "covers");
+        Directory.CreateDirectory(coversDirectory);
+        // One image per song: clear any previously uploaded cover first.
+        foreach (var existing in Directory.EnumerateFiles(coversDirectory, $"{songId}.*"))
+            File.Delete(existing);
+        return Path.Combine(coversDirectory, $"{songId}{extension}");
+    }
+
+    public bool TryResolveCoverPath(int songId, out string fullPath, out string contentType)
+    {
+        fullPath = string.Empty;
+        contentType = string.Empty;
+        var coversDirectory = Path.Combine(rootPath, "covers");
+        if (!Directory.Exists(coversDirectory)) return false;
+
+        var coversRootWithSeparator = coversDirectory.EndsWith(Path.DirectorySeparatorChar)
+            ? coversDirectory
+            : coversDirectory + Path.DirectorySeparatorChar;
+
+        foreach (var candidate in Directory.EnumerateFiles(coversDirectory, $"{songId}.*"))
+        {
+            var resolved = Path.GetFullPath(candidate);
+            if (!resolved.StartsWith(coversRootWithSeparator, StringComparison.OrdinalIgnoreCase)) continue;
+            var mime = ImageContentType(Path.GetExtension(resolved));
+            if (mime is null) continue;
+            fullPath = resolved;
+            contentType = mime;
+            return true;
+        }
+        return false;
+    }
+
+    private static string? ImageContentType(string extension) => extension.ToLowerInvariant() switch
+    {
+        ".png" => "image/png",
+        ".jpg" or ".jpeg" => "image/jpeg",
+        ".webp" => "image/webp",
+        ".gif" => "image/gif",
+        _ => null,
+    };
+
     public bool TryResolveUploadedPath(string? databasePath, out string fullPath)
     {
         fullPath = string.Empty;
