@@ -562,7 +562,7 @@ mark{background:none; color:var(--pink); font-weight:bold}
   .cover.big{width:92px; height:92px}
   table{min-width:0}
   th,td{padding:.6rem .35rem; font-size:.78rem}
-  td:nth-child(3),th:nth-child(3){display:none}
+  table:not(.album-tracks) td:nth-child(3),table:not(.album-tracks) th:nth-child(3){display:none}
   tr.row{height:3.2rem}
   .t-cell{gap:.55rem}
   .t-cell .cover{width:2.1rem; height:2.1rem}

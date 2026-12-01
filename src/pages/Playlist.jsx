@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { apiGet } from '../api/client.js'
 import { fmt, shuffleSongs } from '../catalogUtils.js'
@@ -112,6 +112,14 @@ export default function Playlist() {
     if (song && !songs.some((item) => String(item.id) === String(song.id)))
       void updateSongs([...songs, song])
   }
+  const share = async () => {
+    const url = `${window.location.origin}/lista/${playlist.id}`
+    try {
+      if (navigator.share) { await navigator.share({ title: playlist.name, url }); return }
+      await navigator.clipboard.writeText(url)
+      setNotice(t('linkCopied'))
+    } catch { /* user cancelled / clipboard blocked */ }
+  }
   const togglePublic = async () => {
     try {
       await updatePlaylist(playlist.id, { is_public: !playlist.is_public })
@@ -172,6 +180,7 @@ export default function Playlist() {
           </p>
           {!editing && (
             <div className="playlist-actions">
+                <button className="chip" type="button" onClick={share} title={t('copyLink')}><Icon name="upload" size={15} />{t('copyLink')}</button>
               <button className="chip on" type="button" disabled={!songs.length} onClick={() => playQueue(songs)}>{t('playAll')}</button>
               <button className="chip" type="button" disabled={!songs.length} onClick={() => playQueue(shuffleSongs(songs))}><Icon name="shuffle" size={15} />{t('shuffle')}</button>
               {isPersonal && <button className="chip" type="button" onClick={startEditing}><Icon name="edit" size={15} />{t('playlistEdit')}</button>}

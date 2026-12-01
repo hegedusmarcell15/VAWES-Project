@@ -48,9 +48,7 @@ public sealed class ProfileController(
             .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
 
         var viewerId = CurrentUserId();
-        var items = new List<UserProfileSummary>(users.Count);
-        foreach (var user in users)
-            items.Add(await MapSummaryAsync(user, viewerId, cancellationToken));
+        var items = await MapSummariesAsync(users, viewerId, cancellationToken);
 
         return Ok(new PageResult<UserProfileSummary>(items, page, pageSize, total));
     }
@@ -287,18 +285,36 @@ public sealed class ProfileController(
         var ids = await idsQuery.ToListAsync(cancellationToken);
         var users = await context.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).OrderBy(u => u.Username).ToListAsync(cancellationToken);
         var viewerId = CurrentUserId();
-        var items = new List<UserProfileSummary>(users.Count);
-        foreach (var user in users)
-            items.Add(await MapSummaryAsync(user, viewerId, cancellationToken));
+        var items = await MapSummariesAsync(users, viewerId, cancellationToken);
         return Ok(items);
     }
 
-    private async Task<UserProfileSummary> MapSummaryAsync(User user, int? viewerId, CancellationToken cancellationToken)
+    private async Task<List<UserProfileSummary>> MapSummariesAsync(IReadOnlyList<User> users, int? viewerId, CancellationToken cancellationToken)
     {
-        var followers = await context.Follows.CountAsync(f => f.FolloweeId == user.Id, cancellationToken);
-        var isFollowing = viewerId.HasValue &&
-            await context.Follows.AnyAsync(f => f.FollowerId == viewerId.Value && f.FolloweeId == user.Id, cancellationToken);
-        return new UserProfileSummary(user.Id, user.Username, user.AvatarUrl, user.CoverUrl, followers, isFollowing);
+        if (users.Count == 0) return new List<UserProfileSummary>();
+        var ids = users.Select(u => u.Id).ToArray();
+
+        // One query for follower counts (was N+1 per user).
+        var followerCounts = await context.Follows
+            .Where(f => ids.Contains(f.FolloweeId))
+            .GroupBy(f => f.FolloweeId)
+            .Select(g => new { Key = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(g => g.Key, g => g.Count, cancellationToken);
+
+        // One query for "who the viewer follows" among these users.
+        var followedByViewer = new HashSet<int>();
+        if (viewerId.HasValue)
+        {
+            var following = await context.Follows
+                .Where(f => f.FollowerId == viewerId.Value && ids.Contains(f.FolloweeId))
+                .Select(f => f.FolloweeId).ToListAsync(cancellationToken);
+            followedByViewer = new HashSet<int>(following);
+        }
+
+        return users.Select(u => new UserProfileSummary(
+            u.Id, u.Username, u.AvatarUrl, u.CoverUrl,
+            followerCounts.TryGetValue(u.Id, out var count) ? count : 0,
+            followedByViewer.Contains(u.Id))).ToList();
     }
 
     private async Task<User?> FindUserAsync(string id, CancellationToken cancellationToken)

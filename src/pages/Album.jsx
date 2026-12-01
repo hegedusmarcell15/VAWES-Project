@@ -68,7 +68,7 @@ export default function Album() {
       <section className="search-section">
         <h2>{t('albumTracks')}</h2>
         {tracks.length === 0 ? <p className="empty">{t('catalogEmpty')}</p> : (
-          <table>
+          <table className="album-tracks">
             <thead><tr><th className="col-index">#</th><th>{t('title')}</th><th>{t('duration')}</th><th /></tr></thead>
             <tbody>{tracks.map((song, index) => (
               <tr key={song.id} className={`row ${current.id === song.id ? 'playing' : ''}`} onClick={() => play(song, tracks)}>
