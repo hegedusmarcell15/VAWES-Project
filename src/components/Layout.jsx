@@ -19,7 +19,7 @@ const SLEEP_OPTIONS = [0, 15, 30, 60]
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5]
 
 export default function Layout() {
-  const { catalog, status, error } = useCatalog()
+  const { catalog, status, error, addToPlaylist } = useCatalog()
   const { user, logout, refreshUser } = useAuth()
   const { language, setLanguage, t, playlistName } = useLanguage()
   const { theme, setTheme, customTheme, updateCustomColor, themes } = useTheme()
@@ -41,6 +41,7 @@ export default function Layout() {
   const [appearanceOpen, setAppearanceOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [playStyle, setPlayStyle] = useState(() => localStorage.getItem('vawes-play-style') ?? 'prism')
+  const [dragOverPlaylist, setDragOverPlaylist] = useState(null)
   const [online, setOnline] = useState(() => navigator.onLine !== false)
   const languageRef = useRef(null)
   const profileRef = useRef(null)
@@ -244,6 +245,18 @@ export default function Layout() {
     toast(minutes ? t('sleepSet', minutes) : t('sleepCleared'))
   }
 
+  const handleSidebarDrop = async (event, playlistId) => {
+    setDragOverPlaylist(null)
+    try {
+      const songId = event.dataTransfer.getData('vawes/song-id')
+      if (!songId) return
+      await addToPlaylist(playlistId, songId)
+      toast(t('playlistUpdated'))
+    } catch (error) {
+      toast(error.message, 'error')
+    }
+  }
+
   return (
     <div className="app">
       <div className="blob b1" /><div className="blob b2" /><div className="blob b3" />
@@ -260,7 +273,14 @@ export default function Layout() {
           </nav>
           <p className="label">{t('playlists')}</p>
           {catalog.playlists.slice(0, 4).map((p) => (
-            <Link key={p.id} className="pl-item" to={`/lista/${p.id}`}>
+            <Link
+              key={p.id}
+              className={`pl-item ${dragOverPlaylist === p.id ? 'is-drag-over' : ''}`}
+              to={`/lista/${p.id}`}
+              onDragOver={(event) => { event.preventDefault(); setDragOverPlaylist(p.id) }}
+              onDragLeave={() => setDragOverPlaylist(null)}
+              onDrop={(event) => handleSidebarDrop(event, p.id)}
+            >
               <Cover color={p.color} size="xs" image={p.cover_url} />{playlistName(p.id)}
             </Link>
           ))}

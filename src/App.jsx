@@ -21,6 +21,7 @@ const AdminDashboard = lazy(() => import('./pages/AdminDashboard.jsx'))
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword.jsx'))
 const ResetPassword = lazy(() => import('./pages/ResetPassword.jsx'))
 const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'))
+const FollowListPage = lazy(() => import('./pages/FollowListPage.jsx'))
 const ProfileSearch = lazy(() => import('./pages/ProfileSearch.jsx'))
 
 function RouteFallback() {
@@ -68,7 +69,11 @@ export default function App() {
                       <Route path="kereses" element={<Search />} />
                       <Route path="konyvtar" element={<Library />} />
                       <Route path="kedvencek" element={<Favorites />} />
-                        <Route path="u/:id" element={<ProfilePage />} />
+                        <Route path="u/:id" element={<ProfilePage />}>
+                          <Route index element={<ProfilePage />} />
+                          <Route path="followers" element={<FollowListPage />} />
+                          <Route path="following" element={<FollowListPage />} />
+                        </Route>
                         <Route path="felhasznalok" element={<ProfileSearch />} />
                       <Route path="eloado/:id" element={<Artist />} />
                       <Route path="album/:id" element={<Album />} />

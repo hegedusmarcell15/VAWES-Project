@@ -27,6 +27,7 @@ export default function Playlist() {
   const [draftName, setDraftName] = useState('')
   const [notice, setNotice] = useState('')
   const coverFileRef = useRef(null)
+  const [draggedIndex, setDraggedIndex] = useState(null)
   const localPlaylist = catalog.playlists.find((item) => String(item.id) === String(id))
   const hasLocal = Boolean(localPlaylist)
   // Playlists that are not in the catalog (someone else's public playlist, opened
@@ -105,6 +106,37 @@ export default function Playlist() {
     const next = [...songs]
     ;[next[index], next[target]] = [next[target], next[index]]
     void updateSongs(next)
+  }
+
+  // Drag-and-drop reordering: move the song at fromIndex to toIndex.
+  const moveSongTo = (fromIndex, toIndex) => {
+    if (toIndex < 0 || toIndex >= songs.length || fromIndex === toIndex) return
+    const next = [...songs]
+    const [moved] = next.splice(fromIndex, 1)
+    next.splice(toIndex, 0, moved)
+    void updateSongs(next)
+  }
+
+  const handleDragStart = (event, index) => {
+    setDraggedIndex(index)
+    event.dataTransfer.setData('text/plain', String(index))
+    event.dataTransfer.effectAllowed = 'move'
+  }
+
+  const handleDragOver = (event) => {
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'move'
+  }
+
+  const handleDragEnd = () => {
+    setDraggedIndex(null)
+  }
+
+  const handleDrop = (event, targetIndex) => {
+    const fromIndex = Number(event.dataTransfer.getData('text/plain'))
+    if (fromIndex < 0 || fromIndex === targetIndex) return
+    setDraggedIndex(null)
+    moveSongTo(fromIndex, targetIndex)
   }
   const isPersonal = Boolean(user && localPlaylist && playlist.type === 'mine')
   const addSong = (songId) => {
@@ -213,7 +245,16 @@ export default function Playlist() {
         <table>
           <thead><tr><th className="col-index">#</th><th>{t('title')}</th><th>{t('album')}</th><th>{t('duration')}</th><th /></tr></thead>
           <tbody>{songs.map((song, index) => (
-            <tr key={song.id} className={`row ${current.id === song.id ? 'playing' : ''}`} onClick={() => play(song, songs)}>
+            <tr
+              key={song.id}
+              className={`row ${current.id === song.id ? 'playing' : ''} ${draggedIndex === index ? 'is-dragging' : ''}`}
+              draggable={editing}
+              onDragStart={(event) => handleDragStart(event, index)}
+              onDragOver={handleDragOver}
+              onDragEnd={handleDragEnd}
+              onDrop={(event) => handleDrop(event, index)}
+              onClick={() => play(song, songs)}
+            >
               <td className="col-index">{current.id === song.id ? <PlayingBars active={playing} /> : (<><span className="idx-num">{index + 1}</span><span className="idx-play"><Icon name="play" size={13} /></span></>)}</td>
               <td><TrackTitle song={song} showBars={false} /></td>
               <td><AlbumCell song={song} /></td>

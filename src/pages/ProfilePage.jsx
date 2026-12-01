@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { apiGet } from '../api/client.js'
 import { clearProfileImage, imageProblem, saveBio, shrinkImage, uploadProfileImage } from '../api/profile.js'
+import { fetchRecentlyPlayed } from '../api/client.js'
 import { useAuth } from '../AuthContext.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
+import { usePlayerActions, usePlayerState } from '../PlayerContext.jsx'
 import { resolveCoverSrc } from '../components/Cover.jsx'
 import Icon from '../components/Icon.jsx'
 import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
@@ -24,12 +26,16 @@ export default function ProfilePage() {
   const { id } = useParams()
   const { user, refreshUser } = useAuth()
   const { t } = useLanguage()
+  const { current } = usePlayerState()
+  const { play } = usePlayerActions()
   const [profile, setProfile] = useState(null)
   const [status, setStatus] = useState('loading')
   const [loadError, setLoadError] = useState(null)
   const [notice, setNotice] = useState('')
   const [followBusy, setFollowBusy] = useState(false)
   const [uploading, setUploading] = useState('') // '' | 'avatar' | 'banner'
+  const [recentTracks, setRecentTracks] = useState([])
+  const [recentStatus, setRecentStatus] = useState('idle')
 
   const [editingBio, setEditingBio] = useState(false)
   const [bioDraft, setBioDraft] = useState('')
@@ -58,6 +64,24 @@ export default function ProfilePage() {
     void load(controller.signal)
     return () => controller.abort()
   }, [load])
+
+  // Fetch this profile's recently-played tracks (from the backend history).
+  useEffect(() => {
+    if (!profile) return
+    let active = true
+    setRecentStatus('loading')
+    fetchRecentlyPlayed(profile.id, { page: 1, pageSize: 12 })
+      .then((result) => {
+        if (!active) return
+        setRecentTracks(result.items ?? [])
+        setRecentStatus('ready')
+      })
+      .catch(() => {
+        if (!active) return
+        setRecentStatus('error')
+      })
+    return () => { active = false }
+  }, [profile])
 
   if (status === 'loading') return <CatalogSkeleton rows={4} />
   if (status === 'error' || !profile) {
@@ -193,8 +217,12 @@ export default function ProfilePage() {
           <p className="profile-eyebrow">{t('profile')}</p>
           <h1>{profile.username}</h1>
           <div className="profile-stats">
-            <span><strong>{profile.followers}</strong> {t('followers')}</span>
-            <span><strong>{profile.following}</strong> {t('following')}</span>
+            <Link to={`/u/${profile.id}/followers`} className="stat-link">
+              <span><strong>{profile.followers}</strong> {t('followers')}</span>
+            </Link>
+            <Link to={`/u/${profile.id}/following`} className="stat-link">
+              <span><strong>{profile.following}</strong> {t('following')}</span>
+            </Link>
             <span><strong>{profile.publicPlaylists}</strong> {t('publicPlaylists')}</span>
           </div>
         </div>
@@ -260,6 +288,24 @@ export default function ProfilePage() {
           </div>
         ) : <p className="empty">{isSelf ? t('profileNoPublicPlaylistsSelf') : t('profileNoPublicPlaylists')}</p>}
       </section>
+
+      {recentTracks.length > 0 && (
+        <section className="profile-section">
+          <h2>{t('recent')}</h2>
+          <div className="recent-row">
+            {recentTracks.map((song) => {
+              const playlist = catalog.playlists.find((p) => String(p.id) === String(song.Playlist))
+              return (
+                <button key={song.Id} type="button" className={`recent-card ${current.id === song.Id ? 'active' : ''}`} onClick={() => play(song)}>
+                  <Cover color={playlist?.color ?? 'violet'} size="md" image={song.CoverUrl} />
+                  <strong>{song.Title}</strong>
+                  <small>{song.Artist}</small>
+                </button>
+              )
+            })}
+          </div>
+        </section>
+      )}
     </section>
   )
 }

@@ -249,6 +249,7 @@ body{margin:0; font-family:"Segoe UI",ui-sans-serif,-apple-system,BlinkMacSystem
 .profile-file-hint{margin:.75rem 0 0; text-align:center}
 .pl-item{display:flex; align-items:center; gap:.65rem; padding:.45rem .8rem; margin:0 -.8rem; border-radius:12px; font-size:.86rem; color:rgba(255,255,255,.8); text-decoration:none; transition:background .2s}
 .pl-item:hover{background:linear-gradient(135deg,color-mix(in srgb,var(--violet) 20%,transparent),color-mix(in srgb,var(--cyan) 10%,transparent)); color:#fff; box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+.pl-item.is-drag-over{background:color-mix(in srgb,var(--cyan) 25%,transparent); border:2px solid var(--cyan); box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
 
 /* borítók: színes "üveggömb" */
 .cover{display:inline-block; flex-shrink:0; border-radius:8px;
@@ -369,6 +370,10 @@ tr.row:hover .col-index .idx-play{display:inline-grid; vertical-align:middle}
 .track-actions .track-menu-trigger{opacity:.45; transition:opacity .16s}
 tr.row:hover .track-menu-trigger,tr.row:focus-within .track-menu-trigger,.track-menu-trigger[aria-expanded=true]{opacity:1}
 @media (hover:none){.track-actions .track-menu-trigger{opacity:1}}
+
+tr.row.is-dragging{opacity:0.45; cursor:grabbing; background:transparent !important}
+tr.row.is-dragging td{background:transparent !important}
+tr.row:not(.is-dragging):hover .track-menu-trigger{opacity:1}
 
 /* ---- now playing: soft rotating ring around the cover + breathing accent bar ----
    Only animates while audio is really playing (the bars get .is-playing); when
@@ -563,6 +568,8 @@ mark{background:none; color:var(--pink); font-weight:bold}
   table{min-width:0}
   th,td{padding:.6rem .35rem; font-size:.78rem}
   table:not(.album-tracks) td:nth-child(3),table:not(.album-tracks) th:nth-child(3){display:none}
+  /* Album page: column 3 is the duration, keep it visible on narrow screens. */
+  .album-tracks td:nth-child(3), .album-tracks th:nth-child(3){display:table-cell}
   tr.row{height:3.2rem}
   .t-cell{gap:.55rem}
   .t-cell .cover{width:2.1rem; height:2.1rem}
@@ -795,6 +802,7 @@ button.track-info:hover .track-info-open{opacity:1; transform:translateY(-2px)}
 .np-queue-list li{display:flex; align-items:center; gap:.3rem; border-radius:14px}
 .np-queue-row{display:flex; flex:1; align-items:center; gap:.75rem; min-width:0; padding:.45rem .6rem; color:inherit; border:0; border-radius:14px; background:transparent; font:inherit; text-align:left; cursor:pointer; transition:background .18s}
 .np-queue-row:hover,.np-queue-row:focus-visible{background:rgba(255,255,255,.08); outline:none}
+.np-queue-row.is-dragging{opacity:0.45; cursor:grabbing; background:transparent !important}
 .np-queue-row .cover{width:2.5rem; height:2.5rem; border-radius:9px}
 .np-queue-index{position:relative; display:grid; place-items:center; flex-shrink:0; width:1.5rem; color:var(--text-dim); font-size:.7rem; font-variant-numeric:tabular-nums}
 .np-queue-index b{font-weight:400}
@@ -954,6 +962,8 @@ button.track-info:hover .track-info-open{opacity:1; transform:translateY(-2px)}
 .profile-identity h1{margin:0 0 .6rem;font-size:clamp(2rem,5.2vw,4.5rem);font-weight:800;line-height:1.05;letter-spacing:-.02em;overflow-wrap:anywhere}
 .profile-stats{display:flex;gap:1.1rem;flex-wrap:wrap;color:var(--text-dim);font-size:.9rem;margin-top:.3rem}
 .profile-stats strong{color:var(--text,#e9f4f6)}
+.profile-stats .stat-link{color:inherit; text-decoration:none}
+.profile-stats .stat-link:hover{color:#fff}
 .profile-actions{margin-left:auto}
 .profile-bio{display:flex;flex-direction:column;align-items:flex-start;gap:.6rem;padding:.2rem .6rem;color:var(--text-dim);max-width:70ch}
 .profile-bio p{margin:0}

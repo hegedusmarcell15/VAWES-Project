@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useCatalog } from './CatalogContext.jsx'
-import { audioUrlForSong } from './api/client.js'
+import { audioUrlForSong, recordPlay } from './api/client.js'
 import { shuffleSongs } from './catalogUtils.js'
 
 const StateCtx = createContext(null)
@@ -133,6 +133,7 @@ export function PlayerProvider({ children }) {
   const positionsRef = useRef(readPositions())
   const lastPositionWriteRef = useRef(0)
   const stepRef = useRef(null)
+  const lastRecordedSongRef = useRef(null)
   currentRef.current = current
   repeatRef.current = repeat
   speedRef.current = speed
@@ -197,10 +198,26 @@ export function PlayerProvider({ children }) {
     audio.muted = mutedRef.current
     audio.src = source
     audio.load()
-    audio.play().then(() => {
+    audio.play().then(async () => {
       if (requestId === requestIdRef.current) {
         setPlaying(true)
         setStatus('ready')
+      }
+      // Record the play for the recently-played history (backend + local fallback).
+      if (song && song.id !== lastRecordedSongRef.current) {
+        lastRecordedSongRef.current = song.id
+        try {
+          await recordPlay(song.id)
+        } catch {
+          // Recording a play is a convenience, never break playback because of it.
+        }
+        const nextRecent = [song.id, ...recent.filter((id) => String(id) !== String(song.id))].slice(0, 12)
+        setRecent(nextRecent)
+        try {
+          localStorage.setItem('vawes-recent-tracks', JSON.stringify(nextRecent))
+        } catch {
+          // localStorage is optional.
+        }
       }
     }).catch((error) => {
       if (requestId !== requestIdRef.current || error?.name === 'AbortError') return
@@ -263,6 +280,24 @@ export function PlayerProvider({ children }) {
     const index = base.findIndex((item) => sameId(item, active))
     if (index < 0 || base.length - index - 1 < 2) return
     setQueue([...base.slice(0, index + 1), ...shuffleSongs(base.slice(index + 1))])
+  }, [setQueue])
+
+  // Drag-and-drop reordering of the upcoming queue.
+  const reorderQueue = useCallback((fromIndex, toIndex) => {
+    if (fromIndex === toIndex) return
+    const active = currentRef.current
+    const base = queueRef.current
+    const activeIndex = base.findIndex((song) => active && sameId(song.id, active.id))
+    // Only reorder upcoming songs (everything after the current track).
+    const upcomingStart = activeIndex >= 0 ? activeIndex + 1 : 0
+    const upcoming = base.slice(upcomingStart)
+    const relativeFrom = fromIndex - upcomingStart
+    const relativeTo = toIndex - upcomingStart
+    if (relativeFrom < 0 || relativeTo < 0 || relativeFrom >= upcoming.length || relativeTo >= upcoming.length) return
+    const next = [...upcoming]
+    const [moved] = next.splice(relativeFrom, 1)
+    next.splice(relativeTo, 0, moved)
+    setQueue([...base.slice(0, upcomingStart), ...next])
   }, [setQueue])
 
   const jumpTo = useCallback((song) => {
@@ -706,8 +741,8 @@ export function PlayerProvider({ children }) {
     play, playQueue, toggle, seek, next, prev, changeVolume, toggleMute,
     toggleShuffle: () => setShuffle((value) => !value),
     cycleRepeat, setSpeed, setSleepTimer, setResume, clearRecent,
-    playNext, addToQueue, removeFromQueue, clearUpcoming, shuffleUpcoming, jumpTo,
-  }), [next, play, playQueue, prev, seek, toggle, changeVolume, toggleMute, cycleRepeat, setSpeed, setSleepTimer, setResume, clearRecent, playNext, addToQueue, removeFromQueue, clearUpcoming, shuffleUpcoming, jumpTo])
+    playNext, addToQueue, removeFromQueue, clearUpcoming, shuffleUpcoming, reorderQueue, jumpTo,
+  }), [next, play, playQueue, prev, seek, toggle, changeVolume, toggleMute, cycleRepeat, setSpeed, setSleepTimer, setResume, clearRecent, playNext, addToQueue, removeFromQueue, clearUpcoming, shuffleUpcoming, reorderQueue, jumpTo])
   return (
     <StateCtx.Provider value={state}>
       <ActionsCtx.Provider value={actions}>{children}</ActionsCtx.Provider>

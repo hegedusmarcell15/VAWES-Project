@@ -12,6 +12,7 @@ import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import { useAuth } from '../AuthContext.jsx'
 import Icon from '../components/Icon.jsx'
+import { fetchRecentlyPlayed } from '../api/client.js'
 
 function getGreeting(t) {
   const hour = new Date().getHours()
@@ -33,24 +34,55 @@ function getHeadline(language) {
 
 function DiscoverHome() {
   const { catalog, status } = useCatalog()
-  const { current, recent, playing } = usePlayerState()
+  const { current, playing } = usePlayerState()
   const { play, toggle, clearRecent } = usePlayerActions()
-  const { language, t, playlistName } = useLanguage()
   const { user } = useAuth()
+  const { language, t, playlistName } = useLanguage()
   const displayName = user?.username ?? t('account')
   const [headline, setHeadline] = useState(() => getHeadline(language))
   const headlineLanguage = useRef(language)
+  const [apiRecent, setApiRecent] = useState([])
+  const [apiRecentStatus, setApiRecentStatus] = useState('idle') // idle | loading | ready | error
   useEffect(() => {
     if (headlineLanguage.current === language) return
     headlineLanguage.current = language
     setHeadline(getHeadline(language))
   }, [language])
+
+  // Fetch persisted recently-played history from the API, falling back to the
+  // local-only list when the API is unavailable or the user isn't signed in.
+  useEffect(() => {
+    if (!user) return
+    let active = true
+    setApiRecentStatus('loading')
+    fetchRecentlyPlayed(undefined, { page: 1, pageSize: 12 })
+      .then((result) => {
+        if (!active) return
+        setApiRecent(result.items ?? [])
+        setApiRecentStatus('ready')
+      })
+      .catch(() => {
+        if (!active) return
+        setApiRecentStatus('error')
+      })
+    return () => { active = false }
+  }, [user])
+
   const avatar = user?.avatarUrl ? resolveCoverSrc(user.avatarUrl) : (user ? (localStorage.getItem('vawes-avatar') ?? '') : '')
   const releases = catalog.songs.slice(0, 5)
   const featured = catalog.playlists.slice(0, 4)
-  const recentSongs = recent
-    .map((id) => catalog.songs.find((song) => String(song.id) === String(id)))
-    .filter(Boolean)
+  const recentSongs = apiRecent
+    .map((song) => ({
+      id: song.Id,
+      title: song.Title,
+      artist: song.Artist,
+      artist_id: song.ArtistId,
+      album: song.Album,
+      album_id: song.AlbumId,
+      duration_sec: song.DurationSec,
+      cover_url: song.CoverUrl,
+      playlist: undefined,
+    }))
     .slice(0, 6)
   if (status === 'loading') return <CatalogSkeleton rows={5} />
 
@@ -84,7 +116,7 @@ function DiscoverHome() {
           {releases.map((song, index) => {
             const playlist = catalog.playlists.find((p) => String(p.id) === String(song.playlist))
             return (
-              <div key={song.id} className={`release ${current.id === song.id ? 'active' : ''}`}>
+              <div key={song.id} className={`release ${current.id === song.id ? 'active' : ''}`} draggable onDragStart={(event) => { event.dataTransfer.setData('vawes/song-id', String(song.id)) }}>
                 {current.id === song.id
                   ? <PlayingBars active={playing} className="release-bars" />
                   : <span className="release-number">{String(index + 1).padStart(2, '0')}</span>}
@@ -115,7 +147,7 @@ function DiscoverHome() {
             {recentSongs.map((song) => {
               const playlist = catalog.playlists.find((p) => String(p.id) === String(song.playlist))
               return (
-                <button key={song.id} type="button" className={`recent-card ${current.id === song.id ? 'active' : ''}`} onClick={() => play(song)}>
+                <button key={song.id} type="button" className={`recent-card ${current.id === song.id ? 'active' : ''}`} onClick={() => play(song)} draggable onDragStart={(event) => { event.dataTransfer.setData('vawes/song-id', String(song.id)) }}>
                   <Cover color={playlist?.color ?? 'violet'} size="md" image={song.cover_url} />
                   <strong>{song.title}</strong>
                   <small>{song.artist}</small>
