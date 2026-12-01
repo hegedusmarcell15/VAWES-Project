@@ -194,7 +194,9 @@ public sealed class AdminController(
             song.DurationSec,
             song.FilePath,
             HasAudio(song.FilePath),
-            song.UploadedAt)).ToArray(), page, pageSize, total));
+            song.UploadedAt,
+            song.CoverUrl,
+            song.CoverUrl ?? song.Album?.CoverUrl ?? song.Artist.CoverUrl)).ToArray(), page, pageSize, total));
     }
 
     [HttpPut("songs/{id}")]
@@ -231,6 +233,19 @@ public sealed class AdminController(
         song.Artist = artist;
         song.Album = album;
         song.Genre = string.IsNullOrWhiteSpace(genre) ? null : genre;
+
+        // Manual per-track artwork. Only touched when the field is supplied;
+        // an empty value clears it, restoring album/artist fallback.
+        if (request.CoverUrl is not null)
+        {
+            var coverUrl = request.CoverUrl.Trim();
+            if (coverUrl.Length > 500)
+                return BadRequest(new ProblemDetails { Title = "Cover image URL is too long." });
+            if (!IsValidHttpUrl(coverUrl))
+                return BadRequest(new ProblemDetails { Title = "Enter a valid HTTP(S) cover image URL." });
+            song.CoverUrl = string.IsNullOrWhiteSpace(coverUrl) ? null : coverUrl;
+        }
+
         await context.SaveChangesAsync(cancellationToken);
         await LogAsync("song.update", song.Slug ?? song.Id.ToString(), title, cancellationToken);
 
@@ -640,7 +655,9 @@ public sealed class AdminController(
         int DurationSec,
         string FilePath,
         bool HasAudio,
-        DateTime UploadedAt);
+        DateTime UploadedAt,
+        string? CoverUrl,
+        string? EffectiveCoverUrl);
 
     public sealed record AdminAlbumResponse(
         string Id,
@@ -680,6 +697,7 @@ public sealed class AdminController(
         public string? Artist { get; set; }
         public string? Album { get; set; }
         public string? Genre { get; set; }
+        public string? CoverUrl { get; set; }
     }
 
     public sealed class AdminAlbumUpdateRequest
@@ -689,4 +707,5 @@ public sealed class AdminController(
         public int? ReleaseYear { get; set; }
     }
 }
+
 

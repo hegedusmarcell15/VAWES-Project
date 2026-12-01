@@ -172,6 +172,7 @@ export default function AdminDashboard() {
         artist: item.artist ?? '',
         album: item.album ?? '',
         genre: item.genre ?? '',
+        coverUrl: item.cover_url ?? item.coverUrl ?? '',
       },
       album: {
         title: item.title ?? '',
@@ -210,6 +211,7 @@ export default function AdminDashboard() {
             artist: draft.artist,
             album: draft.album,
             genre: draft.genre,
+            coverUrl: draft.coverUrl ?? '',
           }),
         })
       } else if (editing.type === 'album') {
@@ -244,7 +246,8 @@ export default function AdminDashboard() {
     setError('')
     setMessage('')
     try {
-      const result = await apiGet(`admin/${type === 'album' ? 'albums' : 'artists'}/${encodeURIComponent(item.id)}/artwork`, {
+      const segment = type === 'album' ? 'albums' : type === 'song' ? 'songs' : 'artists'
+      const result = await apiGet(`admin/${segment}/${encodeURIComponent(item.id)}/artwork`, {
         method: 'POST',
       })
       setMessage(result?.coverUrl ? t('adminArtworkUpdated') : t('adminNoArtwork'))
@@ -355,7 +358,13 @@ export default function AdminDashboard() {
           <td>{fmt(song.duration_sec)}</td>
           <td><Badge ok={song.has_audio} trueLabel={t('adminPlayable')} falseLabel={t('adminMissingAudio')} /></td>
           <td className="admin-actions">
+            <Badge
+              ok={Boolean(song.cover_url ?? song.coverUrl ?? song.effectiveCoverUrl ?? song.effective_cover_url)}
+              trueLabel={<Icon name="check" size={13} />}
+              falseLabel={t('adminNoArtwork')}
+            />
             <button type="button" onClick={() => beginEdit('song', song)}>{t('adminEdit')}</button>
+            <button type="button" onClick={() => refreshArtwork('song', song)} disabled={busy}>{t('adminRefreshArtwork')}</button>
             <button type="button" onClick={() => remove('song', song)} disabled={busy}>{t('adminDelete')}</button>
           </td>
           {isEditing('song', song.id) && (
@@ -365,6 +374,7 @@ export default function AdminDashboard() {
                 ['artist', t('adminArtist')],
                 ['album', t('adminAlbum')],
                 ['genre', t('adminGenre')],
+                ['coverUrl', t('adminCoverUrl')],
               ])}
             </td>
           )}
