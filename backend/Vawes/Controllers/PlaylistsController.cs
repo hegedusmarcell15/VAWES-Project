@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,7 +10,7 @@ namespace Vawes.Controllers;
 
 [ApiController]
 [Route("api/playlists")]
-public sealed class PlaylistsController(VaweContext context, Vawes.Services.MusicStorage musicStorage) : ControllerBase
+public sealed class PlaylistsController(VaweContext context, Vawes.Services.MusicStorage musicStorage, Vawes.Services.CoverImageStore coverImageStore) : ControllerBase
 {
     private const long MaxCoverImageBytes = 5 * 1024 * 1024;
     private static readonly System.Collections.Generic.HashSet<string> AllowedCoverExtensions = new(System.StringComparer.OrdinalIgnoreCase) { ".png", ".jpg", ".jpeg", ".webp", ".gif" };
@@ -151,9 +151,26 @@ public sealed class PlaylistsController(VaweContext context, Vawes.Services.Musi
 
         var coverUrl = request.CoverUrl?.Trim();
         if (coverUrl is { Length: > 500 }) return BadRequest(new ProblemDetails { Title = "Cover image URL is too long." });
-        if (!IsValidHttpUrl(coverUrl)) return BadRequest(new ProblemDetails { Title = "Enter a valid HTTP(S) cover image URL." });
 
-        playlist.CoverUrl = string.IsNullOrWhiteSpace(coverUrl) ? null : coverUrl;
+        if (string.IsNullOrWhiteSpace(coverUrl))
+        {
+            playlist.CoverUrl = null; // clear
+        }
+        else if (Vawes.Services.CoverImageStore.IsSelfHosted(coverUrl) || coverUrl.StartsWith("/api/", StringComparison.OrdinalIgnoreCase))
+        {
+            playlist.CoverUrl = coverUrl; // already ours; no re-ingest
+        }
+        else
+        {
+            if (!Vawes.Services.CoverImageStore.IsValidHttpUrl(coverUrl))
+                return BadRequest(new ProblemDetails { Title = "Enter a valid HTTP(S) cover image URL." });
+            // Ingest external image server-side and self-host it.
+            var ingested = await coverImageStore.IngestPlaylistCoverAsync(playlist.Id, coverUrl, cancellationToken);
+            if (string.IsNullOrWhiteSpace(ingested))
+                return BadRequest(new ProblemDetails { Title = "Could not download a valid image from that URL." });
+            playlist.CoverUrl = ingested;
+        }
+
         await context.SaveChangesAsync(cancellationToken);
         return Ok(MapPlaylist(playlist));
     }
@@ -367,6 +384,7 @@ public sealed class UpdatePlaylistCoverRequest
 {
     public string? CoverUrl { get; set; }
 }
+
 
 
 

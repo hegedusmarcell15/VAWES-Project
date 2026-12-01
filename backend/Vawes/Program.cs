@@ -1,4 +1,4 @@
-using Vawes.Models;
+﻿using Vawes.Models;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
@@ -40,6 +40,7 @@ namespace Vawes
                 client.Timeout = TimeSpan.FromSeconds(3);
                 client.DefaultRequestHeaders.UserAgent.ParseAdd("VAWES/1.0 (+https://vawes.app)");
             });
+            builder.Services.AddHttpClient<Vawes.Services.CoverImageStore>(client => { client.Timeout = TimeSpan.FromSeconds(8); client.DefaultRequestHeaders.UserAgent.ParseAdd("VAWES/1.0 (+https://vawes.app)"); });
             builder.Services.AddTransient<Vawes.Services.IArtworkLookup>(sp => new Vawes.Services.ChainedArtworkLookup(
                 sp.GetRequiredService<Vawes.Services.CoverArtArchiveLookup>(),
                 sp.GetRequiredService<Vawes.Services.DeezerArtworkLookup>()));
@@ -160,3 +161,4 @@ if (!string.IsNullOrWhiteSpace(dataProtectionPath))
         }
     }
 }
+
