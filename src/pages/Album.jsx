@@ -7,6 +7,7 @@ import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
 import Cover from '../components/Cover.jsx'
 import FavoriteButton from '../components/FavoriteButton.jsx'
 import TrackMenu from '../components/TrackMenu.jsx'
+import Dropdown from '../components/Dropdown.jsx'
 import PlayingBars from '../components/PlayingBars.jsx'
 import { ArtistLink } from '../components/TrackLinks.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
@@ -48,13 +49,16 @@ export default function Album() {
           <h1>{album.title}</h1>
           <p className="meta">{artist
             ? <ArtistLink id={artist.id}>{artist.name}</ArtistLink>
-            : <ArtistLink id={album.artist_id}>{album.artist}</ArtistLink>} · {t('tracks', tracks.length || album.tracks, Math.ceil(duration / 60))}</p>
+            : <ArtistLink id={album.artist_id}>{album.artist}</ArtistLink>} Â· {t('tracks', tracks.length || album.tracks, Math.ceil(duration / 60))}</p>
           <div className="album-actions">
             <button className="chip on" type="button" onClick={() => playQueue(tracks)}>{t('playAll')}</button>
-            <select className="field" aria-label={t('choosePlaylist')} value={selectedPlaylist} onChange={(event) => setSelectedPlaylist(event.target.value)}>
-              <option value="">{t('choosePlaylist')}</option>
-              {catalog.playlists.map((playlist) => <option key={playlist.id} value={playlist.id}>{playlistName(playlist.id)}</option>)}
-            </select>
+            <Dropdown
+              ariaLabel={t('choosePlaylist')}
+              placeholder={t('choosePlaylist')}
+              value={selectedPlaylist}
+              onChange={setSelectedPlaylist}
+              options={[{ value: '', label: t('choosePlaylist') }, ...catalog.playlists.map((playlist) => ({ value: playlist.id, label: playlistName(playlist.id) }))]}
+            />
             <button className="chip" type="button" disabled={!selectedPlaylist} onClick={addAlbumToPlaylist}>{t('addToPlaylist')}</button>
           </div>
           {notice && <p className="inline-notice" role="status">{notice}</p>}
@@ -80,3 +84,4 @@ export default function Album() {
     </>
   )
 }
+
