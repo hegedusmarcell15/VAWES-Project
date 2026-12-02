@@ -26,7 +26,7 @@ services:
       mysql:
         condition: service_healthy
     environment:
-      FrontendOrigins: ${FRONTEND_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,https://hegedusmarcell15.github.io,https://vawes.app}
+      FrontendOrigins: ${FRONTEND_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,https://vawes.app}
       Admin__AllowedEmails: ${ADMIN_ALLOWED_EMAILS:?Set ADMIN_ALLOWED_EMAILS in backend/.env}
       DataProtection__CertificatePath: /run/secrets/vawes/dataprotection.pfx
       DataProtection__CertificatePassword: ${DATAPROTECTION_CERTIFICATE_PASSWORD:?Set DATAPROTECTION_CERTIFICATE_PASSWORD in backend/.env}
