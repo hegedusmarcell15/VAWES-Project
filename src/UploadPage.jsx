@@ -3,6 +3,7 @@ import { ApiError, apiList, audioUrlForSong, deleteSong, uploadSong } from './ap
 import { useAuth } from './AuthContext.jsx'
 import { isAllowedAdmin } from './adminAccess.js'
 import { useLanguage } from './LanguageContext.jsx'
+import { useCatalog } from './CatalogContext.jsx'
 import Dropdown from './components/Dropdown.jsx'
 import Icon from './components/Icon.jsx'
 
@@ -60,6 +61,7 @@ function formatSize(bytes) {
 
 export default function UploadPage() {
   const { user, status } = useAuth()
+  const { refreshCatalog } = useCatalog()
   const { language, setLanguage, t } = useLanguage()
   const translationRef = useRef(t)
   translationRef.current = t
@@ -189,6 +191,7 @@ export default function UploadPage() {
     try {
       await Promise.all(Array.from({ length: Math.min(uploadConcurrency, items.length) }, worker))
       await refreshTracks()
+      await refreshCatalog()
       setMessage(t('uploadSummary', completed, failed))
     } finally {
       busyRef.current = false

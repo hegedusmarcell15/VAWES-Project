@@ -241,6 +241,18 @@ export function CatalogProvider({ children }) {
     setMyPlaylists((current) => current.filter((playlist) => String(playlist.id) !== String(playlistId)))
   }
 
+  const refreshCatalog = async () => {
+    const controller = new AbortController()
+    try {
+      const result = await loadCatalog(controller.signal)
+      setState((current) => ({ ...current, ...result, status: 'ready' }))
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        setState((current) => ({ ...current, catalog: emptyCatalog, status: 'ready', error }))
+      }
+    }
+  }
+
   const catalog = useMemo(() => ({
     ...state.catalog,
     playlists: [...state.catalog.playlists, ...myPlaylists.filter((playlist) =>
@@ -262,7 +274,8 @@ export function CatalogProvider({ children }) {
     setPlaylistCover,
     addToPlaylist,
     uploadPlaylistCover,
-  }), [catalog, favorites, favoriteError, myPlaylists, playlistError, playlistOverrides, state])
+    refreshCatalog,
+  }), [catalog, favorites, favoriteError, myPlaylists, playlistError, playlistOverrides, state, refreshCatalog])
   return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>
 }
 
