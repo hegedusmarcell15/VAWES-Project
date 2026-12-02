@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { apiGet } from '../api/client.js'
 import { clearProfileImage, imageProblem, saveBio, shrinkImage, uploadProfileImage } from '../api/profile.js'
 import { fetchRecentlyPlayed } from '../api/client.js'
+import { resolveRecentSongs } from '../recentUtils.js'
 import { useAuth } from '../AuthContext.jsx'
 import { useCatalog } from '../CatalogContext.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
@@ -72,7 +73,7 @@ export default function ProfilePage() {
     if (!profile) return
     let active = true
     setRecentStatus('loading')
-    fetchRecentlyPlayed(profile.id, { page: 1, pageSize: 12 })
+    fetchRecentlyPlayed(profile.id, { page: 1, pageSize: 40 })
       .then((result) => {
         if (!active) return
         setRecentTracks(result.items ?? [])
@@ -85,6 +86,7 @@ export default function ProfilePage() {
     return () => { active = false }
   }, [profile])
 
+  const recentSongs = resolveRecentSongs(recentTracks, catalog.songs, 6)
   if (status === 'loading') return <CatalogSkeleton rows={4} />
   if (status === 'error' || !profile) {
     return (
@@ -291,17 +293,17 @@ export default function ProfilePage() {
         ) : <p className="empty">{isSelf ? t('profileNoPublicPlaylistsSelf') : t('profileNoPublicPlaylists')}</p>}
       </section>
 
-      {recentTracks.length > 0 && (
+      {recentSongs.length > 0 && (
         <section className="profile-section">
           <h2>{t('recent')}</h2>
           <div className="recent-row">
-            {recentTracks.map((song) => {
-              const playlist = catalog.playlists.find((p) => String(p.id) === String(song.Playlist))
+            {recentSongs.map((song) => {
+              const playlist = catalog.playlists.find((p) => String(p.id) === String(song.playlist))
               return (
-                <button key={song.Id} type="button" className={`recent-card ${current.id === song.Id ? 'active' : ''}`} onClick={() => play(song)}>
-                  <Cover color={playlist?.color ?? 'violet'} size="md" image={song.CoverUrl} />
-                  <strong>{song.Title}</strong>
-                  <small>{song.Artist}</small>
+                <button key={song.id} type="button" className={`recent-card ${current.id === song.id ? 'active' : ''}`} onClick={() => play(song, recentSongs)}>
+                  <Cover color={playlist?.color ?? 'violet'} size="md" image={song.cover_url} />
+                  <strong>{song.title}</strong>
+                  <small>{song.artist}</small>
                 </button>
               )
             })}

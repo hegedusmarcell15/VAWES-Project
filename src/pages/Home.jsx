@@ -12,7 +12,8 @@ import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import { useAuth } from '../AuthContext.jsx'
 import Icon from '../components/Icon.jsx'
-import { fetchRecentlyPlayed } from '../api/client.js'
+import { clearRecentlyPlayed, fetchRecentlyPlayed } from '../api/client.js'
+import { RECENT_EVENT, resolveRecentIds, resolveRecentSongs } from '../recentUtils.js'
 
 function getGreeting(t) {
   const hour = new Date().getHours()
@@ -34,7 +35,7 @@ function getHeadline(language) {
 
 function DiscoverHome() {
   const { catalog, status } = useCatalog()
-  const { current, playing } = usePlayerState()
+  const { current, playing, recent } = usePlayerState()
   const { play, toggle, clearRecent } = usePlayerActions()
   const { user } = useAuth()
   const { language, t, playlistName } = useLanguage()
@@ -49,13 +50,19 @@ function DiscoverHome() {
     setHeadline(getHeadline(language))
   }, [language])
 
-  // Fetch persisted recently-played history from the API, falling back to the
-  // local-only list when the API is unavailable or the user isn't signed in.
+  // Persisted history from the API; refreshed whenever a new play is recorded.
+  const [recentTick, setRecentTick] = useState(0)
+  useEffect(() => {
+    const bump = () => setRecentTick((n) => n + 1)
+    window.addEventListener(RECENT_EVENT, bump)
+    return () => window.removeEventListener(RECENT_EVENT, bump)
+  }, [])
   useEffect(() => {
     if (!user) return
     let active = true
     setApiRecentStatus('loading')
-    fetchRecentlyPlayed(undefined, { page: 1, pageSize: 12 })
+    // Fetch extra rows: repeats of the same song are collapsed below.
+    fetchRecentlyPlayed(undefined, { page: 1, pageSize: 40 })
       .then((result) => {
         if (!active) return
         setApiRecent(result.items ?? [])
@@ -66,7 +73,17 @@ function DiscoverHome() {
         setApiRecentStatus('error')
       })
     return () => { active = false }
-  }, [user])
+  }, [user, recentTick])
+
+  const handleClearRecent = async () => {
+    clearRecent()
+    setApiRecent([])
+    try {
+      await clearRecentlyPlayed()
+    } catch {
+      // Local history is already cleared; the server copy is best-effort.
+    }
+  }
 
   const avatar = user?.avatarUrl ? resolveCoverSrc(user.avatarUrl) : (user ? (localStorage.getItem('vawes-avatar') ?? '') : '')
   const releaseTime = (song) => {
@@ -77,19 +94,10 @@ function DiscoverHome() {
     .sort((a, b) => releaseTime(b) - releaseTime(a))
     .slice(0, 5)
   const featured = catalog.playlists.slice(0, 4)
-  const recentSongs = apiRecent
-    .map((song) => ({
-      id: song.Id,
-      title: song.Title,
-      artist: song.Artist,
-      artist_id: song.ArtistId,
-      album: song.Album,
-      album_id: song.AlbumId,
-      duration_sec: song.DurationSec,
-      cover_url: song.CoverUrl,
-      playlist: undefined,
-    }))
-    .slice(0, 6)
+  // Prefer the server history; fall back to the player's local list (signed out / API down).
+  const recentSongs = apiRecentStatus === 'ready' && apiRecent.length > 0
+    ? resolveRecentSongs(apiRecent, catalog.songs, 6)
+    : resolveRecentIds(recent, catalog.songs, 6)
   if (status === 'loading') return <CatalogSkeleton rows={5} />
 
   return (
@@ -147,13 +155,13 @@ function DiscoverHome() {
               <p className="eyebrow">{t('forYou')}</p>
               <h2>{t('recent')}</h2>
             </div>
-            <button className="text-button recent-clear" type="button" onClick={clearRecent}>{t('clearRecent')}</button>
+            <button className="text-button recent-clear" type="button" onClick={handleClearRecent}>{t('clearRecent')}</button>
           </div>
           <div className="recent-row">
             {recentSongs.map((song) => {
               const playlist = catalog.playlists.find((p) => String(p.id) === String(song.playlist))
               return (
-                <button key={song.id} type="button" className={`recent-card ${current.id === song.id ? 'active' : ''}`} onClick={() => play(song)} draggable onDragStart={(event) => { event.dataTransfer.setData('vawes/song-id', String(song.id)) }}>
+                <button key={song.id} type="button" className={`recent-card ${current.id === song.id ? 'active' : ''}`} onClick={() => play(song, recentSongs)} draggable onDragStart={(event) => { event.dataTransfer.setData('vawes/song-id', String(song.id)) }}>
                   <Cover color={playlist?.color ?? 'violet'} size="md" image={song.cover_url} />
                   <strong>{song.title}</strong>
                   <small>{song.artist}</small>

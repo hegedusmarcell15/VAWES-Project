@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useCatalog } from './CatalogContext.jsx'
 import { audioUrlForSong, recordPlay } from './api/client.js'
+import { notifyRecentChanged } from './recentUtils.js'
 import { shuffleSongs } from './catalogUtils.js'
 
 const StateCtx = createContext(null)
@@ -208,6 +209,7 @@ export function PlayerProvider({ children }) {
         lastRecordedSongRef.current = song.id
         try {
           await recordPlay(song.id)
+          notifyRecentChanged()
         } catch {
           // Recording a play is a convenience, never break playback because of it.
         }

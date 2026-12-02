@@ -93,6 +93,21 @@ public sealed class PlaybackController(
         return Ok(new PageResult<RecentlyPlayedResponse>(items, page, pageSize, total));
     }
 
+    // ---- Clear history (current user) ----
+
+    [HttpDelete("recent")]
+    [Authorize]
+    public async Task<IActionResult> ClearRecent(CancellationToken cancellationToken)
+    {
+        var userId = CurrentUserId();
+        if (userId is null) return Unauthorized();
+
+        await context.RecentlyPlayed
+            .Where(r => r.UserId == userId.Value)
+            .ExecuteDeleteAsync(cancellationToken);
+        return NoContent();
+    }
+
     // ---- Recently played (any user, for profiles) ----
 
     [HttpGet("recent/{userId}")]

@@ -122,6 +122,11 @@ export async function fetchRecentlyPlayed(userId, { page = 1, pageSize = 50, sig
   return apiGet(path, { signal })
 }
 
+export async function clearRecentlyPlayed() {
+  if (!apiBaseUrl) throw new ApiError('VITE_API_BASE_URL is not configured')
+  return apiGet('playback/recent', { method: 'DELETE' })
+}
+
 export async function fetchFollowers(userId, { page = 1, pageSize = 50, signal } = {}) {
   if (!apiBaseUrl) throw new ApiError('VITE_API_BASE_URL is not configured')
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) })
