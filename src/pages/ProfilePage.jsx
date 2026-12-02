@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { apiGet } from '../api/client.js'
-import { clearProfileImage, imageProblem, saveBio, shrinkImage, uploadProfileImage } from '../api/profile.js'
+import { clearProfileImage, imageProblem, saveBio, saveProfileStyle, shrinkImage, uploadProfileImage } from '../api/profile.js'
 import { fetchRecentlyPlayed } from '../api/client.js'
 import { resolveRecentSongs } from '../recentUtils.js'
 import { useAuth } from '../AuthContext.jsx'
@@ -10,6 +10,9 @@ import { useLanguage } from '../LanguageContext.jsx'
 import { usePlayerActions, usePlayerState } from '../PlayerContext.jsx'
 import Cover, { resolveCoverSrc } from '../components/Cover.jsx'
 import Icon from '../components/Icon.jsx'
+import OwnerTag from '../components/OwnerTag.jsx'
+import ProfileCustomizer from '../components/ProfileCustomizer.jsx'
+import { DEFAULT_STYLE, normalizeStyle, styleEquals, uiText } from '../profileStyle.js'
 import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
 import { toast } from '../toast.js'
 
@@ -27,7 +30,7 @@ function SafeImage({ src, fallback = null }) {
 export default function ProfilePage() {
   const { id } = useParams()
   const { user, refreshUser } = useAuth()
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const { catalog } = useCatalog()
   const { current } = usePlayerState()
   const { play } = usePlayerActions()
@@ -43,6 +46,8 @@ export default function ProfilePage() {
   const [editingBio, setEditingBio] = useState(false)
   const [bioDraft, setBioDraft] = useState('')
   const [savingBio, setSavingBio] = useState(false)
+  const [styleDraft, setStyleDraft] = useState(null) // non-null while the customizer is open
+  const [savingStyle, setSavingStyle] = useState(false)
 
   // Loads the profile. Aborts if the user navigates to another profile first,
   // so a slow response can never overwrite the page you're looking at now.
@@ -63,6 +68,7 @@ export default function ProfilePage() {
   useEffect(() => {
     const controller = new AbortController()
     setEditingBio(false)
+    setStyleDraft(null)
     setNotice('')
     void load(controller.signal)
     return () => controller.abort()
@@ -101,6 +107,28 @@ export default function ProfilePage() {
   const avatarSrc = profile.avatarUrl ? resolveCoverSrc(profile.avatarUrl) : null
   const bannerSrc = profile.coverUrl ? resolveCoverSrc(profile.coverUrl) : null
   const initial = (profile.username ?? '?').trim().charAt(0).toUpperCase() || '?'
+  const savedStyle = normalizeStyle(profile.style, profile.isOwner)
+  const style = styleDraft ?? savedStyle
+  const showOwnerTag = Boolean(profile.isOwner && style.showOwnerTag)
+
+  const openCustomizer = () => { setEditingBio(false); setStyleDraft(savedStyle) }
+  const closeCustomizer = () => setStyleDraft(null)
+  const changeStyle = (patch) => setStyleDraft((draft) => normalizeStyle({ ...(draft ?? savedStyle), ...patch }, profile.isOwner))
+  const submitStyle = async () => {
+    if (savingStyle || !styleDraft) return
+    setSavingStyle(true)
+    setNotice('')
+    try {
+      const updated = await saveProfileStyle(styleDraft)
+      setProfile(updated)
+      setStyleDraft(null)
+      toast(uiText('saved', language))
+    } catch (error) {
+      setNotice(error.message)
+    } finally {
+      setSavingStyle(false)
+    }
+  }
 
   const toggleFollow = async () => {
     if (followBusy) return
@@ -181,8 +209,8 @@ export default function ProfilePage() {
   }
 
   return (
-    <section className="profile-page">
-      <header className={`profile-banner ${uploading === 'banner' ? 'is-busy' : ''}`}>
+    <section className="profile-page" data-accent={style.accent}>
+      <header className={`profile-banner pf-bannered ${uploading === 'banner' ? 'is-busy' : ''}`} data-banner-frame={style.bannerFrame} data-banner-fx={style.bannerEffect}>
         <SafeImage src={bannerSrc} />
         {isSelf && (
           <div className="profile-banner-actions">
@@ -199,7 +227,7 @@ export default function ProfilePage() {
 
       <div className="profile-head">
         {isSelf ? (
-          <div className="pf-avatar-wrap">
+          <div className="pf-avatar-wrap pf-ringed" data-frame={style.avatarFrame}>
             <label className={`pf-avatar is-editable ${uploading === 'avatar' ? 'is-busy' : ''}`} title={t('changePhoto')}>
               <SafeImage src={avatarSrc} fallback={<span className="pf-initial" aria-hidden="true">{initial}</span>} />
               <span className="pf-avatar-label"><Icon name="upload" size={13} />{uploading === 'avatar' ? t('uploading') : t('changePhoto')}</span>
@@ -212,14 +240,19 @@ export default function ProfilePage() {
             )}
           </div>
         ) : (
-          <span className="pf-avatar">
-            <SafeImage src={avatarSrc} fallback={<span className="pf-initial" aria-hidden="true">{initial}</span>} />
-          </span>
+          <div className="pf-avatar-wrap pf-ringed" data-frame={style.avatarFrame}>
+            <span className="pf-avatar">
+              <SafeImage src={avatarSrc} fallback={<span className="pf-initial" aria-hidden="true">{initial}</span>} />
+            </span>
+          </div>
         )}
 
         <div className="profile-identity">
           <p className="profile-eyebrow">{t('profile')}</p>
-          <h1>{profile.username}</h1>
+          <div className="pf-name-row">
+            <h1 data-name-fx={style.nameEffect}>{profile.username}</h1>
+            {showOwnerTag && <OwnerTag />}
+          </div>
           <div className="profile-stats">
             <Link to={`/u/${profile.id}/followers`} className="stat-link">
               <span><strong>{profile.followers}</strong> {t('followers')}</span>
@@ -232,6 +265,11 @@ export default function ProfilePage() {
         </div>
 
         <div className="profile-actions">
+          {isSelf && (
+            <button className="chip profile-customize-btn" type="button" onClick={styleDraft ? closeCustomizer : openCustomizer}>
+              <Icon name="sparkle" size={14} />{uiText('customize', language)}
+            </button>
+          )}
           {!isSelf && (user ? (
             <button className={`chip ${profile.isFollowing ? '' : 'on'}`} type="button" disabled={followBusy} onClick={toggleFollow}>
               {profile.isFollowing ? t('unfollow') : t('follow')}
@@ -272,6 +310,20 @@ export default function ProfilePage() {
             </>
           )}
         </div>
+      )}
+
+      {isSelf && styleDraft && (
+        <ProfileCustomizer
+          draft={styleDraft}
+          isOwner={Boolean(profile.isOwner)}
+          initial={initial}
+          busy={savingStyle}
+          dirty={!styleEquals(styleDraft, savedStyle)}
+          onChange={changeStyle}
+          onSave={submitStyle}
+          onCancel={closeCustomizer}
+          onReset={() => setStyleDraft(normalizeStyle(DEFAULT_STYLE, profile.isOwner))}
+        />
       )}
 
       {notice && <p className="inline-notice" role="alert">{notice}</p>}

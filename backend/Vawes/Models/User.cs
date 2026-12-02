@@ -15,6 +15,10 @@ public partial class User
 
     public bool IsAdmin { get; set; }
 
+    public bool IsOwner { get; set; }
+
+    public string? ProfileStyle { get; set; }
+
     public string? AvatarUrl { get; set; }
 
     public string? CoverUrl { get; set; }

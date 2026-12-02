@@ -95,7 +95,9 @@ public sealed class ProfileController(
             isFollowing,
             viewerId == user.Id,
             publicPlaylists.Count,
-            playlistResponses));
+            playlistResponses,
+            user.IsOwner,
+            ProfileStyleCatalog.Read(user.ProfileStyle, user.IsOwner)));
     }
 
     [HttpGet("{id}/followers")]
@@ -121,6 +123,9 @@ public sealed class ProfileController(
 
         if (request.Bio is not null)
             user.Bio = string.IsNullOrWhiteSpace(request.Bio) ? null : request.Bio.Trim();
+
+        if (request.Style is not null)
+            user.ProfileStyle = ProfileStyleCatalog.Serialize(ProfileStyleCatalog.Sanitize(request.Style, user.IsOwner));
 
         // Avatar / banner accept a cleared value, an already self-hosted path,
         // or an external image URL which is ingested + self-hosted.
@@ -356,7 +361,9 @@ public sealed record UserProfile(
     bool IsFollowing,
     bool IsSelf,
     int PublicPlaylists,
-    IReadOnlyList<PlaylistResponse> Playlists);
+    IReadOnlyList<PlaylistResponse> Playlists,
+    bool IsOwner = false,
+    ProfileStyleDto? Style = null);
 
 public sealed class UpdateProfileRequest
 {
@@ -365,4 +372,5 @@ public sealed class UpdateProfileRequest
     public string? CoverUrl { get; set; }
     public bool? ClearAvatar { get; set; }
     public bool? ClearCover { get; set; }
+    public ProfileStyleDto? Style { get; set; }
 }

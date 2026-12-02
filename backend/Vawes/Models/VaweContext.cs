@@ -144,6 +144,8 @@ public partial class VaweContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("'current_timestamp()'").HasColumnType("datetime").HasColumnName("created_at");
             entity.Property(e => e.Email).HasColumnName("email");
             entity.Property(e => e.IsAdmin).HasColumnName("is_admin");
+            entity.Property(e => e.IsOwner).HasColumnName("is_owner");
+            entity.Property(e => e.ProfileStyle).HasMaxLength(600).HasColumnName("profile_style");
             entity.Property(e => e.AvatarUrl).HasMaxLength(500).HasColumnName("avatar_url");
             entity.Property(e => e.CoverUrl).HasMaxLength(500).HasColumnName("cover_url");
             entity.Property(e => e.Bio).HasMaxLength(500).HasColumnName("bio");

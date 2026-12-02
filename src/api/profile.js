@@ -72,3 +72,11 @@ export function saveBio(bio) {
     body: JSON.stringify({ bio }),
   })
 }
+
+export function saveProfileStyle(style) {
+  return apiGet('profiles/me', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ style }),
+  })
+}
