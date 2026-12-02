@@ -860,7 +860,7 @@ button.track-info:hover .track-info-open{opacity:1; transform:translateY(-2px)}
   transition:opacity .45s ease,transform .45s cubic-bezier(.22,1,.36,1);
 }
 .lyrics-line.is-past{opacity:.32}
-.lyrics-line.is-current{opacity:1; transform:translateX(2px); font-weight:600; letter-spacing:.005em}
+.lyrics-line.is-current{opacity:1; transform:translateX(2px)}
 .lyrics-line.is-current .lyrics-text{
   background-image:linear-gradient(90deg,
     color-mix(in srgb,var(--accent) 92%,white 8%) 0%,
@@ -870,12 +870,6 @@ button.track-info:hover .track-info-open{opacity:1; transform:translateY(-2px)}
   -webkit-background-clip:text; background-clip:text;
   color:transparent; -webkit-text-fill-color:transparent;
   filter:drop-shadow(0 0 10px color-mix(in srgb,var(--accent) 30%,transparent));
-}
-.lyrics-word{display:inline-block; will-change:transform,opacity}
-.lyrics-line.is-current .lyrics-word{animation:lyrics-word-in .5s cubic-bezier(.22,1,.36,1) both}
-@keyframes lyrics-word-in{
-  from{opacity:.15; transform:translateY(.35em) scale(.98)}
-  to{opacity:1; transform:none}
 }
 .lyrics-follow{
   position:sticky; bottom:.3rem; display:flex; align-items:center; gap:.35rem;

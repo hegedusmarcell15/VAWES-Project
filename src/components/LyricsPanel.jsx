@@ -1,14 +1,10 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { fetchLyrics, parseSyncedLyrics } from '../api/lyrics.js'
 import { useLanguage } from '../LanguageContext.jsx'
 import { usePlayerActions } from '../PlayerContext.jsx'
 import Icon from './Icon.jsx'
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
-
-function wordsOf(line) {
-  return line.text.match(/\S+/g) ?? []
-}
 
 // Wipe progress across the line, 0..1.
 //
@@ -243,30 +239,15 @@ export default function LyricsPanel({ song, elapsed, playing = false }) {
           onPointerDown={pauseFollow}
         >
           <ol className="lyrics-list">
-            {lines.map((line, index) => {
-              const words = wordsOf(line)
-              return (
-                <li
-                  key={`${line.time}-${index}`}
-                  ref={(element) => { lineEls.current[index] = element }}
-                  className={`lyrics-line ${index === activeLine ? 'is-current' : ''} ${index < activeLine ? 'is-past' : ''}`}
-                >
-                  <span className="lyrics-text">
-                    {words.map((word, wordIndex) => (
-                      <Fragment key={wordIndex}>
-                        <span
-                          className="lyrics-word"
-                          style={{ animationDelay: `${Math.min(wordIndex, 14) * 34}ms` }}
-                        >
-                          {word}
-                        </span>
-                        {wordIndex < words.length - 1 ? ' ' : null}
-                      </Fragment>
-                    ))}
-                  </span>
-                </li>
-              )
-            })}
+            {lines.map((line, index) => (
+              <li
+                key={`${line.time}-${index}`}
+                ref={(element) => { lineEls.current[index] = element }}
+                className={`lyrics-line ${index === activeLine ? 'is-current' : ''} ${index < activeLine ? 'is-past' : ''}`}
+              >
+                <span className="lyrics-text">{line.text}</span>
+              </li>
+            ))}
           </ol>
 
           <button
