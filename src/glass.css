@@ -852,7 +852,8 @@ button.track-info:hover .track-info-open{opacity:1; transform:translateY(-2px)}
   -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 13%,#000 85%,transparent 100%);
   mask-image:linear-gradient(180deg,transparent 0,#000 13%,#000 85%,transparent 100%);
 }
-.lyrics-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.18rem}
+.lyrics-list{list-style:none; margin:0; padding:0; display:block}
+.lyrics-list li{margin:0 0 .18rem}
 .lyrics-line{
   position:relative; padding:.3rem .25rem; border-radius:12px;
   font-size:clamp(.9rem,1.4vw,1.02rem); line-height:1.5;
