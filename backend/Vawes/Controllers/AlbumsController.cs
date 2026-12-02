@@ -2,12 +2,13 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Vawes.DTOs;
 using Vawes.Models;
+using Vawes.Services;
 
 namespace Vawes.Controllers;
 
 [ApiController]
 [Route("api/albums")]
-public sealed class AlbumsController(VaweContext context) : ControllerBase
+public sealed class AlbumsController(VaweContext context, MusicStorage musicStorage) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<PageResult<AlbumResponse>>> List(
@@ -42,6 +43,17 @@ public sealed class AlbumsController(VaweContext context) : ControllerBase
             .FirstOrDefaultAsync(item => item.Slug == id || (numericId.HasValue && item.Id == numericId.Value), cancellationToken);
         if (album is null) return NotFound();
         return Ok(MapAlbum(album));
+    }
+
+    [HttpGet("{id:int}/cover-image")]
+    public IActionResult CoverImage(int id)
+    {
+        if (!musicStorage.TryResolveAlbumCoverPath(id, out var filePath, out var contentType) ||
+            !System.IO.File.Exists(filePath))
+            return NotFound();
+        Response.Headers["Cache-Control"] = "no-cache, must-revalidate";
+        Response.Headers["Access-Control-Allow-Origin"] = "*";
+        return PhysicalFile(filePath, contentType);
     }
 
     private static AlbumResponse MapAlbum(Album album) => new(

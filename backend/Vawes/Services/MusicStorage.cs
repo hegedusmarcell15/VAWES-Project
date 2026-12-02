@@ -81,6 +81,40 @@ public sealed class MusicStorage
         return Path.Combine(coversDirectory, $"{prefix}{extension}");
     }
 
+    public string CreateAlbumCoverUploadPath(int albumId, string extension)
+    {
+        var coversDirectory = Path.Combine(rootPath, "covers");
+        Directory.CreateDirectory(coversDirectory);
+        var prefix = $"album-{albumId}";
+        foreach (var existing in Directory.EnumerateFiles(coversDirectory, $"{prefix}.*"))
+            File.Delete(existing);
+        return Path.Combine(coversDirectory, $"{prefix}{extension}");
+    }
+
+    public bool TryResolveAlbumCoverPath(int albumId, out string fullPath, out string contentType)
+    {
+        fullPath = string.Empty;
+        contentType = string.Empty;
+        var coversDirectory = Path.Combine(rootPath, "covers");
+        if (!Directory.Exists(coversDirectory)) return false;
+
+        var coversRootWithSeparator = coversDirectory.EndsWith(Path.DirectorySeparatorChar)
+            ? coversDirectory
+            : coversDirectory + Path.DirectorySeparatorChar;
+
+        foreach (var candidate in Directory.EnumerateFiles(coversDirectory, $"album-{albumId}.*"))
+        {
+            var resolved = Path.GetFullPath(candidate);
+            if (!resolved.StartsWith(coversRootWithSeparator, StringComparison.OrdinalIgnoreCase)) continue;
+            var mime = ImageContentType(Path.GetExtension(resolved));
+            if (mime is null) continue;
+            fullPath = resolved;
+            contentType = mime;
+            return true;
+        }
+        return false;
+    }
+
     public string CreatePlaylistCoverUploadPath(int playlistId, string extension)
     {
         var coversDirectory = Path.Combine(rootPath, "covers");

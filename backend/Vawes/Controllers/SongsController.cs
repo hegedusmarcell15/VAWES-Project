@@ -15,7 +15,7 @@ namespace Vawes.Controllers;
 public sealed class SongsController(
     VaweContext context,
     MusicStorage musicStorage,
-    IArtworkLookup artworkLookup,
+    ArtworkService artworkService,
     ILogger<SongsController> logger) : ControllerBase
 {
     private const long MaximumUploadBytes = 50 * 1024 * 1024;
@@ -170,17 +170,6 @@ public sealed class SongsController(
             if (duplicate)
                 return Conflict(new ProblemDetails { Title = "This song is already in the catalog." });
 
-            if (albumEntity is not null && string.IsNullOrWhiteSpace(albumEntity.CoverUrl))
-            {
-                var coverUrl = await artworkLookup.FindAlbumCoverAsync(
-                    albumEntity.Title, artistEntity.Name, cancellationToken);
-                if (!string.IsNullOrWhiteSpace(coverUrl))
-                {
-                    albumEntity.CoverUrl = coverUrl;
-                    await context.SaveChangesAsync(cancellationToken);
-                }
-            }
-
             var song = new Song
             {
                 Title = cleanTitle,
@@ -193,17 +182,18 @@ public sealed class SongsController(
                 UploadedAt = DateTime.UtcNow,
             };
 
-            // Per-track artwork from an open-source provider (MusicBrainz +
-            // Cover Art Archive), falling back to proprietary Deezer, then to
-            // album/artist artwork. Never blocks upload on failure.
-            var trackImage = await artworkLookup.FindTrackImageAsync(
-                song.Title, artistEntity.Name, cleanAlbum, cancellationToken);
-            if (!string.IsNullOrWhiteSpace(trackImage))
-                song.CoverUrl = trackImage;
-
             context.Songs.Add(song);
             await context.SaveChangesAsync(cancellationToken);
             songPersisted = true;
+
+            // Resolve artwork and store it in our own storage, so the catalogue
+            // never hotlinks a provider CDN. Never blocks upload on failure —
+            // the background backfill will retry later.
+            if (albumEntity is not null)
+                await artworkService.EnsureAlbumArtworkAsync(albumEntity, false, cancellationToken);
+            await artworkService.EnsureSongArtworkAsync(song, false, cancellationToken);
+            await context.SaveChangesAsync(cancellationToken);
+
             var responseSong = await GetSongResponse(song.Id, cancellationToken);
             return CreatedAtAction(nameof(GetById), new { id = song.Slug },
                 new MusicUploadResponse(responseSong,

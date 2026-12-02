@@ -337,6 +337,13 @@ export function PlayerProvider({ children }) {
     setElapsed(position)
   }, [duration])
 
+  // Precise playback clock for per-frame visualisation (lyrics karaoke).
+  // Read directly from the audio element instead of the ~4 Hz timeupdate.
+  const getPosition = useCallback(() => {
+    const audio = audioRef.current
+    return audio && Number.isFinite(audio.currentTime) ? audio.currentTime : 0
+  }, [])
+
   const step = useCallback((direction) => {
     const activeQueue = queueRef.current.length ? queueRef.current : songs
     if (!current || activeQueue.length === 0) return
@@ -738,11 +745,11 @@ export function PlayerProvider({ children }) {
     speed, sleepMinutes, sleepRemaining, sleepEndsAt, recent, resume,
   }), [current, playing, elapsed, duration, volume, muted, status, shuffle, repeat, queue, speed, sleepMinutes, sleepRemaining, sleepEndsAt, recent, resume])
   const actions = useMemo(() => ({
-    play, playQueue, toggle, seek, next, prev, changeVolume, toggleMute,
+    play, playQueue, toggle, seek, getPosition, next, prev, changeVolume, toggleMute,
     toggleShuffle: () => setShuffle((value) => !value),
     cycleRepeat, setSpeed, setSleepTimer, setResume, clearRecent,
     playNext, addToQueue, removeFromQueue, clearUpcoming, shuffleUpcoming, reorderQueue, jumpTo,
-  }), [next, play, playQueue, prev, seek, toggle, changeVolume, toggleMute, cycleRepeat, setSpeed, setSleepTimer, setResume, clearRecent, playNext, addToQueue, removeFromQueue, clearUpcoming, shuffleUpcoming, reorderQueue, jumpTo])
+  }), [next, play, playQueue, prev, seek, getPosition, toggle, changeVolume, toggleMute, cycleRepeat, setSpeed, setSleepTimer, setResume, clearRecent, playNext, addToQueue, removeFromQueue, clearUpcoming, shuffleUpcoming, reorderQueue, jumpTo])
   return (
     <StateCtx.Provider value={state}>
       <ActionsCtx.Provider value={actions}>{children}</ActionsCtx.Provider>

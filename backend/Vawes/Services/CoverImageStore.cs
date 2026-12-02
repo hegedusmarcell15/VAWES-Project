@@ -24,6 +24,15 @@ public sealed class CoverImageStore(HttpClient httpClient, MusicStorage musicSto
         return $"/api/songs/{songId}/cover-image";
     }
 
+    public async Task<string?> IngestAlbumCoverAsync(int albumId, string url, CancellationToken cancellationToken)
+    {
+        var image = await DownloadImageAsync(url, cancellationToken);
+        if (image is null) return null;
+        var target = musicStorage.CreateAlbumCoverUploadPath(albumId, image.Extension);
+        await File.WriteAllBytesAsync(target, image.Bytes, cancellationToken);
+        return $"/api/albums/{albumId}/cover-image";
+    }
+
     public async Task<string?> IngestPlaylistCoverAsync(int playlistId, string url, CancellationToken cancellationToken)
     {
         var image = await DownloadImageAsync(url, cancellationToken);

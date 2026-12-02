@@ -262,6 +262,21 @@ export default function AdminDashboard() {
     }
   }
 
+  const refreshAllArtwork = async () => {
+    setBusy(true)
+    setError('')
+    setMessage('')
+    try {
+      const result = await apiGet('admin/artwork/refresh?force=false&maxItems=40', { method: 'POST' })
+      setMessage(t('adminArtworkSweepDone', result?.updated ?? 0, result?.missing ?? 0))
+      refresh()
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const uploadSongCover = async (id, file) => {
     if (!file) return
     setBusy(true)
@@ -654,6 +669,11 @@ export default function AdminDashboard() {
             </button>
           </div>
         )}
+        <div className="admin-toolbar admin-toolbar-end">
+          <button type="button" className="admin-button" onClick={refreshAllArtwork} disabled={busy}>
+            {t('adminArtworkSweep')}
+          </button>
+        </div>
 
         {error && <p className="auth-feedback is-error" role="alert">{error}</p>}
         {message && <p className="auth-feedback is-success" role="status">{message}</p>}

@@ -28,8 +28,11 @@ namespace Vawes
             builder.Services.AddSingleton<Vawes.Services.MusicStorage>();
             builder.Services.AddScoped<Vawes.Services.EmailService>();
             builder.Services.AddMemoryCache();
-            // Open-source artwork provider first (MusicBrainz + Cover Art Archive),
-            // proprietary Deezer as a fallback. Both require no API key.
+            // Artwork providers, ordered by speed and Hungarian coverage:
+            // Deezer, then the Apple iTunes Search API, then the open-source
+            // MusicBrainz + Cover Art Archive chain as a slower last resort.
+            // None of them require an API key. Every result is downloaded and
+            // self-hosted through CoverImageStore before it reaches the client.
             builder.Services.AddHttpClient<Vawes.Services.CoverArtArchiveLookup>(client =>
             {
                 client.Timeout = TimeSpan.FromSeconds(8);
@@ -37,13 +40,21 @@ namespace Vawes
             });
             builder.Services.AddHttpClient<Vawes.Services.DeezerArtworkLookup>(client =>
             {
-                client.Timeout = TimeSpan.FromSeconds(3);
+                client.Timeout = TimeSpan.FromSeconds(5);
                 client.DefaultRequestHeaders.UserAgent.ParseAdd("VAWES/1.0 (+https://vawes.app)");
             });
-            builder.Services.AddHttpClient<Vawes.Services.CoverImageStore>(client => { client.Timeout = TimeSpan.FromSeconds(8); client.DefaultRequestHeaders.UserAgent.ParseAdd("VAWES/1.0 (+https://vawes.app)"); });
+            builder.Services.AddHttpClient<Vawes.Services.ItunesArtworkLookup>(client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(6);
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("VAWES/1.0 (+https://vawes.app)");
+            });
+            builder.Services.AddHttpClient<Vawes.Services.CoverImageStore>(client => { client.Timeout = TimeSpan.FromSeconds(10); client.DefaultRequestHeaders.UserAgent.ParseAdd("VAWES/1.0 (+https://vawes.app)"); });
             builder.Services.AddTransient<Vawes.Services.IArtworkLookup>(sp => new Vawes.Services.ChainedArtworkLookup(
-                sp.GetRequiredService<Vawes.Services.CoverArtArchiveLookup>(),
-                sp.GetRequiredService<Vawes.Services.DeezerArtworkLookup>()));
+                sp.GetRequiredService<Vawes.Services.DeezerArtworkLookup>(),
+                sp.GetRequiredService<Vawes.Services.ItunesArtworkLookup>(),
+                sp.GetRequiredService<Vawes.Services.CoverArtArchiveLookup>()));
+            builder.Services.AddScoped<Vawes.Services.ArtworkService>();
+            builder.Services.AddHostedService<Vawes.Services.ArtworkBackfillService>();
 
             builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
                 .AddCookie(options =>

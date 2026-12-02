@@ -203,7 +203,7 @@ export default function NowPlaying({ open, onClose, playStyle = 'prism' }) {
                 </div>
               )}
               {lyricsOpen && (
-                <LyricsPanel song={current} elapsed={elapsed} />
+                <LyricsPanel song={current} elapsed={elapsed} playing={playing} />
               )}
             </div>
           </div>

@@ -19,7 +19,7 @@ public sealed class AdminController(
     VaweContext context,
     AdminEmailAllowlist adminEmailAllowlist,
     MusicStorage musicStorage,
-    IArtworkLookup artworkLookup,
+    ArtworkService artworkService,
     CoverImageStore coverImageStore,
     IConfiguration configuration) : ControllerBase
 {
@@ -372,15 +372,13 @@ public sealed class AdminController(
                 (numericId.HasValue && item.Id == numericId.Value), cancellationToken);
         if (album is null) return NotFound();
 
-        var coverUrl = await artworkLookup.FindAlbumCoverAsync(
-            album.Title, album.Artist.Name, cancellationToken);
-        if (string.IsNullOrWhiteSpace(coverUrl))
+        var outcome = await artworkService.EnsureAlbumArtworkAsync(album, true, cancellationToken);
+        if (outcome != ArtworkOutcome.Updated)
             return NotFound(new ProblemDetails { Title = "No artwork was found for this album." });
 
-        album.CoverUrl = coverUrl;
         await context.SaveChangesAsync(cancellationToken);
-        await LogAsync("album.artwork", album.Slug ?? album.Id.ToString(), coverUrl, cancellationToken);
-        return Ok(new { coverUrl });
+        await LogAsync("album.artwork", album.Slug ?? album.Id.ToString(), album.CoverUrl, cancellationToken);
+        return Ok(new { coverUrl = album.CoverUrl });
     }
 
     [HttpPost("artists/{id}/artwork")]
@@ -392,15 +390,13 @@ public sealed class AdminController(
                 (numericId.HasValue && item.Id == numericId.Value), cancellationToken);
         if (artist is null) return NotFound();
 
-        var albumTitle = artist.Albums.OrderBy(album => album.Id).FirstOrDefault()?.Title ?? artist.Name;
-        var coverUrl = await artworkLookup.FindAlbumCoverAsync(albumTitle, artist.Name, cancellationToken);
-        if (string.IsNullOrWhiteSpace(coverUrl))
+        var outcome = await artworkService.EnsureArtistArtworkAsync(artist, true, cancellationToken);
+        if (outcome != ArtworkOutcome.Updated)
             return NotFound(new ProblemDetails { Title = "No artwork was found for this artist." });
 
-        artist.CoverUrl = coverUrl;
         await context.SaveChangesAsync(cancellationToken);
-        await LogAsync("artist.artwork", artist.Slug ?? artist.Id.ToString(), coverUrl, cancellationToken);
-        return Ok(new { coverUrl });
+        await LogAsync("artist.artwork", artist.Slug ?? artist.Id.ToString(), artist.CoverUrl, cancellationToken);
+        return Ok(new { coverUrl = artist.CoverUrl });
     }
 
     [HttpPost("songs/{id}/artwork")]
@@ -412,15 +408,13 @@ public sealed class AdminController(
                 (numericId.HasValue && item.Id == numericId.Value), cancellationToken);
         if (song is null) return NotFound();
 
-        var image = await artworkLookup.FindTrackImageAsync(
-            song.Title, song.Artist.Name, song.Album?.Title, cancellationToken);
-        if (string.IsNullOrWhiteSpace(image))
+        var outcome = await artworkService.EnsureSongArtworkAsync(song, true, cancellationToken);
+        if (outcome != ArtworkOutcome.Updated)
             return NotFound(new ProblemDetails { Title = "No artwork was found for this track." });
 
-        song.CoverUrl = image;
         await context.SaveChangesAsync(cancellationToken);
-        await LogAsync("song.artwork", song.Slug ?? song.Id.ToString(), image, cancellationToken);
-        return Ok(new { coverUrl = image });
+        await LogAsync("song.artwork", song.Slug ?? song.Id.ToString(), song.CoverUrl, cancellationToken);
+        return Ok(new { coverUrl = song.CoverUrl });
     }
 
     [HttpPost("songs/{id}/artwork/upload")]
@@ -461,36 +455,46 @@ public sealed class AdminController(
     [HttpPost("songs/artwork/refresh")]
     public async Task<IActionResult> RefreshAllSongArtwork(CancellationToken cancellationToken)
     {
-        var songs = await context.Songs.Include(item => item.Artist).Include(item => item.Album)
-            .OrderBy(item => item.Id).ToListAsync(cancellationToken);
-
-        var updated = 0;
-        var missing = 0;
-        foreach (var song in songs)
+        // Fill every album, track and artist that has no self-hosted artwork.
+        // Never overrides healthy covers (pass force=true to /artwork/refresh
+        // for that).
+        var result = await artworkService.RefreshCatalogueAsync(
+            force: false, maxItems: 2000, cancellationToken);
+        await LogAsync("songs.artwork.refresh", "catalogue",
+            $"updated={result.Updated} missing={result.Missing} unchanged={result.Unchanged}",
+            cancellationToken);
+        return Ok(new
         {
-            // Only fill tracks that currently have no artwork anywhere; never
-            // override a per-track, album or artist image that already exists.
-            var hasEffectiveArtwork =
-                !string.IsNullOrWhiteSpace(song.CoverUrl) ||
-                !string.IsNullOrWhiteSpace(song.Album?.CoverUrl) ||
-                !string.IsNullOrWhiteSpace(song.Artist.CoverUrl);
-            if (hasEffectiveArtwork) continue;
+            updated = result.Updated,
+            missing = result.Missing,
+            unchanged = result.Unchanged,
+            total = result.Updated + result.Missing + result.Unchanged,
+        });
+    }
 
-            var image = await artworkLookup.FindTrackImageAsync(
-                song.Title, song.Artist.Name, song.Album?.Title, cancellationToken);
-            if (string.IsNullOrWhiteSpace(image))
-            {
-                missing++;
-                continue;
-            }
-
-            song.CoverUrl = image;
-            updated++;
-        }
-
-        if (updated > 0) await context.SaveChangesAsync(cancellationToken);
-        await LogAsync("songs.artwork.refresh", "songs", $"updated={updated} missing={missing}", cancellationToken);
-        return Ok(new { updated, missing, total = songs.Count });
+    /// <summary>
+    /// Bulk artwork refresh. <c>force=false</c> (default) fills gaps only;
+    /// <c>force=true</c> re-resolves every cover and replaces existing images.
+    /// </summary>
+    [HttpPost("artwork/refresh")]
+    public async Task<IActionResult> RefreshAllArtwork(
+        [FromQuery] bool force = false,
+        [FromQuery] int maxItems = 500,
+        CancellationToken cancellationToken = default)
+    {
+        maxItems = Math.Clamp(maxItems, 1, 5000);
+        var result = await artworkService.RefreshCatalogueAsync(force, maxItems, cancellationToken);
+        await LogAsync("catalogue.artwork.refresh", "catalogue",
+            $"force={force} updated={result.Updated} missing={result.Missing} unchanged={result.Unchanged}",
+            cancellationToken);
+        return Ok(new
+        {
+            force,
+            updated = result.Updated,
+            missing = result.Missing,
+            unchanged = result.Unchanged,
+            total = result.Updated + result.Missing + result.Unchanged,
+        });
     }
 
     [HttpGet("playlists")]

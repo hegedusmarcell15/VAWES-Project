@@ -1,26 +1,94 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchLyrics, parseSyncedLyrics } from '../api/lyrics.js'
 import { useLanguage } from '../LanguageContext.jsx'
+import { usePlayerActions } from '../PlayerContext.jsx'
 import Icon from './Icon.jsx'
 
-export default function LyricsPanel({ song, elapsed }) {
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
+
+function wordsOf(line) {
+  return line.text.match(/\S+/g) ?? []
+}
+
+// Wipe progress across the line, 0..1.
+//
+// When the LRC carries word timestamps we follow those exactly and weight each
+// word by its length, so the gradient edge sits on the syllable being sung.
+// Otherwise we interpolate linearly between the line and the next one.
+function lineProgress(line, next, time) {
+  const words = Array.isArray(line.words)
+    ? line.words.filter((word) => Number.isFinite(word.time))
+    : []
+
+  if (words.length > 0) {
+    let index = -1
+    for (let i = words.length - 1; i >= 0; i -= 1) {
+      if (time >= words[i].time) {
+        index = i
+        break
+      }
+    }
+    if (index < 0) return 0
+
+    const start = words[index].time
+    const following = index + 1 < words.length ? words[index + 1].time : (next ? next.time : start + 2.2)
+    const local = clamp((time - start) / Math.max(0.06, following - start), 0, 1)
+
+    let passed = 0
+    let total = 0
+    for (let i = 0; i < words.length; i += 1) {
+      const weight = words[i].text.trim().length + 1
+      total += weight
+      if (i < index) passed += weight
+      else if (i === index) passed += weight * local
+    }
+    return total > 0 ? clamp(passed / total, 0, 1) : 0
+  }
+
+  const end = next ? next.time : line.time + Math.max(2.4, line.text.length * 0.14)
+  return clamp((time - line.time) / Math.max(0.001, end - line.time), 0, 1)
+}
+
+/**
+ * Karaoke-style lyrics panel.
+ *
+ * - Reads the audio element's real currentTime every animation frame, so the
+ *   wipe follows the voice instead of a coarse 4 Hz timeupdate.
+ * - The active line gets a liquid gradient wipe, a soft glow and a staggered
+ *   word entrance. Past/future lines blur into the background depth of field.
+ * - Auto-scrolls the active line to the centre, and politely pauses following
+ *   for a few seconds if the listener scrolls manually.
+ */
+export default function LyricsPanel({ song, elapsed, playing = false }) {
   const { t } = useLanguage()
-  const [lyrics, setLyrics] = useState(null) // { syncedLyrics, plainLyrics }
-  const [parsed, setParsed] = useState([])
+  const { getPosition } = usePlayerActions()
+  const [lyrics, setLyrics] = useState(null)
+  const [lines, setLines] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(false)
-  const [currentLine, setCurrentLine] = useState(-1)
+  const [activeLine, setActiveLine] = useState(-1)
+  const [followPaused, setFollowPaused] = useState(false)
 
-  // Fetch lyrics when the song changes.
+  const viewportRef = useRef(null)
+  const lineEls = useRef([])
+  const elapsedRef = useRef(elapsed)
+  const followRef = useRef(true)
+  const resumeTimer = useRef(null)
+
+  elapsedRef.current = elapsed
+
   useEffect(() => {
     setLyrics(null)
-    setParsed([])
+    setLines([])
     setError(false)
-    setCurrentLine(-1)
+    setActiveLine(-1)
+    setFollowPaused(false)
+    followRef.current = true
+    clearTimeout(resumeTimer.current)
 
     if (!song) {
       setLoading(false)
-      return
+      return undefined
     }
 
     let active = true
@@ -34,61 +102,200 @@ export default function LyricsPanel({ song, elapsed }) {
         return
       }
       setLyrics(result)
-      setParsed(parseSyncedLyrics(result.syncedLyrics))
+      setLines(parseSyncedLyrics(result.syncedLyrics))
     })()
-    return () => { active = false }
+
+    return () => {
+      active = false
+    }
   }, [song])
 
-  // Highlight the current line based on playback position.
+  const synced = lines.length > 0
+
+  // Drive highlighting and the wipe from the real audio clock.
   useEffect(() => {
-    if (!parsed.length) return
-    let index = -1
-    for (let i = parsed.length - 1; i >= 0; i--) {
-      if (elapsed >= parsed[i].time) {
-        index = i
-        break
+    if (!synced) return undefined
+
+    let frame = 0
+    let lastIndex = -2
+
+    const tick = () => {
+      const time = typeof getPosition === 'function' ? getPosition() : elapsedRef.current
+
+      let index = -1
+      for (let i = lines.length - 1; i >= 0; i -= 1) {
+        if (time >= lines[i].time) {
+          index = i
+          break
+        }
       }
+
+      if (index !== lastIndex) {
+        lastIndex = index
+        setActiveLine(index)
+      }
+
+      const line = index >= 0 ? lines[index] : null
+      const element = index >= 0 ? lineEls.current[index] : null
+      if (line && element) {
+        const progress = lineProgress(line, lines[index + 1], time)
+        element.style.setProperty('--lp', progress.toFixed(4))
+      }
+
+      frame = requestAnimationFrame(tick)
     }
-    setCurrentLine(index)
-  }, [elapsed, parsed])
 
-  const lineCount = parsed.length
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [synced, lines, getPosition])
 
-  if (!lyrics && !loading && !error) return null
+  // Keep the current line centred, unless the listener scrolled by hand.
+  useEffect(() => {
+    if (!followRef.current) return
+    if (activeLine < 0) return
+    const viewport = viewportRef.current
+    const element = lineEls.current[activeLine]
+    if (!viewport || !element) return
+
+    const viewportRect = viewport.getBoundingClientRect()
+    const elementRect = element.getBoundingClientRect()
+    const delta = elementRect.top - viewportRect.top - viewportRect.height / 2 + elementRect.height / 2
+    viewport.scrollTo({ top: viewport.scrollTop + delta, behavior: 'smooth' })
+  }, [activeLine, synced])
+
+  const pauseFollow = () => {
+    if (!synced) return
+    followRef.current = false
+    setFollowPaused(true)
+    clearTimeout(resumeTimer.current)
+    resumeTimer.current = setTimeout(() => {
+      followRef.current = true
+      setFollowPaused(false)
+    }, 4500)
+  }
+
+  const resumeFollow = () => {
+    followRef.current = true
+    setFollowPaused(false)
+    clearTimeout(resumeTimer.current)
+  }
+
+  useEffect(() => () => clearTimeout(resumeTimer.current), [])
+
+  const plainParagraphs = useMemo(
+    () => (lyrics?.plainLyrics ? lyrics.plainLyrics.split(/\n{2,}/).filter(Boolean) : []),
+    [lyrics],
+  )
+
+  const status = loading
+    ? t('lyricsLoading')
+    : synced
+      ? t('lyricsSynced')
+      : lyrics?.plainLyrics
+        ? t('lyricsPlain')
+        : ''
 
   return (
-    <section className="lyrics-panel glass">
-      <div className="lyrics-head">
-        <h3>{t('lyrics')}</h3>
+    <section
+      className={`lyrics-panel glass ${synced ? 'is-synced' : ''} ${playing ? 'is-playing' : ''}`}
+      aria-label={t('lyrics')}
+    >
+      <header className="lyrics-head">
+        <span className="lyrics-glyph" aria-hidden="true"><Icon name="text" size={15} /></span>
+        <span className="lyrics-heading">
+          <h3>{t('lyrics')}</h3>
+          {status && <small className="lyrics-sub">{status}</small>}
+        </span>
+        {synced && <span className={`lyrics-live ${playing ? 'is-on' : ''}`} aria-hidden="true" />}
         <span className="lyrics-source">LRCLib</span>
-      </div>
+      </header>
 
       {loading && (
-        <div className="lyrics-loading">{t('lyricsLoading')}</div>
+        <div className="lyrics-skeleton" aria-hidden="true">
+          {[92, 74, 84, 58].map((width, index) => (
+            <span key={index} style={{ width: `${width}%`, animationDelay: `${index * 90}ms` }} />
+          ))}
+        </div>
       )}
 
       {error && !lyrics && (
-        <div className="lyrics-empty">{t('lyricsNotFound')}</div>
+        <div className="lyrics-empty">
+          <Icon name="text" size={18} />
+          <span>{t('lyricsNotFound')}</span>
+        </div>
       )}
 
-      {lyrics && !loading && (
-        <div className="lyrics-content">
-          {parsed.length > 0 ? (
-            <ol className="lyrics-list">
-              {parsed.map((line, index) => (
-                <li
-                  key={index}
-                  className={`lyrics-line ${index === currentLine ? 'is-current' : ''}`}
-                >
-                  {line.text}
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <div className="lyrics-plain">{lyrics.plainLyrics}</div>
-          )}
-          <p className="lyrics-lines">{lineCount} {lineCount === 1 ? t('lyricLine') : t('lyricLines')}</p>
+      {lyrics && !loading && lyrics.instrumental && !synced && !lyrics.plainLyrics && (
+        <div className="lyrics-instrumental">
+          <span className="lyrics-wave" aria-hidden="true">
+            {[0, 1, 2, 3, 4].map((bar) => <i key={bar} style={{ animationDelay: `${bar * 110}ms` }} />)}
+          </span>
+          <span>{t('lyricsInstrumental')}</span>
         </div>
+      )}
+
+      {synced && (
+        <div
+          className="lyrics-viewport"
+          ref={viewportRef}
+          onWheel={pauseFollow}
+          onTouchMove={pauseFollow}
+          onPointerDown={pauseFollow}
+        >
+          <ol className="lyrics-list">
+            {lines.map((line, index) => {
+              const words = wordsOf(line)
+              return (
+                <li
+                  key={`${line.time}-${index}`}
+                  ref={(element) => { lineEls.current[index] = element }}
+                  className={`lyrics-line ${index === activeLine ? 'is-current' : ''} ${index < activeLine ? 'is-past' : ''}`}
+                >
+                  <span className="lyrics-text">
+                    {words.map((word, wordIndex) => (
+                      <Fragment key={wordIndex}>
+                        <span
+                          className="lyrics-word"
+                          style={{ animationDelay: `${Math.min(wordIndex, 14) * 34}ms` }}
+                        >
+                          {word}
+                        </span>
+                        {wordIndex < words.length - 1 ? ' ' : null}
+                      </Fragment>
+                    ))}
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
+
+          <button
+            type="button"
+            className={`lyrics-follow ${followPaused ? 'is-paused' : ''}`}
+            onClick={resumeFollow}
+            aria-hidden={!followPaused}
+            tabIndex={followPaused ? 0 : -1}
+          >
+            <Icon name="arrowRight" size={12} />
+            {t('lyricsFollow')}
+          </button>
+        </div>
+      )}
+
+      {lyrics && !loading && !synced && plainParagraphs.length > 0 && (
+        <div className="lyrics-plain">
+          {plainParagraphs.map((paragraph, index) => (
+            <p key={index}>{paragraph}</p>
+          ))}
+        </div>
+      )}
+
+      {lyrics && !loading && (synced || plainParagraphs.length > 0) && (
+        <p className="lyrics-lines">
+          {synced
+            ? `${lines.length} ${lines.length === 1 ? t('lyricLine') : t('lyricLines')}`
+            : ''}
+        </p>
       )}
     </section>
   )

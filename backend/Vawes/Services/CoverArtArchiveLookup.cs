@@ -31,7 +31,7 @@ public sealed class CoverArtArchiveLookup(
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(album) || string.IsNullOrWhiteSpace(artist)) return Task.FromResult<string?>(null);
-        var cacheKey = $"cafe:album:{Normalize(artist)}:{Normalize(album)}";
+        var cacheKey = $"cafe:album:{ArtworkText.Normalize(artist)}:{ArtworkText.Normalize(album)}";
         return Cached(cacheKey, () => FindAlbumCoverUncached(album, artist, cancellationToken));
     }
 
@@ -42,7 +42,7 @@ public sealed class CoverArtArchiveLookup(
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(track) || string.IsNullOrWhiteSpace(artist)) return Task.FromResult<string?>(null);
-        var cacheKey = $"cafe:track:{Normalize(artist)}:{Normalize(track)}:{Normalize(album)}";
+        var cacheKey = $"cafe:track:{ArtworkText.Normalize(artist)}:{ArtworkText.Normalize(track)}:{ArtworkText.Normalize(album)}";
         return Cached(cacheKey, async () =>
         {
             var image = await FindTrackImageUncached(track, artist, cancellationToken);
@@ -83,7 +83,7 @@ public sealed class CoverArtArchiveLookup(
         CancellationToken cancellationToken)
     {
         var query = Uri.EscapeDataString(
-            $"releasegroup:\"{Escape(album)}\" AND artist:\"{Escape(artist)}\"");
+            $"releasegroup:\"{Escape(album)}\" AND artist:\"{Escape(ArtworkText.PrimaryArtist(artist))}\"");
         var releaseGroups = await SearchMusicBrainzAsync(
             $"release-group?query={query}&fmt=json&limit=5", "release-groups", cancellationToken);
 
@@ -91,10 +91,7 @@ public sealed class CoverArtArchiveLookup(
         {
             if (Score(group) < MinScore) continue;
             var title = GetString(group, "title");
-            if (!string.IsNullOrWhiteSpace(title) &&
-                !string.Equals(Normalize(title), Normalize(album), StringComparison.Ordinal) &&
-                Score(group) < 100)
-                continue;
+            if (Score(group) < 100 && !ArtworkText.SameTitle(album, title)) continue;
 
             var mbid = GetString(group, "id");
             if (string.IsNullOrWhiteSpace(mbid)) continue;
@@ -112,7 +109,7 @@ public sealed class CoverArtArchiveLookup(
         CancellationToken cancellationToken)
     {
         var query = Uri.EscapeDataString(
-            $"recording:\"{Escape(track)}\" AND artist:\"{Escape(artist)}\"");
+            $"recording:\"{Escape(track)}\" AND artist:\"{Escape(ArtworkText.PrimaryArtist(artist))}\"");
         var recordings = await SearchMusicBrainzAsync(
             $"recording?query={query}&fmt=json&limit=5", "recordings", cancellationToken);
 
@@ -120,10 +117,7 @@ public sealed class CoverArtArchiveLookup(
         {
             if (Score(recording) < MinScore) continue;
             var title = GetString(recording, "title");
-            if (!string.IsNullOrWhiteSpace(title) &&
-                !string.Equals(Normalize(title), Normalize(track), StringComparison.Ordinal) &&
-                Score(recording) < 100)
-                continue;
+            if (Score(recording) < 100 && !ArtworkText.SameTitle(track, title)) continue;
 
             if (!recording.TryGetProperty("releases", out var releases) ||
                 releases.ValueKind != JsonValueKind.Array)
@@ -272,12 +266,5 @@ public sealed class CoverArtArchiveLookup(
         var text = value ?? string.Empty;
         // Escape Lucene special characters and quotes used inside a phrase.
         return text.Replace("\\", "\\\\").Replace("\"", "\\\"");
-    }
-
-    private static string Normalize(string? value)
-    {
-        var normalized = (value ?? string.Empty).Normalize(NormalizationForm.FormKC).ToLowerInvariant();
-        var withoutPunctuation = new string(normalized.Where(character => !char.IsPunctuation(character)).ToArray());
-        return string.Join(" ", withoutPunctuation.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
     }
 }
