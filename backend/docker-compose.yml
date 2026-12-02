@@ -40,6 +40,11 @@ services:
       Email__FromName: VAWES
       Email__UseStartTls: "true"
       Frontend__PasswordResetUrl: ${FRONTEND_PASSWORD_RESET_URL:-https://vawes.app/reset-password}
+      # Optional extra artwork sources (all no-op until a key is provided):
+      Spotify__ClientId: ${SPOTIFY_CLIENT_ID:-}
+      Spotify__ClientSecret: ${SPOTIFY_CLIENT_SECRET:-}
+      LastFm__ApiKey: ${LASTFM_API_KEY:-}
+      AudioDb__ApiKey: ${AUDIODB_API_KEY:-}
       MusicStorage__Directory: /var/lib/vawes/songs
       DataProtection__KeysPath: /var/lib/vawes/keys
     ports:

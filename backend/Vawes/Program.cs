@@ -29,10 +29,12 @@ namespace Vawes
             builder.Services.AddScoped<Vawes.Services.EmailService>();
             builder.Services.AddMemoryCache();
             // Artwork providers, ordered by speed and Hungarian coverage:
-            // Deezer, then the Apple iTunes Search API, then the open-source
-            // MusicBrainz + Cover Art Archive chain as a slower last resort.
-            // None of them require an API key. Every result is downloaded and
-            // self-hosted through CoverImageStore before it reaches the client.
+            // Deezer, Apple iTunes Search, then optional keyed sources (Spotify,
+            // Last.fm), TheAudioDB, and the open-source MusicBrainz + Cover Art
+            // Archive chain as a slower last resort. The no-key providers always
+            // work; the keyed ones are simply skipped until configured. Every
+            // result is downloaded and self-hosted through CoverImageStore
+            // before it reaches the client — no third-party hotlinks.
             builder.Services.AddHttpClient<Vawes.Services.CoverArtArchiveLookup>(client =>
             {
                 client.Timeout = TimeSpan.FromSeconds(8);
@@ -48,10 +50,32 @@ namespace Vawes
                 client.Timeout = TimeSpan.FromSeconds(6);
                 client.DefaultRequestHeaders.UserAgent.ParseAdd("VAWES/1.0 (+https://vawes.app)");
             });
+            // Optional keyed sources — registered always, no-op until configured:
+            //   Spotify:  Spotify__ClientId / Spotify__ClientSecret (free Spotify app)
+            //   LastFm:   LastFm__ApiKey (free Last.fm API key)
+            // TheAudioDB needs no key (public test key; AudioDb__ApiKey optional).
+            builder.Services.AddHttpClient<Vawes.Services.SpotifyArtworkLookup>(client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(8);
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("VAWES/1.0 (+https://vawes.app)");
+            });
+            builder.Services.AddHttpClient<Vawes.Services.LastFmArtworkLookup>(client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(6);
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("VAWES/1.0 (+https://vawes.app)");
+            });
+            builder.Services.AddHttpClient<Vawes.Services.TheAudioDbLookup>(client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(6);
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("VAWES/1.0 (+https://vawes.app)");
+            });
             builder.Services.AddHttpClient<Vawes.Services.CoverImageStore>(client => { client.Timeout = TimeSpan.FromSeconds(10); client.DefaultRequestHeaders.UserAgent.ParseAdd("VAWES/1.0 (+https://vawes.app)"); });
             builder.Services.AddTransient<Vawes.Services.IArtworkLookup>(sp => new Vawes.Services.ChainedArtworkLookup(
                 sp.GetRequiredService<Vawes.Services.DeezerArtworkLookup>(),
                 sp.GetRequiredService<Vawes.Services.ItunesArtworkLookup>(),
+                sp.GetRequiredService<Vawes.Services.SpotifyArtworkLookup>(),
+                sp.GetRequiredService<Vawes.Services.LastFmArtworkLookup>(),
+                sp.GetRequiredService<Vawes.Services.TheAudioDbLookup>(),
                 sp.GetRequiredService<Vawes.Services.CoverArtArchiveLookup>()));
             builder.Services.AddScoped<Vawes.Services.ArtworkService>();
             builder.Services.AddHostedService<Vawes.Services.ArtworkBackfillService>();
