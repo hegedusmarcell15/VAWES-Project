@@ -20,5 +20,6 @@ internal static class CatalogPaging
         song.Playlists.OrderBy(playlist => playlist.Id)
             .Select(playlist => playlist.Slug ?? playlist.Id.ToString())
             .FirstOrDefault(),
-        song.FilePath);
+        song.FilePath,
+        song.UploadedAt);
 }

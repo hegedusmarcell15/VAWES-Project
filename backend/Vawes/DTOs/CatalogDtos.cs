@@ -14,7 +14,8 @@ public sealed record SongResponse(
     [property: JsonPropertyName("duration_sec")] int DurationSec,
     [property: JsonPropertyName("cover_url")] string? CoverUrl,
     string? Playlist,
-    [property: JsonPropertyName("file_path")] string FilePath);
+    [property: JsonPropertyName("file_path")] string FilePath,
+    [property: JsonPropertyName("uploaded_at")] DateTime UploadedAt);
 
 public sealed record AlbumSummaryResponse(
     string Id,
