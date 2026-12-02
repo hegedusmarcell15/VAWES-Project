@@ -169,7 +169,7 @@ public sealed class ArtworkBackfillService(
                 Enabled: section.GetValue("Enabled", true),
                 InitialDelay: TimeSpan.FromMinutes(section.GetValue("InitialDelayMinutes", 2)),
                 Interval: TimeSpan.FromHours(section.GetValue("IntervalHours", 1)),
-                BatchSize: Math.Max(1, section.GetValue("BatchSize", 120)),
+                BatchSize: Math.Max(1, section.GetValue("BatchSize", 400)),
                 RetryAfter: TimeSpan.FromHours(section.GetValue("RetryAfterHours", 24)),
                 RequestDelay: TimeSpan.FromMilliseconds(section.GetValue("RequestDelayMs", 650)));
         }
