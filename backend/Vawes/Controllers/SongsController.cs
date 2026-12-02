@@ -43,7 +43,10 @@ public sealed class SongsController(
         }
 
         var total = await songs.CountAsync(cancellationToken);
-        var items = await songs.OrderBy(song => song.Id)
+        // Newest uploads first: the home page's "New releases" rail and the
+        // track browser both expect a most-recent-first catalog.
+        var items = await songs.OrderByDescending(song => song.UploadedAt)
+            .ThenByDescending(song => song.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(cancellationToken);
