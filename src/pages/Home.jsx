@@ -69,7 +69,9 @@ function DiscoverHome() {
   }, [user])
 
   const avatar = user?.avatarUrl ? resolveCoverSrc(user.avatarUrl) : (user ? (localStorage.getItem('vawes-avatar') ?? '') : '')
-  const releases = catalog.songs.slice(0, 5)
+  const releases = [...catalog.songs]
+    .sort((a, b) => new Date(b.uploaded_at).getTime() - new Date(a.uploaded_at).getTime())
+    .slice(0, 5)
   const featured = catalog.playlists.slice(0, 4)
   const recentSongs = apiRecent
     .map((song) => ({
