@@ -135,7 +135,16 @@ export default function Search() {
                 <tbody>
                   {results.songs.map((song) => {
                     return (
-                      <tr key={song.id} className={`row ${current.id === song.id ? 'playing' : ''}`} onClick={() => play(song)}>
+                      <tr
+                        key={song.id}
+                        className={`row ${current.id === song.id ? 'playing' : ''}`}
+                        draggable
+                        onDragStart={(event) => {
+                          event.dataTransfer.setData('vawes/song-id', String(song.id))
+                          event.dataTransfer.effectAllowed = 'move'
+                        }}
+                        onClick={() => play(song)}
+                      >
                         <td><TrackTitle song={song} active={current.id === song.id} playing={playing} /></td>
                         <td className="col-album"><AlbumCell song={song} /></td>
                         <td>{fmt(song.duration_sec)}</td>

@@ -71,7 +71,16 @@ export default function Album() {
           <table className="album-tracks">
             <thead><tr><th className="col-index">#</th><th>{t('title')}</th><th>{t('duration')}</th><th /></tr></thead>
             <tbody>{tracks.map((song, index) => (
-              <tr key={song.id} className={`row ${current.id === song.id ? 'playing' : ''}`} onClick={() => play(song, tracks)}>
+              <tr
+                key={song.id}
+                className={`row ${current.id === song.id ? 'playing' : ''}`}
+                draggable
+                onDragStart={(event) => {
+                  event.dataTransfer.setData('vawes/song-id', String(song.id))
+                  event.dataTransfer.effectAllowed = 'move'
+                }}
+                onClick={() => play(song, tracks)}
+              >
                 <td className="col-index">{current.id === song.id ? <PlayingBars active={playing} /> : (<><span className="idx-num">{index + 1}</span><span className="idx-play"><Icon name="play" size={13} /></span></>)}</td>
                 <td>{song.title}</td>
                 <td>{fmt(song.duration_sec)}</td>
