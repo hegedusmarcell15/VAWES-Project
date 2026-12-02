@@ -26,6 +26,7 @@ export default function ProfilePage() {
   const { id } = useParams()
   const { user, refreshUser } = useAuth()
   const { t } = useLanguage()
+  const { catalog } = useCatalog()
   const { current } = usePlayerState()
   const { play } = usePlayerActions()
   const [profile, setProfile] = useState(null)
