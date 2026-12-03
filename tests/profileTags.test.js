@@ -65,3 +65,34 @@ test('profile.css styles every tag and stills them for reduced motion', async ()
   const reduced = css.split('@media (prefers-reduced-motion: reduce)').slice(1).join('')
   assert.ok(reduced.includes('.ptag'), 'reduced motion does not still the tags')
 })
+
+// WCAG relative luminance and contrast, for checking each label against every colour in its pill.
+const fullHex = (hex) => (hex.length === 4 ? `#${[...hex.slice(1)].map((c) => c + c).join('')}` : hex)
+const luminance = (short) => {
+  const hex = fullHex(short)
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+const contrast = (a, b) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+test('every new tag label is readable on every colour of its pill', async () => {
+  const css = await readFile(new URL('../src/profile/profile.css', import.meta.url), 'utf8')
+  // OWNER keeps its original look; ARTIST's lettering is a gradient of its own (checked by eye).
+  const unreadable = []
+  for (const { id } of TAGS.filter((tag) => !['owner', 'artist'].includes(tag.id))) {
+    const rule = new RegExp(String.raw`\.ptag\[data-tag=${id}\]\{([^}]*)\}`).exec(css)?.[1]
+    assert.ok(rule, `no rule for ${id}`)
+    const ink = /(?:^|;)color:(#[0-9a-f]{6}|#[0-9a-f]{3})\b/i.exec(rule)?.[1]
+    const background = /background:([^;]*)/.exec(rule)?.[1] ?? ''
+    const stops = background.match(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi) ?? []
+    assert.ok(ink && stops.length, `${id} has no solid label colour or pill colours`)
+    for (const stop of stops) {
+      if (contrast(ink, stop) < 4.5) unreadable.push(`${id}: ${ink} on ${stop} is ${contrast(ink, stop).toFixed(2)}:1`)
+    }
+  }
+  assert.deepEqual(unreadable, [])
+})
