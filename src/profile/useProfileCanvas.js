@@ -27,6 +27,7 @@ function readColors(canvas, env) {
   env.cyan = FALLBACK.cyan
   env.pink = FALLBACK.pink
   env.green = FALLBACK.green
+  env.light = document.documentElement.dataset.themeTone === 'light'
 }
 
 const reducedMotion = () => Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
@@ -35,9 +36,10 @@ const reducedMotion = () => Boolean(globalThis.matchMedia?.('(prefers-reduced-mo
  * Runs the canvas draw `drawId` on the canvas in `ref`. The canvas follows its CSS size (at most
  * 2x device pixels), animates from the shared music loop while it is on screen, and with `still`
  * (or reduced motion) draws one frame. `colorKey` repaints when the accent changes; `shape` is the
- * avatar shape id, for draws that follow the outline.
+ * avatar shape id, for draws that follow the outline. `maxDpr` caps the pixel density (page-sized
+ * canvases use 1). Draws also get `env.light` on light theme tones.
  */
-export function useProfileCanvas(ref, drawId, { still = false, colorKey = '', shape = 'circle' } = {}) {
+export function useProfileCanvas(ref, drawId, { still = false, colorKey = '', shape = 'circle', maxDpr = 2 } = {}) {
   useEffect(() => {
     const canvas = ref.current
     const draw = DRAW[drawId]
@@ -73,7 +75,7 @@ export function useProfileCanvas(ref, drawId, { still = false, colorKey = '', sh
     }
 
     const resize = new ResizeObserver(([entry]) => {
-      const dpr = Math.min(2, globalThis.devicePixelRatio || 1)
+      const dpr = Math.min(maxDpr, globalThis.devicePixelRatio || 1)
       const width = Math.max(1, Math.round(entry.contentRect.width * dpr))
       const height = Math.max(1, Math.round(entry.contentRect.height * dpr))
       if (canvas.width !== width || canvas.height !== height) {
@@ -100,5 +102,5 @@ export function useProfileCanvas(ref, drawId, { still = false, colorKey = '', sh
       onScreen.disconnect()
       stop?.()
     }
-  }, [ref, drawId, still, colorKey, shape])
+  }, [ref, drawId, still, colorKey, shape, maxDpr])
 }

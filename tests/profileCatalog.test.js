@@ -96,8 +96,7 @@ test('the server carries over the same legacy ids', async () => {
   }
 })
 
-// Canvas families are added task by task; each one joins this list when its draws exist.
-const DRAWN_TABS = ['avatar', 'banner']
+const DRAWN_TABS = ['avatar', 'banner', 'name', 'page']
 
 test('every canvas option has a draw function', async () => {
   const { DRAW } = await import('../src/profile/canvas/index.js')
@@ -115,5 +114,30 @@ test('every avatar shape has one closed path', async () => {
     const d = SHAPES[id]
     assert.ok(typeof d === 'string' && d.startsWith('M') && d.endsWith('Z'), `${id} has no closed path`)
     assert.ok(shapeMask(id).startsWith('url("data:image/svg+xml,'), `${id} has no mask`)
+  }
+})
+
+test('splitName keeps spaces as no-break spaces', async () => {
+  const { splitName } = await import('../src/profile/splitName.js')
+  assert.deepEqual(splitName('A b'), ['A', ' ', 'b'])
+})
+
+test('splitName splits by grapheme', async () => {
+  const { splitName } = await import('../src/profile/splitName.js')
+  assert.equal(splitName('é👍🏽x').length, 3)
+  assert.equal(splitName('').length, 0)
+})
+
+test('profile.css styles every name effect, background and accent', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const css = await readFile(new URL('../src/profile/profile.css', import.meta.url), 'utf8')
+  for (const { id } of group('nameEffect').options) {
+    if (id !== 'none') assert.ok(css.includes(`.pn[data-effect=${id}]`), `name effect ${id} has no CSS`)
+  }
+  for (const { id, canvas } of group('backdrop').options) {
+    if (id !== 'none' && !canvas) assert.ok(css.includes(`.pg[data-backdrop=${id}]`), `background ${id} has no CSS`)
+  }
+  for (const { id, color } of group('accent').options) {
+    assert.ok(css.includes(`[data-accent=${id}] { --pf-accent: ${color}; }`), `accent ${id} is not ${color} in profile.css`)
   }
 })

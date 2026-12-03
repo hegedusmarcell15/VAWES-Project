@@ -4,8 +4,8 @@
 //   g, w, h  - the 2D context and the canvas size in device pixels
 //   t        - seconds
 //   signal   - the shared music signal (level, kick, bins, live)
-//   env      - { accent, cyan, pink, green, dpr, state }: colours as [r, g, b] and a per-canvas
-//              object the draw may keep its own particles in
+//   env      - { accent, cyan, pink, green, dpr, light, state }: colours as [r, g, b], whether the
+//              page uses a light theme tone, and a per-canvas object for the draw's own particles
 
 export const TAU = Math.PI * 2
 export const WHITE = [255, 255, 255]

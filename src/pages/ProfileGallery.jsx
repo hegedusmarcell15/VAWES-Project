@@ -1,8 +1,10 @@
 // Development-only page (/dev/profile-gallery): every profile option at every size, for checking
 // the looks by eye. App.jsx only registers it when import.meta.env.DEV is true.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import ProfileAvatar from '../profile/ProfileAvatar.jsx'
 import ProfileBanner from '../profile/ProfileBanner.jsx'
+import ProfileName from '../profile/ProfileName.jsx'
+import ProfileBackdrop from '../profile/ProfileBackdrop.jsx'
 import { DEFAULT_STYLE, GROUPS } from '../profile/catalog.js'
 import '../profile/profile.css'
 
@@ -44,6 +46,10 @@ const css = `
 .pgal-swatch{min-height:0!important;width:120px;height:40px;flex:none;--pb-r:8px!important}
 .pgal-brow{display:flex;align-items:center;gap:18px}
 .pb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pgal-names{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:28px 32px;border-radius:14px;background:rgba(127,127,127,.06);font-weight:800;letter-spacing:-.02em;line-height:1.05}
+.pgal-page{position:relative;isolation:isolate;height:560px;overflow:hidden;border-radius:14px;padding:42px 36px;background:rgba(127,127,127,.04)}
+.pgal-page h2{margin:0 0 8px;font-size:40px;font-weight:800;letter-spacing:-.02em}
+.pgal-page p{margin:0;max-width:520px;line-height:1.5;opacity:.85}
 `
 
 export default function ProfileGallery() {
@@ -56,6 +62,16 @@ export default function ProfileGallery() {
   const [xl, setXl] = useState(false)
   const [photo, setPhoto] = useState(true)
   const banners = tab.startsWith('banner')
+  const names = tab === 'nameEffect'
+  const pages = tab === 'backdrop' || tab === 'accent'
+
+  // The light-tone rules key on the root element, like the real app.
+  useEffect(() => {
+    const root = document.documentElement
+    const before = root.dataset.themeTone
+    root.dataset.themeTone = tone
+    return () => { root.dataset.themeTone = before }
+  }, [tone])
 
   const options = group(tab).options.filter((option) => !only || option.id.includes(only))
   const styleFor = (id) => ({
@@ -68,10 +84,10 @@ export default function ProfileGallery() {
   })
 
   return (
-    <div className="pgal" data-tone={tone} data-xl={xl ? '' : undefined} data-banners={banners ? '' : undefined} style={{ '--pf-accent': accent }}>
+    <div className="pgal" data-tone={tone} data-xl={xl ? '' : undefined} data-banners={banners || names || pages ? '' : undefined} style={{ '--pf-accent': accent }}>
       <style>{css}</style>
       <div className="pgal-bar">
-        {['avatarShape', 'avatarFrame', 'aura', 'bannerFrame', 'bannerEffect'].map((key) => (
+        {['avatarShape', 'avatarFrame', 'aura', 'bannerFrame', 'bannerEffect', 'nameEffect', 'backdrop', 'accent'].map((key) => (
           <button key={key} type="button" className={tab === key ? 'on' : ''} onClick={() => setTab(key)}>{group(key).title.en}</button>
         ))}
         <span>|</span>
@@ -91,7 +107,19 @@ export default function ProfileGallery() {
       <div className="pgal-grid">
         {options.map((option) => (
           <figure key={option.id} className="pgal-card" data-id={option.id}>
-            {banners ? (
+            {names ? (
+              <div className="pgal-names">
+                {[64, 32, 16].map((size) => (
+                  <div key={size} style={{ fontSize: size }}><ProfileName as="div" name="Nova Vale" effect={option.id} still={still} /></div>
+                ))}
+              </div>
+            ) : pages ? (
+              <div className="pgal-page" data-accent={tab === 'accent' ? option.id : undefined}>
+                <ProfileBackdrop backdrop={tab === 'backdrop' ? option.id : 'mesh'} still={still} />
+                <h2><ProfileName as="span" name="Nova Vale" effect="gradient" still={still} /></h2>
+                <p>Listening to late-night synth and film scores. 128 followers · 42 following · 9 public playlists.</p>
+              </div>
+            ) : banners ? (
               <ProfileBanner as="div" className="pgal-banner" style={styleFor(option.id)} still={still}>
                 {photo && <img src={SCENE} alt="" />}
               </ProfileBanner>
