@@ -69,3 +69,29 @@ test('exactly the round-only frames are marked round', () => {
   const round = group('avatarFrame').options.filter((option) => option.round).map((option) => option.id).sort()
   assert.deepEqual(round, ['aurora', 'ember', 'facet', 'heartbeat', 'hud', 'owner-corona', 'owner-sovereign', 'pulse', 'silk', 'starlight', 'vinyl', 'waveform'])
 })
+
+test('the server whitelist has exactly the same ids as the catalog', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const source = await readFile(new URL('../backend/Vawes/Services/ProfileStyle.cs', import.meta.url), 'utf8')
+  const fields = {
+    avatarShape: 'AvatarShapes', avatarFrame: 'AvatarFrames', aura: 'Auras', bannerFrame: 'BannerFrames',
+    bannerEffect: 'BannerEffects', nameEffect: 'NameEffects', accent: 'Accents', backdrop: 'Backdrops',
+  }
+  for (const [key, field] of Object.entries(fields)) {
+    const match = new RegExp(String.raw`HashSet<string> ${field} = new\(\)\s*\{([^}]*)\}`).exec(source)
+    assert.ok(match, `ProfileStyle.cs has no ${field} set`)
+    const serverIds = [...match[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]).sort()
+    const clientIds = group(key).options.map((option) => option.id).sort()
+    assert.deepEqual(serverIds, clientIds, `${field} differs from the catalog`)
+  }
+})
+
+test('the server carries over the same legacy ids', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const source = await readFile(new URL('../backend/Vawes/Services/ProfileStyle.cs', import.meta.url), 'utf8')
+  for (const [key, map] of Object.entries(LEGACY)) {
+    for (const [oldId, newId] of Object.entries(map)) {
+      assert.ok(source.includes(`["${oldId}"] = "${newId}"`), `server is missing ${key}: ${oldId} -> ${newId}`)
+    }
+  }
+})
