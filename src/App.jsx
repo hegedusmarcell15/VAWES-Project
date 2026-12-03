@@ -25,7 +25,7 @@ const ForgotPassword = lazy(() => import('./pages/ForgotPassword.jsx'))
 const ResetPassword = lazy(() => import('./pages/ResetPassword.jsx'))
 const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'))
 const FollowListPage = lazy(() => import('./pages/FollowListPage.jsx'))
-const ProfileSearch = lazy(() => import('./pages/ProfileSearch.jsx'))
+const AllSongs = lazy(() => import('./pages/AllSongs.jsx'))
 
 function RouteFallback() {
   return <main className="auth-page" aria-busy="true" />
@@ -79,7 +79,8 @@ export default function App() {
                           <Route path="followers" element={<FollowListPage />} />
                           <Route path="following" element={<FollowListPage />} />
                         </Route>
-                        <Route path="felhasznalok" element={<ProfileSearch />} />
+                        <Route path="felhasznalok" element={<Navigate to="/kereses?people=1" replace />} />
+                      <Route path="dalok" element={<AllSongs />} />
                       <Route path="eloado/:id" element={<Artist />} />
                       <Route path="album/:id" element={<Album />} />
                     </Route>

@@ -270,7 +270,6 @@ export default function Layout() {
             <NavLink to="/kereses"><Icon name="search" size={17} /><span>{t('search')}</span></NavLink>
             <NavLink to="/konyvtar"><Icon name="library" size={17} /><span>{t('library')}</span></NavLink>
             <NavLink to="/kedvencek"><Icon name="heart" size={17} /><span>{t('favorites')}</span></NavLink>
-            <NavLink to="/felhasznalok"><Icon name="users" size={17} /><span>{t('findUsers')}</span></NavLink>
             {user && isAllowedAdmin(user) && <NavLink to="/admin"><Icon name="shield" size={17} /><span>{t('adminNav')}</span></NavLink>}
           </nav>
           <p className="label">{t('playlists')}</p>

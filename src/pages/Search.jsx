@@ -1,5 +1,7 @@
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { apiGet } from '../api/client.js'
+import { resolveCoverSrc } from '../components/Cover.jsx'
 import { fmt, norm } from '../catalogUtils.js'
 import { usePlayerActions, usePlayerState } from '../PlayerContext.jsx'
 import { useCatalog } from '../CatalogContext.jsx'
@@ -13,6 +15,15 @@ import { useLanguage } from '../LanguageContext.jsx'
 import Icon from '../components/Icon.jsx'
 
 const RECENT_KEY = 'vawes-recent-searches'
+const PEOPLE = 'people'
+const PEOPLE_TEXT = {
+  chip: { hu: 'Felhasználók', en: 'Users', zh: '用户' },
+  group: { hu: 'Felhasználók', en: 'Users', zh: '用户' },
+  followers: { hu: 'követő', en: 'followers', zh: '粉丝' },
+  following: { hu: 'Követed', en: 'Following', zh: '已关注' },
+  hint: { hu: 'Írd be valakinek a nevét.', en: 'Type someone’s name.', zh: '输入用户名进行搜索。' },
+}
+const people = (key, language) => PEOPLE_TEXT[key]?.[language] ?? PEOPLE_TEXT[key].en
 
 function readRecentSearches() {
   try {
@@ -31,16 +42,38 @@ export default function Search() {
   const { catalog, status } = useCatalog()
   const [q, setQ] = useState('')
   const [debouncedQuery, setDebouncedQuery] = useState('')
-  const [chip, setChip] = useState('all')
+  const [searchParams] = useSearchParams()
+  const [chip, setChip] = useState(() => (searchParams.get('people') ? PEOPLE : 'all'))
   const [recent, setRecent] = useState(readRecentSearches)
+  const [users, setUsers] = useState([])
   const searchInputRef = useRef(null)
   const { current, playing } = usePlayerState()
   const { play } = usePlayerActions()
-  const { t, playlistName } = useLanguage()
+  const { t, playlistName, language } = useLanguage()
   const term = q.trim()
   const query = norm(debouncedQuery)
   const active = query !== '' || chip !== 'all'
-  const chips = [{ id: 'all', name: t('all') }, ...catalog.playlists.slice(0, 4).map((p) => ({ ...p, name: playlistName(p.id) }))]
+  const chips = [
+    { id: 'all', name: t('all') },
+    { id: PEOPLE, name: people('chip', language) },
+    ...catalog.playlists.slice(0, 4).map((p) => ({ ...p, name: playlistName(p.id) })),
+  ]
+
+  // Users come from the API (the catalog only holds music).
+  useEffect(() => {
+    // The Users chip lists everyone (newest search first); "All" adds a few matching users to results.
+    const wantUsers = chip === PEOPLE || (chip === 'all' && debouncedQuery !== '')
+    if (!wantUsers) {
+      setUsers([])
+      return undefined
+    }
+    const controller = new AbortController()
+    const size = chip === PEOPLE ? 30 : 6
+    apiGet(`profiles?search=${encodeURIComponent(debouncedQuery)}&pageSize=${size}`, { signal: controller.signal })
+      .then((data) => setUsers(data.items ?? []))
+      .catch(() => { if (!controller.signal.aborted) setUsers([]) })
+    return () => controller.abort()
+  }, [chip, debouncedQuery])
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQuery(q.trim()), 250)
@@ -61,6 +94,7 @@ export default function Search() {
   }, [query, term])
 
   const results = useMemo(() => {
+    if (chip === PEOPLE) return { songs: [], artists: [], albums: [], playlists: [] }
     const songs = catalog.songs.filter((song) => {
       if (chip !== 'all') {
         const selected = catalog.playlists.find((playlist) => String(playlist.id) === String(chip))
@@ -78,7 +112,25 @@ export default function Search() {
 
   if (status === 'loading') return <CatalogSkeleton rows={7} />
 
-  const hasResults = Object.values(results).some((group) => group.length > 0)
+  const hasResults = users.length > 0 || Object.values(results).some((group) => group.length > 0)
+  const usersSection = users.length > 0 && (
+    <section className="search-section">
+      <h2>{people('group', language)}</h2>
+      <div className="entity-grid user-results">
+        {users.map((person) => (
+          <Link key={person.id} className="entity-card glass user-result" to={`/u/${person.id}`}>
+            <span className="user-result-avatar">
+              {person.avatarUrl
+                ? <img src={resolveCoverSrc(person.avatarUrl)} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                : <span aria-hidden="true">{(person.username ?? '?').trim().charAt(0).toUpperCase()}</span>}
+            </span>
+            <strong>{person.username}</strong>
+            <small>{person.isFollowing ? people('following', language) : `${person.followers} ${people('followers', language)}`}</small>
+          </Link>
+        ))}
+      </div>
+    </section>
+  )
   const clearRecent = () => {
     setRecent([])
     localStorage.removeItem(RECENT_KEY)
@@ -124,9 +176,12 @@ export default function Search() {
           </section>
         </>
       ) : !hasResults ? (
-        <p className="empty">{t('noResults')} <b>{term}</b>. {t('tryAgain')}</p>
+        chip === PEOPLE && !term
+          ? <p className="empty">{people('hint', language)}</p>
+          : <p className="empty">{t('noResults')} <b>{term}</b>. {t('tryAgain')}</p>
       ) : (
         <div className="search-results">
+          {chip === PEOPLE && usersSection}
           {results.songs.length > 0 && (
             <section className="search-section">
               <h2>{t('songsGroup')}</h2>
@@ -156,6 +211,7 @@ export default function Search() {
               </table>
             </section>
           )}
+          {chip !== PEOPLE && usersSection}
           {results.artists.length > 0 && (
             <section className="search-section">
               <h2>{t('artistsGroup')}</h2>

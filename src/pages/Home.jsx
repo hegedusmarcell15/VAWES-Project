@@ -125,7 +125,7 @@ function DiscoverHome() {
             <p className="eyebrow">{t('latest')}</p>
             <h2>{t('releases')}</h2>
           </div>
-          <Link className="text-link" to="/kereses">{t('allTracks')} <Icon name="arrowRight" size={14} /></Link>
+          <Link className="text-link" to="/dalok">{t('allTracks')} <Icon name="arrowRight" size={14} /></Link>
         </div>
         {status === 'ready' && releases.length === 0
           ? <p className="empty">{t('catalogEmpty')}</p>
