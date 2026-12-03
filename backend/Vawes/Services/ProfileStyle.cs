@@ -27,9 +27,10 @@ public static class ProfileStyleCatalog
     private static readonly HashSet<string> AvatarGears = new()
         { "none", "halo", "ears", "headphones", "horns", "party", "wings", "flowers", "owner-crown", "owner-wings" };
     private static readonly HashSet<string> BannerFrames = new()
-        { "none", "glow", "aurora", "neon", "gold", "rainbow", "hazard", "double", "corners", "owner-royal" };
+        { "none", "glow", "aurora", "neon", "gold", "rainbow", "hazard", "double", "corners", "sunset", "ice", "film", "ants", "pixel", "owner-royal", "owner-inferno" };
     private static readonly HashSet<string> BannerEffects = new()
-        { "none", "aurora", "sparkle", "scanlines", "vignette", "rain", "snow", "waves", "grid", "grain", "halftone" };
+        { "none", "aurora", "sparkle", "scanlines", "vignette", "rain", "snow", "waves", "grid", "grain", "halftone",
+          "stars", "fireflies", "petals", "lightning", "holo", "bokeh", "embers", "clouds", "owner-supernova" };
     private static readonly HashSet<string> NameEffects = new()
         { "none", "gradient", "glow", "shimmer", "outline", "retro3d", "glitch", "typewriter", "wave", "rainbow", "chrome", "flicker", "serif", "script", "owner-flame" };
     private static readonly HashSet<string> Accents = new()

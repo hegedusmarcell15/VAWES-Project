@@ -65,7 +65,10 @@ export const OPTION_GROUPS = [
       ['gold', L('Arany', 'Gold', '金')], ['rainbow', L('Szivárvány', 'Rainbow', '彩虹')],
       ['hazard', L('Figyelmeztető', 'Caution tape', '警示带')], ['double', L('Dupla vonal', 'Double line', '双线')],
       ['corners', L('Keresőkeret', 'Viewfinder', '取景框')],
-      ['owner-royal', L('Királyi', 'Royal', '皇家')],
+      ['sunset', L('Naplemente', 'Sunset', '日落')], ['ice', L('Jég', 'Ice', '寒冰')],
+      ['film', L('Filmszalag', 'Film strip', '胶片')], ['ants', L('Menetelő hangyák', 'Marching ants', '行进虚线')],
+      ['pixel', L('Pixel', 'Pixel', '像素')],
+      ['owner-royal', L('Királyi', 'Royal', '皇家')], ['owner-inferno', L('Pokol', 'Inferno', '炼狱')],
     ],
   },
   {
@@ -78,6 +81,11 @@ export const OPTION_GROUPS = [
       ['snow', L('Hóesés', 'Snow', '雪')], ['waves', L('Hullámok', 'Waves', '波浪')],
       ['grid', L('Synthwave', 'Synthwave', '合成波')], ['grain', L('Filmszemcse', 'Film grain', '胶片颗粒')],
       ['halftone', L('Raszter', 'Halftone', '半色调')],
+      ['stars', L('Csillagmező', 'Starfield', '星空')], ['fireflies', L('Szentjánosbogarak', 'Fireflies', '萤火虫')],
+      ['petals', L('Szirmok', 'Falling petals', '花瓣飘落')], ['lightning', L('Villám', 'Lightning', '闪电')],
+      ['holo', L('Hologram', 'Holographic', '全息')], ['bokeh', L('Bokeh', 'Bokeh', '散景')],
+      ['embers', L('Parázs', 'Embers', '余烬')], ['clouds', L('Felhők', 'Clouds', '云朵')],
+      ['owner-supernova', L('Szupernóva', 'Supernova', '超新星')],
     ],
   },
   {
