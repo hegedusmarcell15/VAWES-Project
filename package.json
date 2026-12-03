@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:test": "vite --mode test --port 5174 --strictPort",
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test tests/catalogUtils.test.js tests/colorUtils.test.js tests/adminAccess.test.js tests/lyrics.test.js tests/changelog.test.js tests/live.test.js"
