@@ -1,0 +1,23 @@
+{
+  "name": "vawes",
+  "private": true,
+  "version": "1.2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:test": "vite --mode test --port 5174 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/catalogUtils.test.js tests/colorUtils.test.js tests/adminAccess.test.js tests/lyrics.test.js tests/changelog.test.js tests/live.test.js tests/player.test.js"
+  },
+  "dependencies": {
+    "@microsoft/signalr": "^8.0.29",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.18.5"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.1",
+    "vite": "^5.4.8"
+  }
+}
