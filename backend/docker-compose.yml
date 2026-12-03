@@ -1,0 +1,59 @@
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-vawe}
+      MYSQL_USER: ${MYSQL_USER:?Set MYSQL_USER in backend/.env}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in backend/.env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in backend/.env}
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - vawe-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -p$${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: ..
+      dockerfile: backend/Vawes/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      FrontendOrigins: ${FRONTEND_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,https://vawes.app}
+      Admin__AllowedEmails: ${ADMIN_ALLOWED_EMAILS:?Set ADMIN_ALLOWED_EMAILS in backend/.env}
+      DataProtection__CertificatePath: /run/secrets/vawes/dataprotection.pfx
+      DataProtection__CertificatePassword: ${DATAPROTECTION_CERTIFICATE_PASSWORD:?Set DATAPROTECTION_CERTIFICATE_PASSWORD in backend/.env}
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__Mysql: "server=mysql;port=3306;database=${MYSQL_DATABASE:-vawe};user=${MYSQL_USER};password=${MYSQL_PASSWORD}"
+      Email__SmtpHost: smtp.gmail.com
+      Email__SmtpPort: 587
+      Email__Username: vawes.notifications@gmail.com
+      Email__Password: ${GMAIL_APP_PASSWORD:?Set GMAIL_APP_PASSWORD in backend/.env}
+      Email__FromAddress: vawes.notifications@gmail.com
+      Email__FromName: VAWES
+      Email__UseStartTls: "true"
+      Frontend__PasswordResetUrl: ${FRONTEND_PASSWORD_RESET_URL:-https://vawes.app/reset-password}
+      # Optional extra artwork sources (all no-op until a key is provided):
+      Spotify__ClientId: ${SPOTIFY_CLIENT_ID:-}
+      Spotify__ClientSecret: ${SPOTIFY_CLIENT_SECRET:-}
+      LastFm__ApiKey: ${LASTFM_API_KEY:-}
+      AudioDb__ApiKey: ${AUDIODB_API_KEY:-}
+      MusicStorage__Directory: /var/lib/vawes/songs
+      DataProtection__KeysPath: /var/lib/vawes/keys
+    ports:
+      - "127.0.0.1:5121:8080"
+    volumes:
+      - vawe-music-data:/var/lib/vawes/songs
+      - vawe-api-keys:/var/lib/vawes/keys
+      - ./secrets:/run/secrets/vawes:ro
+volumes:
+  vawe-db-data:
+  vawe-music-data:
+  vawe-api-keys:
