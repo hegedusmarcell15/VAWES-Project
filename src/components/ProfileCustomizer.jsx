@@ -8,18 +8,14 @@ import { OPTION_GROUPS, TABS, isOwnerOnly, labelFor, uiText } from '../profileSt
 function Swatch({ group, id, initial, draft }) {
   if (group === 'accent') return <span className="pfc-dot" data-accent={id} />
   if (group === 'avatarShape') return <span className="pfc-shape" data-shape={id} />
-  if (group === 'avatarFrame') {
+  if (group === 'avatarFrame' || group === 'avatarGear') {
+    const frame = group === 'avatarFrame' ? id : 'none'
+    const gear = group === 'avatarGear' ? id : 'none'
     return (
-      <span className="pfc-avatar pf-ringed" data-frame={id} data-shape={draft.avatarShape}>
+      <span className="pfc-avatar pfc-has-deco pf-ringed" data-frame="none" data-shape={group === 'avatarFrame' && id === 'none' ? draft.avatarShape : 'circle'}>
+        <AvatarGear frame={frame} gear={gear} layer="back" />
         <span className="pfc-av-in"><span>{initial}</span></span>
-      </span>
-    )
-  }
-  if (group === 'avatarGear') {
-    return (
-      <span className="pfc-avatar pfc-has-gear pf-ringed" data-frame="none" data-shape="circle">
-        <span className="pfc-av-in"><span>{initial}</span></span>
-        <AvatarGear id={id} />
+        <AvatarGear frame={frame} gear={gear} layer="front" />
       </span>
     )
   }

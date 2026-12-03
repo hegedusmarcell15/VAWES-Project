@@ -38,16 +38,11 @@ export const OPTION_GROUPS = [
     key: 'avatarFrame', tab: 'avatar',
     title: L('Profilkép keret', 'Avatar frame', '头像边框'),
     options: [
-      NONE, ['aurora', L('Sarki fény', 'Aurora', '极光')],
-      ['sunset', L('Naplemente', 'Sunset', '日落')], ['neon', L('Neon', 'Neon', '霓虹')],
-      ['rainbow', L('Szivárvány', 'Rainbow', '彩虹')], ['pulse', L('Pulzus', 'Pulse', '脉冲')],
-      ['ice', L('Jég', 'Ice', '冰')], ['gold', L('Arany', 'Gold', '金')],
-      ['marquee', L('Fényfüzér', 'Marquee', '跑马灯')], ['ticks', L('Radar', 'Radar', '雷达')],
-      ['film', L('Filmszalag', 'Film strip', '胶片')], ['candy', L('Nyalóka', 'Candy', '糖果')],
-      ['holo', L('Holo', 'Holographic', '镭射')], ['vinyl', L('Bakelit', 'Vinyl', '黑胶')],
-      ['glitch', L('Glitch', 'Glitch', '故障')], ['halftone', L('Képregény', 'Comic', '漫画')],
-      ['orbit', L('Pálya', 'Orbit', '轨道')],
-      ['owner-inferno', L('Pokol', 'Inferno', '烈焰')], ['owner-royal', L('Királyi', 'Royal', '皇家')],
+      NONE, ['fire', L('Tűz', 'Fire', '火焰')], ['sakura', L('Cseresznyevirág', 'Sakura', '樱花')],
+      ['cyber', L('Kiber', 'Cyber HUD', '赛博')], ['frost', L('Fagy', 'Frost', '冰霜')],
+      ['galaxy', L('Galaxis', 'Galaxy', '星河')], ['storm', L('Vihar', 'Storm', '雷暴')],
+      ['hearts', L('Szívek', 'Hearts', '爱心')], ['gilded', L('Aranyozott', 'Gilded', '鎏金')],
+      ['owner-inferno', L('Pokol', 'Inferno', '炼狱')], ['owner-royal', L('Királyi', 'Royal', '皇家')],
     ],
   },
   {
@@ -56,7 +51,9 @@ export const OPTION_GROUPS = [
     options: [
       NONE, ['halo', L('Glória', 'Halo', '光环')], ['ears', L('Macskafül', 'Cat ears', '猫耳')],
       ['headphones', L('Fejhallgató', 'Headphones', '耳机')], ['horns', L('Szarvak', 'Horns', '恶魔角')],
-      ['party', L('Party sapka', 'Party hat', '派对帽')], ['owner-crown', L('Korona', 'Crown', '皇冠')],
+      ['party', L('Party sapka', 'Party hat', '派对帽')], ['wings', L('Angyalszárny', 'Angel wings', '天使之翼')],
+      ['flowers', L('Virágkoszorú', 'Flower crown', '花环')],
+      ['owner-crown', L('Korona', 'Crown', '皇冠')], ['owner-wings', L('Arany szárny', 'Golden wings', '金色之翼')],
     ],
   },
   {

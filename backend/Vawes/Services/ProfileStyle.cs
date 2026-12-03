@@ -23,9 +23,9 @@ public static class ProfileStyleCatalog
     private static readonly HashSet<string> AvatarShapes = new()
         { "circle", "squircle", "hexagon", "diamond", "star", "blob" };
     private static readonly HashSet<string> AvatarFrames = new()
-        { "none", "aurora", "sunset", "neon", "rainbow", "pulse", "ice", "gold", "marquee", "ticks", "film", "candy", "holo", "vinyl", "glitch", "halftone", "orbit", "owner-inferno", "owner-royal" };
+        { "none", "fire", "sakura", "cyber", "frost", "galaxy", "storm", "hearts", "gilded", "owner-inferno", "owner-royal" };
     private static readonly HashSet<string> AvatarGears = new()
-        { "none", "halo", "ears", "headphones", "horns", "party", "owner-crown" };
+        { "none", "halo", "ears", "headphones", "horns", "party", "wings", "flowers", "owner-crown", "owner-wings" };
     private static readonly HashSet<string> BannerFrames = new()
         { "none", "glow", "aurora", "neon", "gold", "rainbow", "hazard", "double", "corners", "owner-royal" };
     private static readonly HashSet<string> BannerEffects = new()

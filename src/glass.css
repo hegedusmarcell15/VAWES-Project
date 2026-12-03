@@ -1378,3 +1378,49 @@ html[data-theme="christmas"] .eyebrow{color:#f2c14e}
   .lyrics-wave i{animation:none}
   .lyrics-follow{transition:none}
 }
+
+/* ===== Avatar decorations (illustrated SVG layers) ===== */
+.pf-deco{position:absolute;left:-30%;top:-42%;width:160%;height:auto;aspect-ratio:160/170;overflow:visible;pointer-events:none}
+.pf-deco-back{z-index:0}.pf-deco-front{z-index:4}
+@keyframes gx-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.4px)}}
+@keyframes gx-twinkle{0%,100%{opacity:.2;transform:scale(.5) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(45deg)}}
+@keyframes gx-twitch{0%,86%,100%{transform:rotate(0)}90%{transform:rotate(-7deg)}94%{transform:rotate(2deg)}}
+@keyframes gx-flap{0%,100%{transform:rotate(0)}50%{transform:rotate(-5.5deg)}}
+@keyframes gx-pulse{0%,100%{opacity:.5}50%{opacity:1}}
+@keyframes gx-note{0%{opacity:0;transform:translate(0,0) scale(.8)}20%{opacity:.95}100%{opacity:0;transform:translate(10px,-34px) scale(1.1) rotate(10deg)}}
+@keyframes gx-fall{0%{opacity:0;transform:translateY(-6px) rotate(0)}15%{opacity:1}100%{opacity:0;transform:translateY(34px) rotate(260deg)}}
+@keyframes gx-spark{0%{opacity:0;transform:translate(0,0) scale(.7)}15%{opacity:1}100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(.2)}}
+@keyframes gx-petal{0%{opacity:0;transform:translate(0,0) rotate(0)}12%{opacity:1}100%{opacity:0;transform:translate(var(--tx),var(--ty)) rotate(var(--r))}}
+@keyframes gx-sweep{0%,45%{transform:translateX(0) skewX(-20deg)}100%{transform:translateX(200px) skewX(-20deg)}}
+@keyframes gx-flame{0%,100%{transform:scale(1,1) rotate(0)}30%{transform:scale(.9,1.14) rotate(-4deg)}65%{transform:scale(1.06,.9) rotate(3deg)}}
+@keyframes gx-spin{to{transform:rotate(360deg)}}
+@keyframes gx-spin-rev{to{transform:rotate(-360deg)}}
+@keyframes gx-bolt{0%,100%{opacity:0}4%{opacity:1}7%{opacity:.15}10%{opacity:1}16%{opacity:0}}
+@keyframes gx-heart{0%,100%{transform:scale(.88)}50%{transform:scale(1.14)}}
+@keyframes gx-shimmer{0%,100%{opacity:.35}50%{opacity:1}}
+.gx-bob{animation:gx-bob 3s ease-in-out infinite}
+.gx-twinkle{animation:gx-twinkle 2.2s ease-in-out infinite;animation-delay:var(--d,0s)}
+.gx-twitch{animation:gx-twitch 5.5s ease-in-out infinite}
+.gx-flap{animation:gx-flap 3.6s ease-in-out infinite}
+.gx-pulse{animation:gx-pulse 1.8s ease-in-out infinite}
+.gx-note{animation:gx-note 3.2s ease-out infinite;animation-delay:var(--d,0s)}
+.gx-fall{animation:gx-fall 3s ease-in infinite;animation-delay:var(--d,0s);transform-box:fill-box;transform-origin:center}
+.gx-spark{animation:gx-spark 2.4s ease-out infinite;animation-delay:var(--d,0s)}
+.gx-petal{animation:gx-petal 5s ease-in-out infinite;animation-delay:var(--d,0s)}
+.gx-sweep{animation:gx-sweep 3.4s ease-in-out infinite}
+.gx-flame{animation:gx-flame 1.15s ease-in-out infinite;animation-delay:var(--d,0s);transform-box:fill-box;transform-origin:50% 100%}
+.gx-spin{animation:gx-spin var(--t,16s) linear infinite;transform-origin:80px 92px}
+.gx-spin-rev{animation:gx-spin-rev var(--t,16s) linear infinite;transform-origin:80px 92px}
+.gx-bolt{animation:gx-bolt var(--t,2.6s) steps(1) infinite;animation-delay:var(--d,0s)}
+.gx-heart{animation:gx-heart 1.6s ease-in-out infinite;animation-delay:var(--d,0s);transform-box:fill-box;transform-origin:center}
+.gx-shimmer{animation:gx-shimmer 2.4s ease-in-out infinite;animation-delay:var(--d,0s)}
+@media (prefers-reduced-motion:reduce){.pf-deco *{animation:none!important}.gx-note,.gx-spark,.gx-petal,.gx-fall{opacity:0}}
+.pf-avatar-wrap>.pf-deco{z-index:0}.pf-avatar-wrap>.pf-deco-front{z-index:4}
+.pf-avatar-wrap>.pf-avatar,.pf-avatar-wrap>label.pf-avatar{position:relative;z-index:1}
+.pfc-avatar.pfc-has-deco{width:36px;height:36px;margin:1.05rem 0 .35rem}
+.pfc-has-deco>.pfc-av-in{position:relative;z-index:1}
+.pfc-has-deco>.pf-deco-front{z-index:2}
+.pfc-options:has(.pfc-has-deco){grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
+/* keep the name readable above decorations, and give wings room to spread */
+.profile-head .profile-identity,.profile-head .profile-actions{position:relative;z-index:2}
+.profile-head .pf-avatar-wrap[data-gear$=wings]{margin-inline:calc(var(--pf-size) * .36)}
