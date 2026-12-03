@@ -1590,3 +1590,12 @@ html[data-theme="christmas"] .eyebrow{color:#f2c14e}
 /* Glass needs something behind it: brighter, more defined colour light under the panels. */
 .blob{opacity:.55}
 
+
+/* ===== Cover art background (1.2) =====
+   The playing song's cover, large and soft, behind the glass. Its own composited layer, so recolouring
+   the theme never re-blurs it; a shade in the theme colour keeps text readable. */
+.cover-backdrop{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.cover-backdrop-layer{position:absolute;inset:-8%;background-size:cover;background-position:center;filter:blur(34px) saturate(1.35);opacity:0;transform:translateZ(0) scale(1.02);transition:opacity .9s ease;will-change:opacity}
+.cover-backdrop-layer.shown{opacity:.85}
+.cover-backdrop-shade{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 40%,color-mix(in srgb,var(--app-bg) 30%,transparent),color-mix(in srgb,var(--app-bg) 62%,transparent))}
+@media (prefers-reduced-motion:reduce){.cover-backdrop-layer{transition:none}}

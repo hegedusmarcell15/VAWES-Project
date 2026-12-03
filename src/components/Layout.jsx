@@ -5,6 +5,7 @@ import Player from './Player.jsx'
 import Toaster from './Toaster.jsx'
 import FollowAlongBar from './FollowAlongBar.jsx'
 import ShareListeningToggle from './ShareListeningToggle.jsx'
+import CoverBackdrop, { CoverBackdropSwitch } from './CoverBackdrop.jsx'
 import { useCatalog } from '../CatalogContext.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import Icon from './Icon.jsx'
@@ -262,6 +263,7 @@ export default function Layout() {
   return (
     <div className="app">
       <div className="blob b1" /><div className="blob b2" /><div className="blob b3" />
+      <CoverBackdrop />
       <div className="main">
         <aside className="sidebar glass">
           <div className="brand">VAWES</div>
@@ -385,6 +387,7 @@ export default function Layout() {
               <button className="appearance-close" type="button" aria-label={t('close')} onClick={() => setAppearanceOpen(false)}><Icon name="close" size={17} /></button>
             </div>
             <p className="appearance-copy">{t('appearanceDescription')}</p>
+            <CoverBackdropSwitch />
             <div className="appearance-row xmas-row">
               <span><strong>🎄 {t('christmasMode')}</strong><small>{t('christmasModeDescription')}</small></span>
               <button
