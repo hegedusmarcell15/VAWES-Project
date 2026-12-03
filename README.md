@@ -92,21 +92,21 @@ On every push to `release`, `.github/workflows/static.yml` builds the frontend w
 
 ## Branches
 
-| Branch | What changes there | Main paths |
+| Branch | What it holds | Paths |
 | --- | --- | --- |
-| `main` | Only this README. The code lives in `dev` and the work-area branches. | `README.md` |
-| `release` | Released versions only; every push deploys the frontend. Tagged `vX.Y.Z`. | everything |
-| `dev` | The full project; the work areas merge here. | everything |
-| `backend` | ASP.NET Core API, its tests and Docker setup. | `backend/Vawes`, `backend/Vawes.Tests`, `backend/docker-compose*.yml`, `backend/*.sh` |
-| `frontend` | React app, styles and frontend tests. | `src/`, `public/`, `tests/`, `index.html`, `vite.config.js`, `package.json` |
-| `adatbazis` | Database schema and migrations. | `backend/*.sql`, `backend/migrations/` |
-| `dokumentacio` | Documentation, designs and presentations. | `README.md`, `docs/`, `design-previews/`, `*.pptx`, `*.docx` |
+| `main` | Only this README. | `README.md` |
+| `release` | The full project at the last release; every push deploys the frontend. Tagged `vX.Y.Z`. | everything |
+| `dev` | The full project; all work happens here. | everything |
+| `backend` | Only the ASP.NET Core API, its tests and Docker setup. | `backend/Vawes/`, `backend/Vawes.Tests/`, `backend/docker-compose*.yml`, `backend/*.sh`, `.dockerignore` |
+| `frontend` | Only the React app, styles, frontend tests and the Pages workflow. | `src/`, `public/`, `tests/`, `.github/`, `index.html`, `upload.html`, `vite.config.js`, `package*.json` |
+| `adatbazis` | Only the database schema, migrations and backups. | `backend/*.sql`, `backend/migrations/`, `backups/` |
+| `dokumentacio` | Only the documentation, designs and presentations. | `docs/`, `design-previews/`, `*.pptx`, `*.docx` |
 
-Each work-area branch holds the whole project so it always builds and runs. Change only your area's paths there, then merge into `dev`:
+Every branch also has this README, `.gitignore` and `.gitattributes`.
+
+The four area branches are snapshots of `dev`, split by area, with their own history. Don't merge them into `dev`. Refresh them after work on `dev`:
 
 ```bash
-git switch backend        # or frontend / adatbazis / dokumentacio
-git merge dev             # catch up first
-# ...work and commit...
-git switch dev && git merge backend
+bash scripts/area-branches.sh   # rebuilds backend, frontend, adatbazis, dokumentacio from dev
+git push origin backend frontend adatbazis dokumentacio
 ```
