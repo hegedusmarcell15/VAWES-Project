@@ -6,12 +6,78 @@
 //   - MAJOR (1.x -> 2.0): a huge change, like a redesign. Add a release entry at the top.
 // Keep APP_VERSION in sync with "version" in package.json.
 
-export const APP_VERSION = '1.1.2'
+export const APP_VERSION = '1.2.0'
 
 const L = (hu, en, zh) => ({ hu, en, zh })
 
 /** Newest first. Each entry is one feature release; users see the newest one once. */
 export const RELEASES = [
+  {
+    version: '1.2.0',
+    date: '2026-12-03',
+    title: L('Újdonságok a VAWES 1.2-ben', 'What’s new in VAWES 1.2', 'VAWES 1.2 新功能'),
+    intro: L(
+      'Még szebb hang, még szebb látvány. Íme, mi változott:',
+      'Better sound, better looks. Here’s what changed:',
+      '更好的音质，更美的界面。以下是更新内容：',
+    ),
+    features: [
+      {
+        icon: 'disc',
+        title: L('Borító a háttérben', 'Cover art background', '封面背景'),
+        text: L(
+          'A szóló dal borítója átlátszik az üvegen. A beállításokban kikapcsolható.',
+          'The playing song’s cover glows through the glass. Turn it off in Settings.',
+          '正在播放歌曲的封面透过玻璃显现，可在设置中关闭。',
+        ),
+      },
+      {
+        icon: 'music',
+        title: L('Átúsztatás', 'Crossfade', '淡入淡出'),
+        text: L(
+          'A dalok egymásba úsznak, 0–12 másodpercig.',
+          'Songs blend into each other, from 0 to 12 seconds.',
+          '歌曲之间平滑过渡，0–12 秒可调。',
+        ),
+      },
+      {
+        icon: 'queue',
+        title: L('Hasonló dalok automatikusan', 'Autoplay similar songs', '自动播放相似歌曲'),
+        text: L(
+          'Ha elfogy a lista, a zene nem áll le: hasonló dalokkal folytatja.',
+          'When the queue ends, the music keeps going with similar songs.',
+          '播放列表结束后，自动继续播放相似歌曲。',
+        ),
+      },
+      {
+        icon: 'settings',
+        title: L('Hangszínszabályzó', 'Equalizer', '均衡器'),
+        text: L(
+          'Mély, közép, magas, és kész beállítások, mint a Basszus vagy az Ének.',
+          'Bass, mid and treble, plus presets like Bass boost and Vocal.',
+          '低音、中音、高音调节，以及低音增强、人声等预设。',
+        ),
+      },
+      {
+        icon: 'miniPlayer',
+        title: L('Mini lejátszó', 'Mini player', '迷你播放器'),
+        text: L(
+          'Kis, mindig felül lévő ablak, amíg mást csinálsz (Chrome, Edge).',
+          'A small always-on-top window while you do other things (Chrome, Edge).',
+          '置顶小窗口，边做别的边听（Chrome、Edge）。',
+        ),
+      },
+      {
+        icon: 'text',
+        title: L('Szebb dalszövegek', 'Better lyrics', '更美的歌词'),
+        text: L(
+          'Nagyobb sorok, sodró kiemelés, és kattints egy sorra, hogy odaugorj.',
+          'Bigger lines, a sweeping highlight, and click a line to jump there.',
+          '更大的歌词、流动高亮，点击任意一行即可跳转。',
+        ),
+      },
+    ],
+  },
   {
     version: '1.1.0',
     date: '2026-12-03',

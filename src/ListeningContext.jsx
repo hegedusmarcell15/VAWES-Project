@@ -36,6 +36,12 @@ export function ListeningProvider({ children }) {
   const [connection, setConnection] = useState(null)
   const [connected, setConnected] = useState(false)
   const [following, setFollowing] = useState(null) // { hostId, name } | null
+  // While following, the host decides song changes: no local crossfade, autoplay or auto-next.
+  const lockAutoAdvance = actions?.setAutoAdvanceLocked
+  useEffect(() => {
+    lockAutoAdvance?.(Boolean(following))
+    return () => lockAutoAdvance?.(false)
+  }, [following, lockAutoAdvance])
   const [listeners, setListeners] = useState(0)
 
   // Latest values for callbacks registered once on the connection.

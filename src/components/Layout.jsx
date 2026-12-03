@@ -6,6 +6,7 @@ import Toaster from './Toaster.jsx'
 import FollowAlongBar from './FollowAlongBar.jsx'
 import ShareListeningToggle from './ShareListeningToggle.jsx'
 import CoverBackdrop, { CoverBackdropSwitch } from './CoverBackdrop.jsx'
+import PlaybackSettings from './PlaybackSettings.jsx'
 import { useCatalog } from '../CatalogContext.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import Icon from './Icon.jsx'
@@ -477,6 +478,7 @@ export default function Layout() {
               </div>
               {sleepRemaining > 0 && <p className="sleep-remaining" role="status">{t('sleepEndsIn')} {fmtClock(sleepRemaining)}</p>}
             </div>
+            <PlaybackSettings />
             <div className="appearance-row resume-row">
               <span><strong>{t('resumePlayback')}</strong><small>{t('resumePlaybackDescription')}</small></span>
               <button
