@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>VAWES · Profile look test</title>
+<style>
+@property --a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@property --b { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
+:root {
+  --accent: #7c5cff;
+  --cyan: #2dd4ff;
+  --pink: #ff4fd8;
+  --ink: #e7eef0;
+  --bg: #12161f;
+  --lvl: 0;
+  --kick: 0;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; color: var(--ink);
+  font-family: "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  background:
+    radial-gradient(60vw 50vh at 12% 8%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+    radial-gradient(50vw 50vh at 92% 30%, color-mix(in srgb, var(--cyan) 12%, transparent), transparent 70%),
+    radial-gradient(60vw 60vh at 50% 110%, color-mix(in srgb, var(--pink) 10%, transparent), transparent 70%),
+    var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+body.still *, body.still *::before, body.still *::after { animation-play-state: paused !important; }
+
+.wrap { max-width: 1180px; margin: 0 auto; padding: 28px 28px 80px; }
+.glass {
+  background: linear-gradient(160deg, rgba(255,255,255,.075), rgba(255,255,255,.02) 45%, rgba(255,255,255,.04));
+  border: 1px solid rgba(255,255,255,.1); border-radius: 22px;
+  box-shadow: 0 24px 60px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.16);
+  backdrop-filter: blur(26px) saturate(160%);
+}
+
+/* ---------- top bar ---------- */
+.bar { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; padding: 14px 18px; margin-bottom: 22px; }
+.bar h1 { font-size: 15px; font-weight: 600; margin: 0 8px 0 0; letter-spacing: -.01em; }
+.bar h1 small { display: block; font-weight: 400; opacity: .55; font-size: 12px; }
+.ctl { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.ctl > span { opacity: .6; }
+.seg { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.08); }
+.seg button, .bar select {
+  font: inherit; color: inherit; border: 0; background: transparent; padding: 6px 12px; border-radius: 999px; cursor: pointer;
+}
+.seg button.on { background: rgba(255,255,255,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+.bar select, .hero-pick select { background: rgba(0,0,0,.3); font: inherit; color: inherit; padding: 6px 10px; border-radius: 10px; cursor: pointer; border: 1px solid rgba(255,255,255,.1); max-width: 220px; }
+.dots { display: flex; gap: 6px; }
+.dots button { width: 20px; height: 20px; border-radius: 50%; border: 2px solid transparent; background: var(--c); cursor: pointer; box-shadow: 0 0 0 1px rgba(255,255,255,.18) inset; }
+.dots button.on { border-color: #fff; }
+.meter { width: 70px; height: 6px; border-radius: 6px; background: rgba(255,255,255,.08); overflow: hidden; }
+.meter i { display: block; height: 100%; width: calc(var(--lvl) * 100%); background: linear-gradient(90deg, var(--accent), var(--cyan)); }
+
+/* ---------- hero profile ---------- */
+.hero { overflow: hidden; margin-bottom: 34px; }
+.banner { position: relative; height: 250px; overflow: hidden; border-radius: 22px 22px 0 0; background: #0d1018; }
+.banner .img { position: absolute; inset: 0; background-size: cover; background-position: center 35%; filter: saturate(1.1) brightness(.55); }
+.banner .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,12,20,.1), rgba(10,12,20,.55) 85%, rgba(10,12,20,.8)); }
+.banner canvas { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; }
+.banner canvas[data-draw=aurora] { filter: blur(1.2px) saturate(1.2); }
+.banner .sky { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,8,18,.78), rgba(6,8,18,.45) 55%, rgba(6,8,18,.2)); opacity: 0; transition: opacity .4s; }
+.banner:has(canvas[data-draw=aurora]) .sky, .banner:has(canvas[data-draw=horizon]) .sky { opacity: 1; }
+.hero .banner::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 40%; background: linear-gradient(180deg, transparent, rgba(22,26,38,.92)); pointer-events: none; }
+.hero-body { display: flex; align-items: flex-end; gap: 26px; padding: 0 34px 30px; margin-top: -86px; position: relative; }
+.hero-meta { padding-bottom: 14px; }
+.hero-meta .kicker { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; opacity: .6; }
+.hero-meta .name { font-size: 58px; font-weight: 800; letter-spacing: -.045em; line-height: 1; margin: 6px 0 10px; }
+.hero-meta .stats { font-size: 13px; opacity: .7; }
+.hero-pick { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 34px 24px; }
+
+/* ---------- gallery ---------- */
+h2 { font-size: 13px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; opacity: .6; margin: 34px 4px 14px; }
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
+.card { padding: 22px; display: flex; flex-direction: column; gap: 18px; }
+.card header { display: flex; justify-content: space-between; align-items: baseline; }
+.card header b { font-size: 15px; font-weight: 600; }
+.card header small { font-size: 11px; opacity: .55; }
+.card p { margin: 0; font-size: 12.5px; line-height: 1.5; opacity: .65; }
+.sizes { display: flex; align-items: center; justify-content: space-around; min-height: 230px; }
+.banner.mini { height: 150px; border-radius: 16px; }
+
+/* ======================================================================
+   AVATAR  — everything is sized in em, where 1em = avatar diameter
+   ====================================================================== */
+.av { position: relative; font-size: var(--size, 150px); width: 1em; height: 1em; flex: none; isolation: isolate; }
+.av .pic {
+  position: absolute; inset: 0; border-radius: 50%; overflow: hidden; z-index: 2;
+  background: #1a1f2c center / cover no-repeat;
+  box-shadow: inset 0 0 0 max(1px, .006em) rgba(255,255,255,.18), inset 0 -.08em .16em rgba(0,0,0,.35), 0 .05em .14em rgba(0,0,0,.45);
+}
+.av .layer { position: absolute; pointer-events: none; border-radius: 50%; }
+
+/* ---- Frame: Prism ------------------------------------------------------ */
+.av[data-frame=prism] .pic { inset: .07em; }
+.av[data-frame=prism] .ring,
+.av[data-frame=prism] .bloom {
+  inset: 0;
+  background: conic-gradient(from var(--a),
+    color-mix(in srgb, #ff9ee6 70%, var(--accent)), color-mix(in srgb, #a79bff 60%, var(--accent)),
+    #74e8ff, #b8ffd9, #ffe7a3, color-mix(in srgb, #ff9ee6 70%, var(--accent)));
+  animation: spin-a 9s linear infinite;
+}
+.av[data-frame=prism] .ring {
+  z-index: 3;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - .046em), #000 calc(100% - .043em) calc(100% - .003em), transparent);
+          mask: radial-gradient(farthest-side, transparent calc(100% - .046em), #000 calc(100% - .043em) calc(100% - .003em), transparent);
+}
+.av[data-frame=prism] .glint {
+  inset: 0; z-index: 4;
+  background: conic-gradient(from var(--b), transparent 0 8%, rgba(255,255,255,.95) 11%, transparent 15% 58%, rgba(255,255,255,.6) 60%, transparent 63%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - .044em), #000 calc(100% - .04em) calc(100% - .005em), transparent);
+          mask: radial-gradient(farthest-side, transparent calc(100% - .044em), #000 calc(100% - .04em) calc(100% - .005em), transparent);
+  animation: spin-b 5.5s cubic-bezier(.45,.05,.55,.95) infinite;
+  mix-blend-mode: plus-lighter;
+}
+.av[data-frame=prism] .bloom {
+  inset: -.04em; z-index: 1; filter: blur(.09em) saturate(1.4); opacity: calc(.6 + var(--lvl) * .4);
+  transform: scale(calc(1.02 + var(--lvl) * .06));
+  -webkit-mask: radial-gradient(farthest-side, transparent 62%, #000 82%, transparent);
+          mask: radial-gradient(farthest-side, transparent 62%, #000 82%, transparent);
+}
+.av[data-frame=prism] .gap { inset: .042em; z-index: 1; background: #07090f; }
+@keyframes spin-a { to { --a: 360deg; } }
+@keyframes spin-b { from { --b: 0deg; } to { --b: -360deg; } }
+
+/* ---- Frame: Vinyl ------------------------------------------------------ */
+.av[data-frame=vinyl] .pic { inset: .15em; }
+.av[data-frame=vinyl] .disc {
+  inset: 0; z-index: 1;
+  background:
+    radial-gradient(farthest-side, transparent calc(100% - .006em), rgba(255,255,255,.22) calc(100% - .004em), transparent 100%),
+    repeating-radial-gradient(circle, #0d0e12 0 .7px, #1d1f26 .7px 1.6px, #121318 1.6px 2.4px),
+    #111;
+  box-shadow: 0 .04em .12em rgba(0,0,0,.6), 0 0 calc(.04em + var(--kick) * .12em) color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.av[data-frame=vinyl] .sheen {
+  inset: 0; z-index: 3;
+  background: conic-gradient(from -35deg,
+    transparent 0 4%, rgba(255,255,255,.34) 9%, transparent 16% 46%,
+    rgba(255,255,255,.26) 54%, transparent 61% 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent 69%, #000 71%);
+          mask: radial-gradient(farthest-side, transparent 69%, #000 71%);
+  opacity: calc(.55 + var(--kick) * .45);
+  mix-blend-mode: plus-lighter;
+  animation: wobble 7s ease-in-out infinite;
+}
+.av[data-frame=vinyl] .label { inset: .125em; z-index: 1; background: conic-gradient(from 0deg, var(--accent), color-mix(in srgb, var(--accent) 50%, #fff), var(--accent), color-mix(in srgb, var(--accent) 60%, #000), var(--accent)); animation: spin-a 6s linear infinite; }
+@keyframes wobble { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
+
+/* ---- Frame: Pulse (spectrum ring, canvas) ------------------------------ */
+.av[data-frame=pulse] .pic { inset: .05em; }
+.av canvas.pulse { position: absolute; width: 1.75em; height: 1.75em; left: -.375em; top: -.375em; z-index: 1; pointer-events: none; }
+
+/* ---- Aura: Nebula ------------------------------------------------------ */
+.av .nebula { inset: -.42em; z-index: 0; filter: blur(.075em) saturate(1.5) brightness(1.25); transform: scale(calc(.94 + var(--lvl) * .14)); transition: transform .12s linear;
+  -webkit-mask: radial-gradient(closest-side, #000 55%, transparent 98%); mask: radial-gradient(closest-side, #000 55%, transparent 98%); }
+.av .nebula i { position: absolute; inset: 4%; border-radius: 50%; mix-blend-mode: plus-lighter; }
+.av .nebula i:nth-child(1) { background: radial-gradient(closest-side at 32% 38%, var(--accent), color-mix(in srgb, var(--accent) 55%, transparent) 45%, transparent 85%); animation: drift 13s ease-in-out infinite; }
+.av .nebula i:nth-child(2) { background: radial-gradient(closest-side at 68% 58%, var(--pink), color-mix(in srgb, var(--pink) 45%, transparent) 45%, transparent 85%); animation: drift 17s ease-in-out infinite reverse; opacity: .85; }
+.av .nebula i:nth-child(3) { background: radial-gradient(closest-side at 48% 74%, var(--cyan), color-mix(in srgb, var(--cyan) 40%, transparent) 40%, transparent 80%); animation: drift 21s ease-in-out -6s infinite; opacity: .8; }
+.av .nebula i:nth-child(5) { inset: 14%; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 80%, #fff) 55%, color-mix(in srgb, var(--accent) 50%, transparent) 75%, transparent); opacity: .75; animation: none; }
+.av .nebula i:nth-child(4) { inset: 0; background:
+  radial-gradient(1.5px 1.5px at 22% 30%, #fff, transparent), radial-gradient(1px 1px at 76% 22%, #fff, transparent),
+  radial-gradient(1.2px 1.2px at 84% 70%, #fff, transparent), radial-gradient(1px 1px at 18% 76%, #fff, transparent),
+  radial-gradient(1.4px 1.4px at 60% 88%, #fff, transparent);
+  mix-blend-mode: plus-lighter; animation: twinkle 3.2s ease-in-out infinite; filter: none; }
+@keyframes drift { 0%,100% { transform: rotate(0deg) translate(4%, 0) scale(1); } 33% { transform: rotate(120deg) translate(6%, 3%) scale(1.08); } 66% { transform: rotate(240deg) translate(3%, -4%) scale(.95); } }
+@keyframes twinkle { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+
+/* ---- Aura: Orbit ------------------------------------------------------- */
+.av .orbit { inset: -.3em; z-index: 3; perspective: 4em; transform-style: preserve-3d; transform: translateY(.16em); }
+.av .orbit .plane { position: absolute; inset: 0; transform-style: preserve-3d; }
+.av .orbit .plane:nth-child(1) { transform: rotateZ(-12deg) rotateX(78deg); }
+.av .orbit .plane:nth-child(2) { transform: rotateZ(16deg) rotateX(80deg) scale(.9); }
+.av .orbit .path { position: absolute; inset: 0; border-radius: 50%; border: max(.5px, .003em) solid color-mix(in srgb, #fff 6%, transparent); }
+.av .orbit .comet { position: absolute; inset: 0; border-radius: 50%; animation: spin 5.2s linear infinite;
+  background: conic-gradient(from 0deg, transparent 0 62%, color-mix(in srgb, var(--accent) 30%, transparent) 82%, color-mix(in srgb, var(--accent) 70%, #fff) 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - .05em), #000 calc(100% - .03em) calc(100% - .012em), transparent); mask: radial-gradient(farthest-side, transparent calc(100% - .05em), #000 calc(100% - .03em) calc(100% - .012em), transparent);
+  filter: brightness(calc(1.1 + var(--lvl) * .9)) drop-shadow(0 0 .02em var(--accent)); }
+.av .orbit .plane:nth-child(2) .comet { animation-duration: 7.8s; animation-direction: reverse;
+  background: conic-gradient(from 0deg, color-mix(in srgb, var(--cyan) 70%, #fff) 0, color-mix(in srgb, var(--cyan) 30%, transparent) 18%, transparent 38% 100%); }
+.av .orbit .head { position: absolute; left: 50%; top: 0; width: .075em; height: .075em; margin: -.0375em; top: .021em; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 .03em #fff, 0 0 .08em .02em var(--accent); }
+.av .orbit .plane:nth-child(2) .head { box-shadow: 0 0 .03em #fff, 0 0 .08em .02em var(--cyan); }
+.av .orbit-back { z-index: 0; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ======================================================================
+   NAME — Foil
+   ====================================================================== */
+.foil {
+  background:
+    linear-gradient(105deg, transparent 38%, rgba(255,255,255,.95) 47%, rgba(255,255,255,.2) 52%, transparent 60%) 0 0 / 260% 100%,
+    linear-gradient(90deg, color-mix(in srgb, var(--pink) 22%, transparent), color-mix(in srgb, var(--accent) 20%, transparent), color-mix(in srgb, var(--cyan) 24%, transparent), color-mix(in srgb, #b8ffd9 20%, transparent), color-mix(in srgb, var(--pink) 22%, transparent)) 0 0 / 300% 100%,
+    linear-gradient(180deg, #ffffff 0%, #e9edf5 34%, #7d8597 50%, #3e4452 54%, #c9cfdb 70%, #f6f8fc 86%, #9aa2b4 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-text-stroke: max(.4px, .008em) rgba(255,255,255,.28);
+  filter: drop-shadow(0 .02em .02em rgba(0,0,0,.45)) drop-shadow(0 0 calc(.03em + var(--lvl) * .12em) color-mix(in srgb, var(--accent) 45%, transparent));
+  animation: foil-sweep 5s cubic-bezier(.6,0,.3,1) infinite, foil-tint 14s linear infinite;
+}
+@keyframes foil-sweep { 0%, 35% { background-position: 130% 0, 0 0, 0 0; } 75%, 100% { background-position: -30% 0, 0 0, 0 0; } }
+@keyframes foil-tint { to { background-position-x: 0, 300%, 0; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="bar glass">
+    <h1>Profile look test<small>Throwaway preview · 8 pieces at final quality</small></h1>
+    <div class="ctl"><span>Music</span>
+      <div class="seg" id="mode">
+        <button data-mode="sim" class="on">Simulated beat</button>
+        <button data-mode="song">Real song</button>
+        <button data-mode="off">Off</button>
+      </div>
+      <select id="song" hidden></select>
+      <div class="meter"><i></i></div>
+    </div>
+    <div class="ctl"><span>Accent</span>
+      <div class="dots" id="accents"></div>
+    </div>
+    <div class="ctl"><span>Motion</span>
+      <div class="seg" id="motion"><button class="on" data-still="0">On</button><button data-still="1">Still</button></div>
+    </div>
+  </div>
+
+  <section class="hero glass">
+    <div class="banner" id="heroBanner"><div class="img"></div><div class="shade"></div><div class="sky"></div><canvas data-draw="aurora"></canvas></div>
+    <div class="hero-body">
+      <div id="heroAvatar"></div>
+      <div class="hero-meta">
+        <div class="kicker">Profile</div>
+        <div class="name foil" id="heroName">Yuukix1</div>
+        <div class="stats">128 followers · 64 following · 12 public playlists</div>
+      </div>
+    </div>
+    <div class="hero-pick">
+      <div class="ctl"><span>Frame</span><select id="pickFrame"><option value="prism">Prism</option><option value="vinyl">Vinyl</option><option value="pulse">Pulse</option><option value="none">None</option></select></div>
+      <div class="ctl"><span>Aura</span><select id="pickAura"><option value="nebula">Nebula</option><option value="orbit">Orbit</option><option value="none">None</option></select></div>
+      <div class="ctl"><span>Banner</span><select id="pickBanner"><option value="aurora">Aurora</option><option value="horizon">Horizon</option><option value="none">None</option></select></div>
+      <div class="ctl"><span>Name</span><select id="pickName"><option value="foil">Foil</option><option value="none">None</option></select></div>
+    </div>
+  </section>
+
+  <h2>Avatar frames</h2>
+  <div class="grid" id="frames"></div>
+
+  <h2>Auras <span style="text-transform:none;letter-spacing:0;opacity:.7">(replace the old accessories)</span></h2>
+  <div class="grid" id="auras"></div>
+
+  <h2>Banner effects</h2>
+  <div class="grid" id="banners"></div>
+
+  <h2>Name effect</h2>
+  <div class="grid" id="names"></div>
+</div>
+
+<script>
+const API = 'http://localhost:5122/api'
+const AVATARS = [915, 916, 900, 880, 860, 840].map((id) => `${API}/albums/${id}/cover-image`)
+const ACCENTS = { violet: '#7c5cff', cyan: '#2dd4ff', pink: '#ff4fd8', gold: '#ffc44d', green: '#3ee08f', red: '#ff5470' }
+const root = document.documentElement
+
+/* ------------------------------------------------------------ level engine */
+const S = { mode: 'sim', lvl: 0, kick: 0, bins: new Float32Array(64), peak: .4, prevLow: 0, t0: performance.now() }
+let actx, analyser, freq, audioEl
+
+function ensureAudio() {
+  if (actx) return
+  actx = new AudioContext()
+  analyser = actx.createAnalyser()
+  analyser.fftSize = 2048
+  analyser.smoothingTimeConstant = .72
+  audioEl = new Audio()
+  audioEl.crossOrigin = 'anonymous'
+  actx.createMediaElementSource(audioEl).connect(analyser)
+  analyser.connect(actx.destination)
+  freq = new Uint8Array(analyser.frequencyBinCount)
+}
+
+function readSong() {
+  analyser.getByteFrequencyData(freq)
+  const nyq = actx.sampleRate / 2
+  let max = 0
+  for (let i = 0; i < 64; i++) {
+    const f0 = 35 * Math.pow(14000 / 35, i / 64), f1 = 35 * Math.pow(14000 / 35, (i + 1) / 64)
+    const a = Math.floor(f0 / nyq * freq.length), b = Math.max(a + 1, Math.ceil(f1 / nyq * freq.length))
+    let sum = 0
+    for (let k = a; k < b; k++) sum += freq[k]
+    const v = Math.pow(sum / (b - a) / 255, 1.5) * (1 + i / 64 * .9)
+    S.bins[i] += (v - S.bins[i]) * .55
+    if (v > max) max = v
+  }
+  S.peak = Math.max(S.peak * .996, max, .25)
+  for (let i = 0; i < 64; i++) S.bins[i] = Math.min(1, S.bins[i] / S.peak)
+  let low = 0
+  for (let i = 2; i < 14; i++) low += S.bins[i]
+  low /= 12
+  if (low - S.prevLow > .07) S.kick = 1
+  S.prevLow = low * .6 + S.prevLow * .4
+  return low
+}
+
+function readSim(t) {
+  const beat = t * 118 / 60
+  const k = Math.exp(-(beat % 1) * 6.5)
+  const hat = Math.exp(-((beat * 2) % 1) * 12)
+  if ((beat % 1) < .05) S.kick = Math.max(S.kick, .95)
+  for (let i = 0; i < 64; i++) {
+    const x = i / 64
+    const low = x < .2 ? k * (1 - x * 3.5) : 0
+    const mid = .32 + .22 * Math.sin(t * 2.3 + i * .45) * Math.sin(t * .7 + i * .12)
+    const high = x > .55 ? hat * .45 * x : 0
+    const v = Math.max(0, Math.min(1, low * .95 + mid * (1 - x * .55) + high + (Math.random() - .5) * .05))
+    S.bins[i] += (v - S.bins[i]) * .45
+  }
+  return .25 + .7 * k
+}
+
+function tick(now) {
+  const t = (now - S.t0) / 1000
+  let target = 0
+  if (S.mode === 'sim') target = readSim(t)
+  else if (S.mode === 'song' && audioEl && !audioEl.paused) target = readSong()
+  else for (let i = 0; i < 64; i++) S.bins[i] *= .9
+  S.lvl += (target - S.lvl) * (target > S.lvl ? .45 : .07)
+  S.kick *= .88
+  root.style.setProperty('--lvl', S.lvl.toFixed(3))
+  root.style.setProperty('--kick', S.kick.toFixed(3))
+  drawAll(t)
+  requestAnimationFrame(tick)
+}
+
+/* --------------------------------------------------------------- canvases */
+const canvases = new Set()
+const ro = new ResizeObserver((entries) => {
+  for (const e of entries) {
+    const c = e.target, dpr = Math.min(2, devicePixelRatio || 1)
+    c.width = Math.max(1, Math.round(e.contentRect.width * dpr))
+    c.height = Math.max(1, Math.round(e.contentRect.height * dpr))
+  }
+})
+function track(c) { canvases.add(c); ro.observe(c) }
+function sweepDetached() { for (const c of canvases) if (!c.isConnected) { canvases.delete(c); ro.unobserve(c) } }
+
+const hex = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255] }
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t))
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`
+let COL = {}
+function readColors() {
+  const cs = getComputedStyle(root)
+  COL = { accent: hex(cs.getPropertyValue('--accent').trim()), cyan: hex('#2dd4ff'), pink: hex('#ff4fd8'), green: hex('#58ffc2') }
+  sprites = {}
+}
+const idle = (i, t) => .1 + .07 * Math.sin(t * 1.4 + i * .38) + .04 * Math.sin(t * .6 - i * .9)
+const bin = (i, t) => Math.max(S.bins[i], S.mode === 'off' ? idle(i, t) : idle(i, t) * .5)
+
+function drawAll(t) {
+  for (const c of canvases) {
+    const g = c.getContext('2d')
+    if (!c.width) continue
+    g.setTransform(1, 0, 0, 1, 0, 0)
+    g.clearRect(0, 0, c.width, c.height)
+    DRAW[c.dataset.draw]?.(g, c.width, c.height, t)
+  }
+}
+
+/* aurora sprites: one vertical light ray per colour, reused for every column */
+let sprites = {}
+function ray(name, col) {
+  if (sprites[name]) return sprites[name]
+  const s = document.createElement('canvas'); s.width = 1; s.height = 256
+  const g = s.getContext('2d'), gr = g.createLinearGradient(0, 256, 0, 0)
+  gr.addColorStop(0, rgba(mix(col, [255, 255, 255], .5), 1))
+  gr.addColorStop(.06, rgba(col, .95))
+  gr.addColorStop(.35, rgba(col, .45))
+  gr.addColorStop(1, rgba(col, 0))
+  g.fillStyle = gr; g.fillRect(0, 0, 1, 256)
+  return (sprites[name] = s)
+}
+
+const DRAW = {
+  pulse(g, w, h, t) {
+    const D = w / 1.75, cx = w / 2, cy = h / 2
+    const big = D > 70, N = big ? 84 : 44
+    const r0 = D * .5 + Math.max(1.5, D * .012)
+    const lw = Math.max(1.4, D * (big ? .014 : .03))
+    g.lineCap = 'round'
+    g.beginPath(); g.arc(cx, cy, r0 - lw * .2, 0, Math.PI * 2)
+    g.strokeStyle = rgba(COL.accent, .55); g.lineWidth = Math.max(1, D * .008); g.stroke()
+    for (let pass = 0; pass < (big ? 2 : 1); pass++) {
+      g.globalCompositeOperation = pass ? 'lighter' : 'source-over'
+      for (let i = 0; i < N; i++) {
+        const k = i <= N / 2 ? i : N - i, f = k / (N / 2)
+        const v = bin(Math.floor(f * 46), t)
+        const len = D * (.018 + .2 * v)
+        const a = -Math.PI / 2 + (i / N) * Math.PI * 2
+        const col = f < .5 ? mix(COL.accent, COL.cyan, f * 2) : mix(COL.cyan, COL.pink, (f - .5) * 2)
+        g.strokeStyle = rgba(col, pass ? .16 * v : .55 + .45 * v)
+        g.lineWidth = pass ? lw * 3.2 : lw
+        g.beginPath()
+        g.moveTo(cx + Math.cos(a) * (r0 + lw), cy + Math.sin(a) * (r0 + lw))
+        g.lineTo(cx + Math.cos(a) * (r0 + lw + len), cy + Math.sin(a) * (r0 + lw + len))
+        g.stroke()
+      }
+    }
+    g.globalCompositeOperation = 'source-over'
+  },
+
+  aurora(g, w, h, t) {
+    const step = Math.max(1, Math.round(w / 700))
+    const curtains = [
+      { col: COL.green, name: 'g', base: .5, amp: .11, sp: .23, ph: 0, a: .085 },
+      { col: COL.accent, name: 'a', base: .6, amp: .13, sp: .17, ph: 2.1, a: .09 },
+      { col: COL.pink, name: 'p', base: .42, amp: .08, sp: .29, ph: 4.2, a: .05 },
+    ]
+    const energy = .75 + S.lvl * .7
+    g.globalCompositeOperation = 'lighter'
+    for (const c of curtains) {
+      const spr = ray(c.name, c.col)
+      for (let x = 0; x < w; x += step) {
+        const u = x / w
+        const y = h * (c.base
+          + c.amp * Math.sin(u * 5.2 + t * c.sp + c.ph)
+          + c.amp * .45 * Math.sin(u * 13.1 - t * c.sp * 1.7 + c.ph * 2))
+        const fold = .55 + .45 * Math.sin(u * 23 + t * .9 + c.ph) * Math.sin(u * 7.3 - t * .4)
+        const bandBin = S.bins[Math.floor(u * 40)] || 0
+        const hgt = h * (.18 + .42 * fold) * (1 + bandBin * .35 * energy)
+        g.globalAlpha = c.a * (.45 + .75 * fold) * energy
+        g.drawImage(spr, x, y - hgt, step + .6, hgt)
+        g.globalAlpha = c.a * 1.6 * fold * energy
+        g.drawImage(spr, x, y - h * .03, step + .6, h * .045)
+      }
+    }
+    g.globalAlpha = 1
+    g.globalCompositeOperation = 'source-over'
+    // faint stars above the curtains
+    for (let i = 0; i < 40; i++) {
+      const sx = (i * 977 % 1000) / 1000 * w, sy = (i * 613 % 1000) / 1000 * h * .55
+      const tw = .25 + .75 * (.5 + .5 * Math.sin(t * (1 + i % 5 * .4) + i))
+      g.fillStyle = `rgba(255,255,255,${.35 * tw})`
+      g.fillRect(sx, sy, 1.2, 1.2)
+    }
+  },
+
+  horizon(g, w, h, t) {
+    const dpr = w / g.canvas.clientWidth || 1
+    const base = h * .72, P = 56
+    const pts = []
+    for (let j = 0; j < P; j++) {
+      const d = Math.abs(j - (P - 1) / 2) / ((P - 1) / 2)
+      const v = bin(Math.min(45, Math.floor(d * 46)), t) * (1 - d * .35)
+      pts.push([j / (P - 1) * w, base - h * (.015 + v * .4)])
+    }
+    const curve = () => {
+      g.beginPath(); g.moveTo(pts[0][0], pts[0][1])
+      for (let j = 1; j < P - 1; j++) {
+        const mx = (pts[j][0] + pts[j + 1][0]) / 2, my = (pts[j][1] + pts[j + 1][1]) / 2
+        g.quadraticCurveTo(pts[j][0], pts[j][1], mx, my)
+      }
+      g.lineTo(pts[P - 1][0], pts[P - 1][1])
+    }
+    // perspective floor
+    g.save()
+    g.beginPath(); g.rect(0, base, w, h - base); g.clip()
+    g.strokeStyle = rgba(COL.accent, .1); g.lineWidth = dpr
+    for (let k = 1; k <= 7; k++) {
+      const y = base + (h - base) * Math.pow(k / 7, 1.9)
+      g.globalAlpha = .4 + k / 10
+      g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke()
+    }
+    g.globalAlpha = .7
+    for (let k = -12; k <= 12; k++) {
+      g.beginPath(); g.moveTo(w / 2 + k * w * .012, base); g.lineTo(w / 2 + k * w * .16, h); g.stroke()
+    }
+    g.globalAlpha = 1
+    g.restore()
+    // fill under the curve
+    const grad = g.createLinearGradient(0, base - h * .45, 0, base)
+    grad.addColorStop(0, rgba(COL.accent, .34)); grad.addColorStop(1, rgba(COL.accent, 0))
+    curve(); g.lineTo(w, base); g.lineTo(0, base); g.closePath(); g.fillStyle = grad; g.fill()
+    // glowing line, three passes
+    const lg = g.createLinearGradient(0, 0, w, 0)
+    lg.addColorStop(0, rgba(COL.pink, .0)); lg.addColorStop(.15, rgba(COL.pink, 1)); lg.addColorStop(.35, rgba(COL.accent, 1))
+    lg.addColorStop(.5, rgba(mix(COL.cyan, [255, 255, 255], .35), 1)); lg.addColorStop(.65, rgba(COL.accent, 1)); lg.addColorStop(.85, rgba(COL.pink, 1)); lg.addColorStop(1, rgba(COL.pink, 0))
+    g.strokeStyle = lg; g.lineJoin = 'round'; g.lineCap = 'round'
+    g.globalCompositeOperation = 'lighter'
+    for (const [lw, a] of [[12, .07], [5, .2], [1.8, 1]]) { g.globalAlpha = a; g.lineWidth = lw * dpr; curve(); g.stroke() }
+    // reflection
+    g.save(); g.beginPath(); g.rect(0, base, w, h - base); g.clip()
+    g.translate(0, base * 2); g.scale(1, -1)
+    g.globalAlpha = .16; g.lineWidth = 3 * dpr; curve(); g.stroke()
+    g.restore()
+    // sparks rising off the peaks
+    S.sparks ||= []
+    if (S.mode !== 'off') for (let j = 4; j < P - 4; j += 2) {
+      const lift = base - pts[j][1]
+      if (lift > h * .2 && Math.random() < .05 + S.kick * .2) S.sparks.push({ x: pts[j][0], y: pts[j][1], vy: -(.4 + Math.random()) * dpr, life: 1 })
+    }
+    S.sparks = S.sparks.filter((p) => (p.life -= .012) > 0)
+    for (const p of S.sparks) {
+      p.y += p.vy
+      g.globalAlpha = p.life * .9
+      g.fillStyle = rgba(mix(COL.cyan, [255, 255, 255], .5), 1)
+      g.beginPath(); g.arc(p.x, p.y, 1.3 * dpr, 0, Math.PI * 2); g.fill()
+    }
+    g.globalAlpha = 1
+    g.globalCompositeOperation = 'source-over'
+  },
+}
+
+/* ------------------------------------------------------------- builders */
+function avatar({ size, frame = 'none', aura = 'none', img }) {
+  const el = document.createElement('div')
+  el.className = 'av'
+  el.style.setProperty('--size', size + 'px')
+  el.dataset.frame = frame
+  const parts = []
+  if (aura === 'nebula') parts.push('<div class="layer nebula"><i></i><i></i><i></i><i></i><i></i></div>')
+  if (frame === 'prism') parts.push('<div class="layer bloom"></div><div class="layer gap"></div><div class="layer ring"></div><div class="layer glint"></div>')
+  if (frame === 'vinyl') parts.push('<div class="layer disc"></div><div class="layer label"></div><div class="layer sheen"></div>')
+  parts.push(`<div class="pic" style="background-image:url('${img}')"></div>`)
+  if (frame === 'pulse') parts.push('<canvas class="pulse" data-draw="pulse"></canvas>')
+  if (aura === 'orbit') parts.push(`<div class="layer orbit">${['', ''].map(() => '<div class="plane"><div class="path"></div><div class="comet"><div class="head"></div></div></div>').join('')}</div>`)
+  el.innerHTML = parts.join('')
+  el.querySelectorAll('canvas').forEach(track)
+  return el
+}
+
+function card(title, note, body) {
+  const c = document.createElement('article')
+  c.className = 'card glass'
+  c.innerHTML = `<header><b>${title}</b><small>${note}</small></header>`
+  c.append(body)
+  return c
+}
+const row = (...kids) => { const d = document.createElement('div'); d.className = 'sizes'; d.append(...kids); return d }
+const para = (text) => { const p = document.createElement('p'); p.textContent = text; return p }
+
+const FRAMES = [
+  ['prism', 'Prism', 'Iridescent glass ring with a dark jewel gap. Colour slowly circles, two glints catch the light, the outer bloom breathes with the music.'],
+  ['vinyl', 'Vinyl', 'The avatar becomes the label of a record: fine grooves, an accent label edge, and light reflections that flash on the beat.'],
+  ['pulse', 'Pulse', 'A live spectrum around the avatar: bass at the top, highs at the bottom, mirrored. Idles as a slow wave when nothing plays.'],
+]
+const AURAS = [
+  ['nebula', 'Nebula', 'Coloured gas swirling behind the avatar in your accent, pink and cyan, with a few twinkling stars. Swells with the music.'],
+  ['orbit', 'Orbit', 'Two comets on tilted orbits that pass behind and in front of the avatar. They brighten as the music gets louder.'],
+]
+const BANNERS = [
+  ['aurora', 'Aurora', 'Northern-light curtains drifting over the banner, in green, your accent and pink. Rays grow with the music.'],
+  ['horizon', 'Horizon', 'A glowing horizon line shaped by the song, with a reflection, a faint floor grid and sparks rising off the peaks.'],
+]
+
+function build() {
+  const frames = document.getElementById('frames'); frames.innerHTML = ''
+  FRAMES.forEach(([id, name, note], i) => {
+    const sizes = row(...[150, 88, 44].map((size) => avatar({ size, frame: id, img: AVATARS[i] })))
+    frames.append(card(name, '150 · 88 · 44 px', sizes))
+    frames.lastChild.append(para(note))
+  })
+  const auras = document.getElementById('auras'); auras.innerHTML = ''
+  AURAS.forEach(([id, name, note], i) => {
+    const body = document.createDocumentFragment()
+    auras.append(card(name, '150 · 88 px', body))
+    auras.lastChild.append(row(avatar({ size: 150, aura: id, img: AVATARS[3 + i] }), avatar({ size: 88, aura: id, img: AVATARS[3 + i] })), para(note))
+  })
+  const banners = document.getElementById('banners'); banners.innerHTML = ''
+  BANNERS.forEach(([id, name, note], i) => {
+    const b = document.createElement('div')
+    b.className = 'banner mini'
+    b.innerHTML = `<div class="img" style="background-image:url('${AVATARS[i + 2]}')"></div><div class="shade"></div><div class="sky"></div><canvas data-draw="${id}"></canvas>`
+    track(b.querySelector('canvas'))
+    const c = card(name, 'on a cover photo', document.createDocumentFragment())
+    c.append(b, para(note))
+    banners.append(c)
+  })
+  const names = document.getElementById('names'); names.innerHTML = ''
+  const nb = document.createElement('div'); nb.className = 'sizes'; nb.style.flexDirection = 'column'; nb.style.gap = '14px'; nb.style.minHeight = '0'
+  nb.innerHTML = '<div class="foil" style="font-size:54px;font-weight:800;letter-spacing:-.045em">Yuukix1</div><div class="foil" style="font-size:26px;font-weight:700;letter-spacing:-.03em">Yuukix1</div><div class="foil" style="font-size:15px;font-weight:700">Yuukix1</div>'
+  const nc = card('Foil', '54 · 26 · 15 px', document.createDocumentFragment())
+  nc.append(nb, para('Holographic chrome: silver letters with a slow rainbow tint, a light sweep every few seconds and a glow that follows the music.'))
+  names.append(nc)
+}
+
+function buildHero() {
+  const f = document.getElementById('pickFrame').value, a = document.getElementById('pickAura').value
+  const b = document.getElementById('pickBanner').value, n = document.getElementById('pickName').value
+  const slot = document.getElementById('heroAvatar')
+  slot.replaceChildren(avatar({ size: 168, frame: f, aura: a, img: AVATARS[0] }))
+  const banner = document.getElementById('heroBanner')
+  banner.querySelector('.img').style.backgroundImage = `url('${AVATARS[1]}')`
+  banner.querySelector('canvas').dataset.draw = b
+  document.getElementById('heroName').className = 'name ' + (n === 'none' ? '' : n)
+  sweepDetached()
+}
+
+/* --------------------------------------------------------------- controls */
+const accents = document.getElementById('accents')
+for (const [name, c] of Object.entries(ACCENTS)) {
+  const b = document.createElement('button'); b.title = name; b.style.setProperty('--c', c)
+  if (name === 'violet') b.className = 'on'
+  b.onclick = () => { root.style.setProperty('--accent', c); accents.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); readColors() }
+  accents.append(b)
+}
+document.getElementById('motion').onclick = (e) => {
+  const b = e.target.closest('button'); if (!b) return
+  document.body.classList.toggle('still', b.dataset.still === '1')
+  e.currentTarget.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b))
+}
+const songSel = document.getElementById('song')
+document.getElementById('mode').onclick = async (e) => {
+  const b = e.target.closest('button'); if (!b) return
+  S.mode = b.dataset.mode
+  e.currentTarget.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b))
+  songSel.hidden = S.mode !== 'song'
+  if (S.mode === 'song') {
+    ensureAudio(); await actx.resume()
+    if (!songSel.options.length) {
+      const list = await fetch(`${API}/songs?limit=40`).then((r) => r.json()).catch(() => ({ items: [] }))
+      for (const s of list.items ?? []) songSel.add(new Option(`${s.artist} — ${s.title}`, s.id))
+    }
+    playSelected()
+  } else if (audioEl) audioEl.pause()
+}
+function playSelected() { if (!songSel.value) return; audioEl.src = `${API}/songs/${encodeURIComponent(songSel.value)}/stream`; audioEl.play().catch(() => {}) }
+songSel.onchange = playSelected
+for (const id of ['pickFrame', 'pickAura', 'pickBanner', 'pickName']) document.getElementById(id).onchange = buildHero
+
+readColors()
+build()
+track(document.querySelector('#heroBanner canvas'))
+buildHero()
+requestAnimationFrame(tick)
+</script>
+</body>
+</html>
