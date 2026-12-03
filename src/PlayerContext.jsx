@@ -3,6 +3,9 @@ import { useCatalog } from './CatalogContext.jsx'
 import { audioUrlForSong, recordPlay } from './api/client.js'
 import { notifyRecentChanged } from './recentUtils.js'
 import { shuffleSongs } from './catalogUtils.js'
+import { createAudioEngine } from './player/engine.js'
+import { normalizeEq } from './player/eq.js'
+import { pickSimilar } from './player/similar.js'
 
 const StateCtx = createContext(null)
 const ActionsCtx = createContext(null)
@@ -29,6 +32,41 @@ const loadSavedPlayer = (songs) => {
 }
 
 const sourceFor = audioUrlForSong
+
+// 1.2 playback settings, saved per device like speed and repeat.
+const CROSSFADE_KEY = 'vawes-crossfade'
+const AUTOPLAY_KEY = 'vawes-autoplay'
+const EQ_KEY = 'vawes-eq'
+export const CROSSFADE_MAX = 12
+const readCrossfade = () => {
+  try {
+    const value = Number(localStorage.getItem(CROSSFADE_KEY))
+    return Number.isFinite(value) ? Math.max(0, Math.min(CROSSFADE_MAX, Math.round(value))) : 0
+  } catch {
+    return 0
+  }
+}
+const readAutoplay = () => {
+  try {
+    return localStorage.getItem(AUTOPLAY_KEY) !== '0'
+  } catch {
+    return true
+  }
+}
+const readEq = () => {
+  try {
+    return normalizeEq(JSON.parse(localStorage.getItem(EQ_KEY) ?? 'null'))
+  } catch {
+    return normalizeEq(null)
+  }
+}
+const writeSetting = (key, value) => {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    // The setting still applies for this session.
+  }
+}
 
 const SPEEDS = [0.75, 1, 1.25, 1.5]
 
@@ -119,6 +157,17 @@ export function PlayerProvider({ children }) {
   const [recent, setRecent] = useState(readRecent)
   const [queue, setQueueState] = useState(() => songs)
   const [resume, setResumeState] = useState(readResume)
+  const [crossfade, setCrossfadeState] = useState(readCrossfade)
+  const [autoplay, setAutoplayState] = useState(readAutoplay)
+  const [eq, setEqState] = useState(readEq)
+  const engineRef = useRef(null)
+  const crossfadeRef = useRef(crossfade)
+  const autoplayRef = useRef(autoplay)
+  // Set while following someone in Listen along: the host decides song changes.
+  const lockedRef = useRef(false)
+  const blendingFromRef = useRef(null)
+  const playlistsRef = useRef(catalog.playlists)
+  const recentRef = useRef([])
   const audioRef = useRef(null)
   const pendingSeekRef = useRef(saved.elapsed)
   const requestIdRef = useRef(0)
@@ -142,6 +191,10 @@ export function PlayerProvider({ children }) {
   mutedRef.current = muted
   durationRef.current = duration
   resumeRef.current = resume
+  crossfadeRef.current = crossfade
+  autoplayRef.current = autoplay
+  playlistsRef.current = catalog.playlists
+  recentRef.current = recent
 
   const setQueue = useCallback((next) => {
     queueRef.current = next
@@ -173,12 +226,20 @@ export function PlayerProvider({ children }) {
     return value
   }, [])
 
-  const startAudio = useCallback((song, position = 0) => {
-    const audio = audioRef.current
+  const startAudio = useCallback((song, position = 0, { blend = false } = {}) => {
+    const engine = engineRef.current
+    engine?.wake()
+    const outgoing = audioRef.current
+    const blendSeconds = crossfadeRef.current
+    // Crossfade: the next song starts on the other deck while this one fades out underneath.
+    const blending = Boolean(blend && engine?.canBlend && outgoing && !outgoing.paused && blendSeconds > 0)
+    const audio = blending ? engine.other(outgoing) : outgoing
+    if (blending) audioRef.current = audio
+    else blendingFromRef.current = null
     const requestId = ++requestIdRef.current
     const previous = currentRef.current
     if (previous && previous.id !== song?.id) {
-      rememberPosition(previous.id, audio?.currentTime ?? 0, audio?.duration ?? previous.duration_sec)
+      rememberPosition(previous.id, outgoing?.currentTime ?? 0, outgoing?.duration ?? previous.duration_sec)
     }
     pendingSeekRef.current = Math.max(0, position)
     setCurrentId(song?.id ?? null)
@@ -187,7 +248,16 @@ export function PlayerProvider({ children }) {
     setStatus('loading')
     setPlaying(false)
 
-    audio?.pause()
+    if (blending) {
+      engine.ramp(outgoing, 1, 0, blendSeconds, () => outgoing.pause())
+    } else if (engine && audio) {
+      // Hard cut: silence anything still fading on the other deck.
+      const other = engine.other(audio)
+      engine.cancelFade(other)
+      other.pause()
+      engine.setLevel(other, 0)
+    }
+    if (!blending) audio?.pause()
     const source = sourceFor(song)
     if (!source) {
       setStatus('unavailable')
@@ -199,7 +269,12 @@ export function PlayerProvider({ children }) {
     audio.muted = mutedRef.current
     audio.src = source
     audio.load()
+    audio.defaultPlaybackRate = speedRef.current
+    audio.playbackRate = speedRef.current
+    if (blending) engine.ramp(audio, 0, 1, blendSeconds)
+    else engine?.setLevel(audio, 1)
     audio.play().then(async () => {
+      engine?.wake()
       if (requestId === requestIdRef.current) {
         setPlaying(true)
         setStatus('ready')
@@ -318,6 +393,7 @@ export function PlayerProvider({ children }) {
 
   const toggle = useCallback(() => {
     const audio = audioRef.current
+    engineRef.current?.wake()
     if (playing) {
       audio?.pause()
       setPlaying(false)
@@ -354,7 +430,7 @@ export function PlayerProvider({ children }) {
     return audio && Number.isFinite(audio.currentTime) ? audio.currentTime : 0
   }, [])
 
-  const step = useCallback((direction) => {
+  const step = useCallback((direction, options = {}) => {
     const activeQueue = queueRef.current.length ? queueRef.current : songs
     if (!current || activeQueue.length === 0) return
     const index = activeQueue.findIndex((song) => song.id === current.id)
@@ -371,11 +447,22 @@ export function PlayerProvider({ children }) {
       const candidates = activeQueue.filter((song) => song.id !== current.id)
       const nextSong = candidates[Math.floor(Math.random() * candidates.length)]
       historyRef.current.push(current.id)
-      startAudio(nextSong, 0)
+      startAudio(nextSong, 0, options)
       return
     }
     nextIndex = index + direction
     if (nextIndex < 0 || nextIndex >= activeQueue.length) {
+      // Autoplay: the queue ran out, so keep going with similar songs instead of stopping.
+      if (direction > 0 && repeat !== 'all' && autoplayRef.current && !lockedRef.current) {
+        const exclude = [...activeQueue.map((song) => song.id), ...recentRef.current]
+        const picks = pickSimilar(current, songs, playlistsRef.current, { exclude, limit: 10 })
+        if (picks.length) {
+          setQueue([...activeQueue, ...picks])
+          historyRef.current.push(current.id)
+          startAudio(picks[0], 0, options)
+          return
+        }
+      }
       if (repeat !== 'all') {
         if (direction > 0) {
           audioRef.current?.pause()
@@ -386,8 +473,8 @@ export function PlayerProvider({ children }) {
       nextIndex = (nextIndex + activeQueue.length) % activeQueue.length
     }
     if (direction > 0) historyRef.current.push(current.id)
-    startAudio(activeQueue[nextIndex], 0)
-  }, [current, repeat, shuffle, songs, startAudio])
+    startAudio(activeQueue[nextIndex], 0, options)
+  }, [current, repeat, setQueue, shuffle, songs, startAudio])
   stepRef.current = step
 
   const next = useCallback(() => step(1), [step])
@@ -467,63 +554,92 @@ export function PlayerProvider({ children }) {
   }, [])
 
   useEffect(() => {
-    const audio = new Audio()
-    audio.preload = 'metadata'
-    audio.volume = volumeRef.current
-    audio.muted = mutedRef.current
-    audio.playbackRate = speedRef.current
+    const engine = createAudioEngine()
+    engineRef.current = engine
+    engine.setEq(readEq())
+    const [audio] = engine.decks
+    engine.decks.forEach((deck) => {
+      deck.volume = volumeRef.current
+      deck.muted = mutedRef.current
+      deck.defaultPlaybackRate = speedRef.current
+      deck.playbackRate = speedRef.current
+    })
     audioRef.current = audio
 
-    const onTimeUpdate = () => {
-      const position = Number.isFinite(audio.currentTime) ? audio.currentTime : 0
-      setElapsed(position)
-      try {
-        localStorage.setItem('vawes-player', JSON.stringify({
-          trackId: currentRef.current?.id,
-          position,
-          volume: audio.volume,
-          muted: audio.muted,
-        }))
-      } catch {
-        // Storage can be unavailable in private browsing; playback should continue.
+    // Both decks report events, but only the active one (audioRef) drives the player;
+    // the other is either idle or fading out under a crossfade.
+    const isActive = (deck) => deck === audioRef.current
+    const handlersFor = (deck) => {
+      const onTimeUpdate = () => {
+        if (!isActive(deck)) return
+        const position = Number.isFinite(deck.currentTime) ? deck.currentTime : 0
+        setElapsed(position)
+        try {
+          localStorage.setItem('vawes-player', JSON.stringify({
+            trackId: currentRef.current?.id,
+            position,
+            volume: deck.volume,
+            muted: deck.muted,
+          }))
+        } catch {
+          // Storage can be unavailable in private browsing; playback should continue.
+        }
+        const now = Date.now()
+        if (now - lastPositionWriteRef.current > 4000) {
+          lastPositionWriteRef.current = now
+          rememberPosition(currentRef.current?.id, position, deck.duration)
+        }
+        // Crossfade: with N seconds left, start the next song so the two blend.
+        const blendSeconds = crossfadeRef.current
+        const total = deck.duration
+        const songId = currentRef.current?.id
+        if (blendSeconds > 0 && !lockedRef.current && repeatRef.current !== 'one' && !deck.paused
+          && Number.isFinite(total) && total > blendSeconds * 2 && total - position <= blendSeconds
+          && blendingFromRef.current !== songId) {
+          blendingFromRef.current = songId
+          stepRef.current?.(1, { blend: true })
+        }
       }
-      const now = Date.now()
-      if (now - lastPositionWriteRef.current > 4000) {
-        lastPositionWriteRef.current = now
-        rememberPosition(currentRef.current?.id, position, audio.duration)
+      const onMetadata = () => {
+        if (!isActive(deck)) return
+        if (Number.isFinite(deck.duration)) setDuration(deck.duration)
+        if (pendingSeekRef.current > 0) {
+          deck.currentTime = Math.min(pendingSeekRef.current, Number.isFinite(deck.duration) ? deck.duration : pendingSeekRef.current)
+          pendingSeekRef.current = 0
+        }
+        setStatus('ready')
       }
-    }
-    const onMetadata = () => {
-      if (Number.isFinite(audio.duration)) setDuration(audio.duration)
-      if (pendingSeekRef.current > 0) {
-        audio.currentTime = Math.min(pendingSeekRef.current, Number.isFinite(audio.duration) ? audio.duration : pendingSeekRef.current)
-        pendingSeekRef.current = 0
+      const onError = () => {
+        if (!isActive(deck)) return
+        setPlaying(false)
+        setStatus('error')
       }
-      setStatus('ready')
-    }
-    const onError = () => {
-      setPlaying(false)
-      setStatus('error')
-    }
-    const onEnded = () => {
-      rememberPosition(currentRef.current?.id, 0, 0)
-      if (repeatRef.current === 'one') {
-        audio.currentTime = 0
-        audio.play().catch(() => {
-          setPlaying(false)
-          setStatus('error')
-        })
-      } else {
-        stepRef.current?.(1)
+      const onEnded = () => {
+        if (!isActive(deck)) return
+        rememberPosition(currentRef.current?.id, 0, 0)
+        // Following someone: wait for the host's next song instead of moving on locally.
+        if (lockedRef.current) return
+        if (repeatRef.current === 'one') {
+          deck.currentTime = 0
+          deck.play().catch(() => {
+            setPlaying(false)
+            setStatus('error')
+          })
+        } else {
+          stepRef.current?.(1)
+        }
       }
+      return { timeupdate: onTimeUpdate, loadedmetadata: onMetadata, error: onError, ended: onEnded }
     }
+    const bound = engine.decks.map((deck) => {
+      const handlers = handlersFor(deck)
+      Object.entries(handlers).forEach(([name, handler]) => deck.addEventListener(name, handler))
+      return [deck, handlers]
+    })
     const onPageHide = () => {
-      rememberPosition(currentRef.current?.id, audio.currentTime, audio.duration)
+      const active = audioRef.current
+      rememberPosition(currentRef.current?.id, active?.currentTime, active?.duration)
     }
-    audio.addEventListener('timeupdate', onTimeUpdate)
-    audio.addEventListener('loadedmetadata', onMetadata)
-    audio.addEventListener('error', onError)
-    audio.addEventListener('ended', onEnded)
     window.addEventListener('pagehide', onPageHide)
 
     const savedSource = sourceFor(current)
@@ -533,13 +649,13 @@ export function PlayerProvider({ children }) {
     }
 
     return () => {
-      audio.pause()
-      audio.removeEventListener('timeupdate', onTimeUpdate)
-      audio.removeEventListener('loadedmetadata', onMetadata)
-      audio.removeEventListener('error', onError)
-      audio.removeEventListener('ended', onEnded)
+      bound.forEach(([deck, handlers]) => {
+        deck.pause()
+        Object.entries(handlers).forEach(([name, handler]) => deck.removeEventListener(name, handler))
+      })
       window.removeEventListener('pagehide', onPageHide)
       audioRef.current = null
+      engineRef.current = null
     }
   }, [rememberPosition])
 
@@ -561,7 +677,10 @@ export function PlayerProvider({ children }) {
   }, [current, elapsed, muted, volume])
 
   useEffect(() => {
-    if (audioRef.current) audioRef.current.playbackRate = speed
+    if (audioRef.current) {
+      audioRef.current.defaultPlaybackRate = speed
+      audioRef.current.playbackRate = speed
+    }
     try {
       localStorage.setItem('vawes-speed', String(speed))
     } catch {
@@ -750,16 +869,41 @@ export function PlayerProvider({ children }) {
     }
   }, [current, duration, elapsed, next, prev, seek, speed, toggle])
 
+  const setCrossfade = useCallback((value) => {
+    const next = Math.max(0, Math.min(CROSSFADE_MAX, Math.round(Number(value) || 0)))
+    setCrossfadeState(next)
+    crossfadeRef.current = next
+    writeSetting(CROSSFADE_KEY, String(next))
+  }, [])
+  const setAutoplay = useCallback((value) => {
+    const next = Boolean(value)
+    setAutoplayState(next)
+    autoplayRef.current = next
+    writeSetting(AUTOPLAY_KEY, next ? '1' : '0')
+  }, [])
+  const setEq = useCallback((value) => {
+    setEqState((previous) => normalizeEq({ ...previous, ...value }))
+  }, [])
+  useEffect(() => {
+    engineRef.current?.setEq(eq)
+    writeSetting(EQ_KEY, JSON.stringify(eq))
+  }, [eq])
+  /** Listen along: while following, song changes come from the host only. */
+  const setAutoAdvanceLocked = useCallback((value) => {
+    lockedRef.current = Boolean(value)
+  }, [])
+
   const state = useMemo(() => ({
     current, playing, elapsed, duration, volume, muted, status, shuffle, repeat, queue,
-    speed, sleepMinutes, sleepRemaining, sleepEndsAt, recent, resume,
-  }), [current, playing, elapsed, duration, volume, muted, status, shuffle, repeat, queue, speed, sleepMinutes, sleepRemaining, sleepEndsAt, recent, resume])
+    speed, sleepMinutes, sleepRemaining, sleepEndsAt, recent, resume, crossfade, autoplay, eq,
+  }), [current, playing, elapsed, duration, volume, muted, status, shuffle, repeat, queue, speed, sleepMinutes, sleepRemaining, sleepEndsAt, recent, resume, crossfade, autoplay, eq])
   const actions = useMemo(() => ({
     play, playQueue, playAt, toggle, seek, getPosition, next, prev, changeVolume, toggleMute,
     toggleShuffle: () => setShuffle((value) => !value),
     cycleRepeat, setSpeed, setSleepTimer, setResume, clearRecent,
     playNext, addToQueue, removeFromQueue, clearUpcoming, shuffleUpcoming, reorderQueue, jumpTo,
-  }), [next, play, playQueue, playAt, prev, seek, getPosition, toggle, changeVolume, toggleMute, cycleRepeat, setSpeed, setSleepTimer, setResume, clearRecent, playNext, addToQueue, removeFromQueue, clearUpcoming, shuffleUpcoming, reorderQueue, jumpTo])
+    setCrossfade, setAutoplay, setEq, setAutoAdvanceLocked,
+  }), [next, play, playQueue, playAt, prev, seek, getPosition, toggle, changeVolume, toggleMute, cycleRepeat, setSpeed, setSleepTimer, setResume, clearRecent, playNext, addToQueue, removeFromQueue, clearUpcoming, shuffleUpcoming, reorderQueue, jumpTo, setCrossfade, setAutoplay, setEq, setAutoAdvanceLocked])
   return (
     <StateCtx.Provider value={state}>
       <ActionsCtx.Provider value={actions}>{children}</ActionsCtx.Provider>

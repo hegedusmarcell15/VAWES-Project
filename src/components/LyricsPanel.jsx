@@ -11,6 +11,22 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 // When the LRC carries word timestamps we follow those exactly and weight each
 // word by its length, so the gradient edge sits on the syllable being sung.
 // Otherwise we interpolate linearly between the line and the next one.
+// Instrumental intro and long breaks get a "• • •" marker, so the last sung line doesn't stay lit for ages.
+const INTRO_MIN = 3
+const BREAK_MIN = 9
+const BREAK_AFTER = 4.5
+export function withBreaks(lines) {
+  if (!lines.length) return lines
+  const items = []
+  if (lines[0].time >= INTRO_MIN) items.push({ time: 0, text: '', gap: true })
+  lines.forEach((line, index) => {
+    items.push(line)
+    const next = lines[index + 1]
+    if (next && next.time - line.time >= BREAK_MIN) items.push({ time: line.time + BREAK_AFTER, text: '', gap: true })
+  })
+  return items
+}
+
 function lineProgress(line, next, time) {
   const words = Array.isArray(line.words)
     ? line.words.filter((word) => Number.isFinite(word.time))
@@ -57,7 +73,7 @@ function lineProgress(line, next, time) {
  */
 export default function LyricsPanel({ song, elapsed, playing = false }) {
   const { t } = useLanguage()
-  const { getPosition } = usePlayerActions()
+  const { getPosition, seek } = usePlayerActions()
   const [lyrics, setLyrics] = useState(null)
   const [lines, setLines] = useState([])
   const [loading, setLoading] = useState(false)
@@ -98,7 +114,7 @@ export default function LyricsPanel({ song, elapsed, playing = false }) {
         return
       }
       setLyrics(result)
-      setLines(parseSyncedLyrics(result.syncedLyrics))
+      setLines(withBreaks(parseSyncedLyrics(result.syncedLyrics)))
     })()
 
     return () => {
@@ -107,6 +123,7 @@ export default function LyricsPanel({ song, elapsed, playing = false }) {
   }, [song])
 
   const synced = lines.length > 0
+  const sungLines = lines.filter((line) => !line.gap).length
 
   // Drive highlighting and the wipe from the real audio clock.
   useEffect(() => {
@@ -243,9 +260,22 @@ export default function LyricsPanel({ song, elapsed, playing = false }) {
               <li
                 key={`${line.time}-${index}`}
                 ref={(element) => { lineEls.current[index] = element }}
-                className={`lyrics-line ${index === activeLine ? 'is-current' : ''} ${index < activeLine ? 'is-past' : ''}`}
+                className={`lyrics-line ${line.gap ? 'is-gap' : ''} ${index === activeLine ? 'is-current' : ''} ${index < activeLine ? 'is-past' : ''} ${index > activeLine + 2 ? 'is-far' : ''}`}
               >
-                <span className="lyrics-text">{line.text}</span>
+                {line.gap
+                  ? <span className="lyrics-dots" aria-hidden="true"><i /><i /><i /></span>
+                  : (
+                    <button
+                      type="button"
+                      className="lyrics-text"
+                      onClick={() => {
+                        seek(line.time)
+                        resumeFollow()
+                      }}
+                    >
+                      {line.text}
+                    </button>
+                  )}
               </li>
             ))}
           </ol>
@@ -274,7 +304,7 @@ export default function LyricsPanel({ song, elapsed, playing = false }) {
       {lyrics && !loading && (synced || plainParagraphs.length > 0) && (
         <p className="lyrics-lines">
           {synced
-            ? `${lines.length} ${lines.length === 1 ? t('lyricLine') : t('lyricLines')}`
+            ? `${sungLines} ${sungLines === 1 ? t('lyricLine') : t('lyricLines')}`
             : ''}
         </p>
       )}

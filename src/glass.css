@@ -1599,3 +1599,99 @@ html[data-theme="christmas"] .eyebrow{color:#f2c14e}
 .cover-backdrop-layer.shown{opacity:.85}
 .cover-backdrop-shade{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 40%,color-mix(in srgb,var(--app-bg) 30%,transparent),color-mix(in srgb,var(--app-bg) 62%,transparent))}
 @media (prefers-reduced-motion:reduce){.cover-backdrop-layer{transition:none}}
+
+/* ===== Playback settings: crossfade, autoplay, equalizer (1.2) ===== */
+.playback-settings{display:grid}
+.playback-settings .appearance-label{margin:1rem .7rem .5rem}
+.setting-value{margin-left:.35rem;color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
+.setting-range{-webkit-appearance:none;appearance:none;width:calc(100% - 1.4rem);height:6px;margin:.2rem .7rem .4rem;border-radius:999px;cursor:pointer;
+  background:linear-gradient(90deg,var(--accent) 0 var(--fill,0%),color-mix(in srgb,var(--app-ink) 14%,transparent) var(--fill,0%) 100%)}
+.setting-range::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35),0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent)}
+.setting-range::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.setting-range:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.eq-presets{display:flex;flex-wrap:wrap;gap:.35rem;padding:0 .7rem}
+.eq-presets .chip{padding:.32rem .7rem;font-size:.72rem}
+.eq-presets .is-static{cursor:default}
+.eq-bands{display:grid;gap:.15rem;margin-top:.6rem}
+.eq-band{display:grid;font-size:.74rem;color:var(--app-ink)}
+.eq-band-head{display:flex;justify-content:space-between;padding:0 .7rem}
+.eq-band-head b{color:var(--text-dim);font-weight:600;font-variant-numeric:tabular-nums}
+
+/* ===== Mini player window (1.2) ===== */
+.mini-body{margin:0;height:100vh;overflow:hidden;background:var(--app-bg);color:var(--app-ink);font-family:"Segoe UI",ui-sans-serif,-apple-system,BlinkMacSystemFont,Arial,sans-serif}
+.mini{position:relative;isolation:isolate;display:flex;gap:.8rem;align-items:center;height:100%;padding:.75rem;box-sizing:border-box;overflow:hidden}
+.mini::before{content:"";position:absolute;inset:-20%;z-index:-2;background:var(--mini-cover,none) center/cover,radial-gradient(circle at 20% 20%,var(--violet),transparent 60%),radial-gradient(circle at 90% 90%,var(--cyan),transparent 60%);filter:blur(28px) saturate(1.3);opacity:.75}
+.mini::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(160deg,color-mix(in srgb,var(--app-ink) 10%,transparent),transparent 40%),color-mix(in srgb,var(--app-bg) 52%,transparent)}
+.mini-art{flex:none;width:min(126px,calc(100vh - 1.5rem));aspect-ratio:1;border-radius:14px;overflow:hidden;box-shadow:0 10px 26px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.2)}
+.mini-art img{display:block;width:100%;height:100%;object-fit:cover}
+.mini-art-empty{display:grid;place-items:center;width:100%;height:100%;background:linear-gradient(140deg,var(--violet),var(--cyan));color:#fff}
+.mini-main{display:grid;gap:.45rem;min-width:0;flex:1}
+.mini-copy{display:grid;min-width:0}
+.mini-copy strong,.mini-copy span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.mini-copy strong{font-size:.95rem}
+.mini-copy span{font-size:.78rem;color:var(--text-dim)}
+.mini-controls{display:flex;align-items:center;gap:.5rem}
+.mini-controls button{display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;color:var(--app-ink);background:transparent;cursor:pointer}
+.mini-controls button:hover{background:color-mix(in srgb,var(--app-ink) 12%,transparent)}
+.mini-controls .mini-play{width:40px;height:40px;color:#fff;background:linear-gradient(140deg,var(--violet),color-mix(in srgb,var(--cyan) 70%,var(--violet)));box-shadow:0 6px 16px color-mix(in srgb,var(--violet) 40%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}
+.mini-progress{display:flex;align-items:center;gap:.45rem;font-size:.68rem;color:var(--text-dim);font-variant-numeric:tabular-nums}
+.mini-bar{flex:1;height:5px;padding:0;border:0;border-radius:999px;cursor:pointer;background:linear-gradient(90deg,var(--app-ink) 0 var(--progress),color-mix(in srgb,var(--app-ink) 18%,transparent) var(--progress) 100%)}
+
+/* ===== Lyrics, 1.2 look =====
+   Big, calm lines: the current one bright with a sweep, upcoming soft, past dim, far ones slightly blurred.
+   Click any line to jump there. */
+.lyrics-panel .lyrics-viewport{
+  max-height:min(52vh,26rem); min-height:12rem;
+  padding:2.2rem .6rem 2.2rem 1rem;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 78%,transparent 100%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 78%,transparent 100%);
+  scrollbar-width:none;
+}
+.lyrics-panel .lyrics-viewport::-webkit-scrollbar{display:none}
+.lyrics-panel .lyrics-list li{margin:0}
+.lyrics-panel .lyrics-line{
+  padding:.38rem .5rem; opacity:1; border-radius:14px;
+  font-size:clamp(1.18rem,2.1vw,1.5rem); line-height:1.32; font-weight:750; letter-spacing:-.012em;
+  transform-origin:left center; transform:scale(.94);
+  transition:transform .55s cubic-bezier(.22,1,.36,1),filter .55s ease,opacity .55s ease;
+}
+.lyrics-panel .lyrics-line::after{display:none}
+.lyrics-panel .lyrics-text{
+  display:inline; padding:0; border:0; background:none; font:inherit; letter-spacing:inherit; text-align:left;
+  color:color-mix(in srgb,var(--app-ink) 46%,transparent); cursor:pointer; transition:color .4s ease;
+}
+.lyrics-panel .lyrics-text:hover{color:color-mix(in srgb,var(--app-ink) 80%,transparent)}
+.lyrics-panel .lyrics-text:focus-visible{outline:2px solid var(--accent); outline-offset:3px; border-radius:6px}
+.lyrics-panel .lyrics-line.is-past{opacity:1}
+.lyrics-panel .lyrics-line.is-past .lyrics-text{color:color-mix(in srgb,var(--app-ink) 26%,transparent)}
+.lyrics-panel .lyrics-line.is-far{filter:blur(.6px)}
+.lyrics-panel .lyrics-line.is-past:not(.is-current){filter:blur(.5px)}
+.lyrics-panel .lyrics-line.is-current{transform:scale(1)}
+.lyrics-panel .lyrics-line.is-current .lyrics-text{
+  background-image:linear-gradient(90deg,
+    var(--app-ink) 0%,
+    var(--app-ink) calc(var(--lp,0) * 100% - 3%),
+    color-mix(in srgb,var(--app-ink) 50%,transparent) calc(var(--lp,0) * 100% + 3%),
+    color-mix(in srgb,var(--app-ink) 50%,transparent) 100%);
+  -webkit-background-clip:text; background-clip:text;
+  color:transparent; -webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 18px color-mix(in srgb,var(--accent) 40%,transparent));
+}
+/* Instrumental intro / break: three dots that light up as the break goes on. */
+.lyrics-panel .lyrics-line.is-gap{padding-block:.6rem}
+.lyrics-dots{display:inline-flex; gap:.45rem}
+.lyrics-dots i{width:.55rem; height:.55rem; border-radius:50%; background:color-mix(in srgb,var(--app-ink) 28%,transparent); transition:background .3s ease,transform .3s ease}
+.lyrics-line.is-current .lyrics-dots i{animation:lyrics-breathe 2.4s ease-in-out infinite}
+.lyrics-line.is-current .lyrics-dots i:nth-child(1){background:color-mix(in srgb,var(--app-ink) calc(28% + clamp(0, var(--lp,0) * 3, 1) * 72%),transparent)}
+.lyrics-line.is-current .lyrics-dots i:nth-child(2){background:color-mix(in srgb,var(--app-ink) calc(28% + clamp(0, var(--lp,0) * 3 - 1, 1) * 72%),transparent)}
+.lyrics-line.is-current .lyrics-dots i:nth-child(3){background:color-mix(in srgb,var(--app-ink) calc(28% + clamp(0, var(--lp,0) * 3 - 2, 1) * 72%),transparent)}
+@keyframes lyrics-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+@media (prefers-reduced-motion:reduce){
+  .lyrics-panel .lyrics-line{transition:none}
+  .lyrics-line.is-current .lyrics-dots i{animation:none}
+}
+/* Line the playback rows up with the other settings rows. */
+.playback-settings .appearance-row{padding-inline:0}
+.playback-settings .appearance-label{margin-inline:0}
+.playback-settings .setting-range{width:100%;margin-inline:0}
+.playback-settings .eq-presets,.playback-settings .eq-band-head{padding-inline:0}

@@ -8,6 +8,7 @@ import Icon from './Icon.jsx'
 import { AlbumLink, ArtistLink } from './TrackLinks.jsx'
 import SoundWave from './SoundWave.jsx'
 import NowPlaying from './NowPlaying.jsx'
+import MiniPlayer from './MiniPlayer.jsx'
 import { toast } from '../toast.js'
 
 export default function Player() {
@@ -102,6 +103,7 @@ export default function Player() {
             <Icon name="queue" />
             {upcomingCount > 0 && <span className="queue-badge">{upcomingCount > 99 ? '99+' : upcomingCount}</span>}
           </button>
+          <MiniPlayer />
         </div>
         <div className="progress">
           <span>{fmt(elapsed)}</span>

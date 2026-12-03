@@ -4,6 +4,7 @@ const paths = {
   search: <><circle cx="10.8" cy="10.8" r="6.3" /><path d="m15.5 15.5 4.2 4.2" /></>,
   close: <><path d="M7.2 7.2 16.8 16.8" /><path d="M16.8 7.2 7.2 16.8" /></>,
   check: <path d="m5.2 12.4 4.2 4.2L19 7" />,
+  miniPlayer: <><rect x="3.4" y="5" width="17.2" height="14" rx="2.6" /><rect x="11.6" y="11.4" width="6.6" height="5.2" rx="1.2" fill="currentColor" stroke="none" /></>,
   previous: <><path d="M6.4 5.5v13" /><path d="M18.2 7.1c0-.8-.9-1.3-1.6-.8L9.4 11.2c-.6.4-.6 1.2 0 1.6l7.2 4.9c.7.5 1.6 0 1.6-.8V7.1Z" fill="currentColor" stroke="none" /></>,
   next: <><path d="M17.6 5.5v13" /><path d="M5.8 7.1c0-.8.9-1.3 1.6-.8l7.2 4.9c.6.4.6 1.2 0 1.6l-7.2 4.9c-.7.5-1.6 0-1.6-.8V7.1Z" fill="currentColor" stroke="none" /></>,
   play: <path d="M8.3 5.6c0-.9 1-1.4 1.8-.9l8.2 5.5c.7.5.7 1.6 0 2.1l-8.2 5.5c-.8.5-1.8 0-1.8-.9V5.6Z" fill="currentColor" stroke="none" />,
