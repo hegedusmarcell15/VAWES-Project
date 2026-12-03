@@ -11,9 +11,13 @@ import { usePlayerActions, usePlayerState } from '../PlayerContext.jsx'
 import Cover, { resolveCoverSrc } from '../components/Cover.jsx'
 import Icon from '../components/Icon.jsx'
 import OwnerTag from '../components/OwnerTag.jsx'
-import AvatarGear from '../components/AvatarGear.jsx'
-import { ORNATE_FRAMES } from '../avatarArt.js'
 import ProfileCustomizer from '../components/ProfileCustomizer.jsx'
+import ProfileAvatar from '../profile/ProfileAvatar.jsx'
+import ProfileBackdrop from '../profile/ProfileBackdrop.jsx'
+import ProfileBanner from '../profile/ProfileBanner.jsx'
+import ProfileName from '../profile/ProfileName.jsx'
+import { DEFAULT_STYLE, normalizeStyle, styleEquals, uiText } from '../profile/catalog.js'
+import '../profile/profile.css'
 import ListeningNowCard from '../components/ListeningNowCard.jsx'
 
 const FRIEND_TEXT = {
@@ -24,7 +28,6 @@ const FRIEND_TEXT = {
   followsYou: { hu: 'Követ téged', en: 'Follows you', zh: '关注了你' },
 }
 const friendText = (key, language) => FRIEND_TEXT[key]?.[language] ?? FRIEND_TEXT[key].en
-import { DEFAULT_STYLE, normalizeStyle, styleEquals, uiText } from '../profileStyle.js'
 import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
 import { toast } from '../toast.js'
 
@@ -122,10 +125,7 @@ export default function ProfilePage() {
   const savedStyle = normalizeStyle(profile.style, profile.isOwner)
   const style = styleDraft ?? savedStyle
   const showOwnerTag = Boolean(profile.isOwner && style.showOwnerTag)
-  // Illustrated frames are round artwork, so they always sit on a circular avatar.
-  const ornateFrame = ORNATE_FRAMES.has(style.avatarFrame)
-  const avatarShape = ornateFrame ? 'circle' : style.avatarShape
-  const ringFrame = ornateFrame ? 'none' : style.avatarFrame
+  const picture = <SafeImage src={avatarSrc} fallback={<span className="pf-initial" aria-hidden="true">{initial}</span>} />
 
   const openCustomizer = () => { setEditingBio(false); setStyleDraft(savedStyle) }
   const closeCustomizer = () => setStyleDraft(null)
@@ -230,8 +230,9 @@ export default function ProfilePage() {
   }
 
   return (
-    <section className="profile-page" data-accent={style.accent} data-backdrop={style.backdrop}>
-      <header className={`profile-banner pf-bannered ${uploading === 'banner' ? 'is-busy' : ''}`} data-banner-frame={style.bannerFrame} data-banner-fx={style.bannerEffect}>
+    <section className="profile-page" data-accent={style.accent}>
+      <ProfileBackdrop backdrop={style.backdrop} />
+      <ProfileBanner style={style} className={uploading === 'banner' ? 'is-busy' : ''}>
         <SafeImage src={bannerSrc} />
         {isSelf && (
           <div className="profile-banner-actions">
@@ -244,42 +245,32 @@ export default function ProfilePage() {
             )}
           </div>
         )}
-      </header>
+      </ProfileBanner>
 
       <div className="profile-head">
-        {isSelf ? (
-          <div className="pf-avatar-wrap pf-ringed" data-frame={ringFrame} data-shape={avatarShape} data-gear={style.avatarGear}>
-            <AvatarGear frame={style.avatarFrame} gear={style.avatarGear} layer="back" />
-            <label className={`pf-avatar is-editable ${uploading === 'avatar' ? 'is-busy' : ''}`} title={t('changePhoto')}>
-              <SafeImage src={avatarSrc} fallback={<span className="pf-initial" aria-hidden="true">{initial}</span>} />
-              <span className="pf-avatar-label"><Icon name="upload" size={13} />{uploading === 'avatar' ? t('uploading') : t('changePhoto')}</span>
-              <input type="file" accept={IMAGE_ACCEPT} aria-label={t('changePhoto')} disabled={Boolean(uploading)} onChange={onFile('avatar')} />
-            </label>
-            {profile.avatarUrl && (
-              <button className="pf-avatar-remove" type="button" aria-label={t('removePhoto')} title={t('removePhoto')} disabled={Boolean(uploading)} onClick={() => removeImage('avatar')}>
-                <Icon name="close" size={12} />
-              </button>
+        <div className="pf-avatar-wrap">
+          <ProfileAvatar style={style}>
+            {isSelf ? (
+              <label className={`pf-avatar is-editable ${uploading === 'avatar' ? 'is-busy' : ''}`} title={t('changePhoto')}>
+                {picture}
+                <span className="pf-avatar-label"><Icon name="upload" size={13} />{uploading === 'avatar' ? t('uploading') : t('changePhoto')}</span>
+                <input type="file" accept={IMAGE_ACCEPT} aria-label={t('changePhoto')} disabled={Boolean(uploading)} onChange={onFile('avatar')} />
+              </label>
+            ) : (
+              <span className="pf-avatar">{picture}</span>
             )}
-            <AvatarGear frame={style.avatarFrame} gear={style.avatarGear} layer="front" />
-          </div>
-        ) : (
-          <div className="pf-avatar-wrap pf-ringed" data-frame={ringFrame} data-shape={avatarShape} data-gear={style.avatarGear}>
-            <AvatarGear frame={style.avatarFrame} gear={style.avatarGear} layer="back" />
-            <span className="pf-avatar">
-              <SafeImage src={avatarSrc} fallback={<span className="pf-initial" aria-hidden="true">{initial}</span>} />
-            </span>
-            <AvatarGear frame={style.avatarFrame} gear={style.avatarGear} layer="front" />
-          </div>
-        )}
+          </ProfileAvatar>
+          {isSelf && profile.avatarUrl && (
+            <button className="pf-avatar-remove" type="button" aria-label={t('removePhoto')} title={t('removePhoto')} disabled={Boolean(uploading)} onClick={() => removeImage('avatar')}>
+              <Icon name="close" size={12} />
+            </button>
+          )}
+        </div>
 
         <div className="profile-identity">
           <p className="profile-eyebrow">{t('profile')}</p>
           <div className="pf-name-row">
-            <h1 data-name-fx={style.nameEffect} data-text={profile.username} aria-label={profile.username} style={{ '--n': [...profile.username].length }}>
-              {style.nameEffect === 'wave'
-                ? [...profile.username].map((ch, i) => <span key={i} aria-hidden="true" style={{ '--i': i }}>{ch === ' ' ? '\u00a0' : ch}</span>)
-                : profile.username}
-            </h1>
+            <ProfileName name={profile.username} effect={style.nameEffect} />
             {showOwnerTag && <OwnerTag />}
             {!isSelf && profile.followsYou && !profile.isFriend && <span className="follows-you-tag">{friendText('followsYou', language)}</span>}
           </div>

@@ -1,5 +1,5 @@
 import { useLanguage } from '../LanguageContext.jsx'
-import { uiText } from '../profileStyle.js'
+import { uiText } from '../profile/catalog.js'
 
 // Animated "owner" badge: shimmering gold, pulsing glow and floating sparkles.
 export default function OwnerTag() {
