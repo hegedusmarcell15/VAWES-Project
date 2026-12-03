@@ -1,3 +1,9 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Vawes.Models;
 using Vawes.Services;
 using Xunit;
 
@@ -75,5 +81,63 @@ public class ProfileTagsTests
         Assert.Null(ProfileTags.SanitizeShown(null));
         Assert.Equal([], ProfileTags.SanitizeShown([])!);
         Assert.Equal(["vip", "early", "curator"], ProfileTags.SanitizeShown(["vip", "vip", "nope", "early", "curator", "repeat"])!);
+    }
+
+    private static async Task<(HttpClient Client, int Id)> SignIn(VawesApplicationFactory factory, string name)
+    {
+        var client = factory.CreateClient();
+        var registered = await client.PostAsJsonAsync("/api/auth/register", new { username = name, email = $"{name}@example.com", password = "StrongPass123" });
+        Assert.Equal(HttpStatusCode.Created, registered.StatusCode);
+        var login = await client.PostAsJsonAsync("/api/auth/login", new { identifier = name, password = "StrongPass123", rememberMe = false });
+        client.DefaultRequestHeaders.Add("Cookie", login.Headers.GetValues("Set-Cookie").First().Split(';')[0]);
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/auth/me");
+        return (client, me.GetProperty("user").GetProperty("id").GetInt32());
+    }
+
+    private static async Task<int> SeedSong(VawesApplicationFactory factory)
+    {
+        using var scope = factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<VaweContext>();
+        var song = new Song
+        {
+            Title = "Loop",
+            Artist = new Artist { Name = "Looper", CreatedAt = DateTime.UtcNow },
+            DurationSec = 42,
+            FilePath = "uploads/loop.mp3",
+            UploadedAt = DateTime.UtcNow,
+        };
+        context.Songs.Add(song);
+        await context.SaveChangesAsync();
+        return song.Id;
+    }
+
+    private static async Task<T> WithContext<T>(VawesApplicationFactory factory, Func<VaweContext, Task<T>> work)
+    {
+        using var scope = factory.Services.CreateScope();
+        return await work(scope.ServiceProvider.GetRequiredService<VaweContext>());
+    }
+
+    [Fact]
+    public async Task RecordingAPlayAddsToTheLastingCount()
+    {
+        using var factory = new VawesApplicationFactory();
+        var (client, userId) = await SignIn(factory, "looper");
+        var songId = await SeedSong(factory);
+
+        var played = await client.PostAsync($"/api/playback/{songId}/play", null);
+        Assert.Equal(HttpStatusCode.OK, played.StatusCode);
+        Assert.Equal(1, await WithContext(factory, async c => (await c.Users.AsNoTracking().SingleAsync(u => u.Id == userId)).PlayCount));
+
+        // The same song again within five minutes is not a new play.
+        await client.PostAsync($"/api/playback/{songId}/play", null);
+        Assert.Equal(1, await WithContext(factory, async c => (await c.Users.AsNoTracking().SingleAsync(u => u.Id == userId)).PlayCount));
+
+        // Clearing the history removes the rows but never the count.
+        await WithContext(factory, async c =>
+        {
+            c.RecentlyPlayed.RemoveRange(c.RecentlyPlayed.Where(r => r.UserId == userId));
+            return await c.SaveChangesAsync();
+        });
+        Assert.Equal(1, await WithContext(factory, async c => (await c.Users.AsNoTracking().SingleAsync(u => u.Id == userId)).PlayCount));
     }
 }
