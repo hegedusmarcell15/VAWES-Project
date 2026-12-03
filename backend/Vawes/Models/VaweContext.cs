@@ -147,6 +147,7 @@ public partial class VaweContext : DbContext
             entity.Property(e => e.IsOwner).HasColumnName("is_owner");
             entity.Property(e => e.ProfileStyle).HasMaxLength(600).HasColumnName("profile_style");
             entity.Property(e => e.LastSeenVersion).HasMaxLength(20).HasColumnName("last_seen_version");
+            entity.Property(e => e.ShareListening).HasColumnName("share_listening");
             entity.Property(e => e.AvatarUrl).HasMaxLength(500).HasColumnName("avatar_url");
             entity.Property(e => e.CoverUrl).HasMaxLength(500).HasColumnName("cover_url");
             entity.Property(e => e.Bio).HasMaxLength(500).HasColumnName("bio");

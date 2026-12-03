@@ -22,6 +22,9 @@ public partial class User
     /// <summary>Newest app version whose "What's new" log this user has dismissed.</summary>
     public string? LastSeenVersion { get; set; }
 
+    /// <summary>Whether others can see what this user is playing and listen along.</summary>
+    public bool ShareListening { get; set; } = true;
+
     public string? AvatarUrl { get; set; }
 
     public string? CoverUrl { get; set; }

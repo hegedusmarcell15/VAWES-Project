@@ -163,6 +163,13 @@ if (!string.IsNullOrWhiteSpace(dataProtectionPath))
             });
 
             builder.Services.AddControllers();
+
+            // Live "Listening now" / "Listen along" (in memory, single API instance).
+            builder.Services.AddSignalR();
+            builder.Services.AddSingleton(TimeProvider.System);
+            builder.Services.AddSingleton<Vawes.Services.ListeningSessions>();
+            builder.Services.AddSingleton<Vawes.Hubs.ListeningNotifier>();
+            builder.Services.AddHostedService<Vawes.Hubs.ListeningSweeper>();
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
 
@@ -197,6 +204,7 @@ if (!string.IsNullOrWhiteSpace(dataProtectionPath))
             app.UseAuthorization();
 
             app.MapControllers();
+            app.MapHub<Vawes.Hubs.ListeningHub>("/api/hubs/listening");
             app.MapOpenApi();
             app.MapScalarApiReference();
 
