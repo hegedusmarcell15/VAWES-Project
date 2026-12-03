@@ -181,6 +181,14 @@ if (!string.IsNullOrWhiteSpace(dataProtectionPath))
     	return;
 	}
 
+            // Bring the database up to date with the code before serving requests.
+            using (var scope = app.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<VaweContext>();
+                var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+                await Vawes.Services.SchemaUpgrades.EnsureAsync(db, logger);
+            }
+
             app.UseHttpsRedirection();
 
             app.UseCors("Frontend");

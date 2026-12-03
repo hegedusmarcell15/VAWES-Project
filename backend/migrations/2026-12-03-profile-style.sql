@@ -1,6 +1,6 @@
 -- Profile customization: per-user style JSON + owner flag on `users`.
 -- Safe to run any number of times: each column is only added when it is missing.
--- Applied automatically by backend/deploy.sh.
+-- The API also applies this itself on startup (Services/SchemaUpgrades.cs); deploy.sh runs it too.
 
 SET @has_owner := (SELECT COUNT(*) FROM information_schema.COLUMNS
   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'is_owner');
