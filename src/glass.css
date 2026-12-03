@@ -386,9 +386,9 @@ tr.row:not(.is-dragging):hover .track-menu-trigger{opacity:1}
   mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite:exclude}
 tr.row.playing .cover-ring::before{opacity:.5}
 tr.row:has(.playing-bars.is-playing) .cover-ring{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--cyan) 35%,transparent))}
-tr.row:has(.playing-bars.is-playing) .cover-ring::before{opacity:.95; animation:ring-spin 5.5s linear infinite}
+tr.row:has(.playing-bars.is-playing) .cover-ring::before{opacity:.95; animation:cover-ring-spin 5.5s linear infinite}
 tr.row:has(.playing-bars.is-playing) td:first-child{animation:row-bar-breathe 2.8s ease-in-out infinite}
-@keyframes ring-spin{to{--ring-angle:360deg}}
+@keyframes cover-ring-spin{to{--ring-angle:360deg}}
 @keyframes row-bar-breathe{
   0%,100%{box-shadow:inset 3px 0 0 color-mix(in srgb,var(--cyan) 50%,transparent)}
   50%{box-shadow:inset 3px 0 0 var(--cyan)}}
@@ -1279,6 +1279,7 @@ button.track-info:hover .track-info-open{opacity:1; transform:translateY(-2px)}
 @keyframes fx-flash{0%,90%,100%{opacity:0}91%{opacity:.75}93%{opacity:.1}95%{opacity:.55}}
 @keyframes fx-embers{to{background-position:0 -120px,0 -160px,0 0}}
 @keyframes fx-clouds{to{background-position:-360px 0,-540px 0}}
+@media (prefers-reduced-motion:reduce){[data-banner-fx=lightning]::before{opacity:.35}}
 .profile-banner.pf-bannered .profile-banner-actions{z-index:3}
 .pfc-banner{display:block;position:relative;width:100%;height:32px;border-radius:8px;background:linear-gradient(135deg,color-mix(in srgb,var(--violet) 40%,#222),#15151f);overflow:hidden}
 .pfc-banner.pf-bannered{animation:ring-spin 6s linear infinite}
