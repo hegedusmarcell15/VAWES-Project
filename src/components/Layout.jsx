@@ -22,7 +22,7 @@ export default function Layout() {
   const { catalog, status, error, addToPlaylist } = useCatalog()
   const { user, logout, refreshUser } = useAuth()
   const { language, setLanguage, t, playlistName } = useLanguage()
-  const { theme, setTheme, customTheme, updateCustomColor, themes } = useTheme()
+  const { theme, setTheme, customTheme, updateCustomColor, themes, christmas, setChristmas } = useTheme()
   const { speed, sleepMinutes, sleepRemaining, resume } = usePlayerState()
   const { setSpeed, setSleepTimer, setResume } = usePlayerActions()
   const navigate = useNavigate()
@@ -388,6 +388,23 @@ export default function Layout() {
               <button className="appearance-close" type="button" aria-label={t('close')} onClick={() => setAppearanceOpen(false)}><Icon name="close" size={17} /></button>
             </div>
             <p className="appearance-copy">{t('appearanceDescription')}</p>
+            <div className="appearance-row xmas-row">
+              <span><strong>🎄 {t('christmasMode')}</strong><small>{t('christmasModeDescription')}</small></span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={christmas}
+                aria-label={t('christmasMode')}
+                className={`switch ${christmas ? 'on' : ''}`}
+                onClick={() => {
+                  setChristmas(!christmas)
+                  if (!christmas) toast(t('christmasOn'))
+                }}
+              >
+                <span className="switch-thumb" />
+              </button>
+            </div>
+            {christmas && <p className="appearance-copy xmas-note">{t('christmasThemeNote')}</p>}
             <div className="theme-grid">
               {Object.entries(themes).map(([id, option]) => (
                 <button

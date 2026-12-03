@@ -18,6 +18,23 @@ function readTheme() {
   }
 }
 
+// Festive mode: an explicit choice always wins; with no choice it is on during the holidays.
+function seasonalDefault() {
+  const now = new Date()
+  return now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 6)
+}
+
+function readChristmas() {
+  try {
+    const saved = localStorage.getItem('vawes-christmas')
+    if (saved === 'on') return true
+    if (saved === 'off') return false
+  } catch {
+    // Fall through to the seasonal default.
+  }
+  return seasonalDefault()
+}
+
 function readCustomTheme() {
   try {
     const saved = JSON.parse(localStorage.getItem('vawes-custom-theme') ?? 'null')
@@ -31,16 +48,26 @@ function readCustomTheme() {
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(readTheme)
   const [customTheme, setCustomTheme] = useState(readCustomTheme)
+  const [christmas, setChristmasState] = useState(readChristmas)
 
   useLayoutEffect(() => {
-    applyTheme(theme, customTheme)
+    applyTheme(christmas ? 'christmas' : theme, customTheme)
     try {
       localStorage.setItem('vawes-theme', theme)
       localStorage.setItem('vawes-custom-theme', JSON.stringify(customTheme))
     } catch {
       // Theme selection still works when storage is unavailable.
     }
-  }, [theme, customTheme])
+  }, [theme, customTheme, christmas])
+
+  const setChristmas = useCallback((next) => {
+    setChristmasState(next)
+    try {
+      localStorage.setItem('vawes-christmas', next ? 'on' : 'off')
+    } catch {
+      // The toggle still works for this session.
+    }
+  }, [])
 
   const updateCustomColor = useCallback((key, value) => {
     if (!/^#[0-9a-f]{6}$/i.test(value)) return
@@ -55,8 +82,10 @@ export function ThemeProvider({ children }) {
     setCustomTheme,
     updateCustomColor,
     themes: THEMES,
-    resolvedTheme: resolveTheme(theme, customTheme),
-  }), [theme, customTheme, updateCustomColor])
+    christmas,
+    setChristmas,
+    resolvedTheme: resolveTheme(christmas ? 'christmas' : theme, customTheme),
+  }), [theme, customTheme, christmas, setChristmas, updateCustomColor])
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }

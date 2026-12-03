@@ -12,6 +12,7 @@ import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import { useAuth } from '../AuthContext.jsx'
 import Icon from '../components/Icon.jsx'
+import ChristmasBanner from '../components/ChristmasBanner.jsx'
 import { clearRecentlyPlayed, fetchRecentlyPlayed } from '../api/client.js'
 import { RECENT_EVENT, resolveRecentIds, resolveRecentSongs } from '../recentUtils.js'
 
@@ -115,6 +116,8 @@ function DiscoverHome() {
           {avatar ? <img src={avatar} alt="" /> : <span />}
         </div>
       </section>
+
+      <ChristmasBanner />
 
       <section className="discover-section">
         <div className="section-heading">

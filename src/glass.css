@@ -1327,6 +1327,48 @@ button.track-info:hover .track-info-open{opacity:1; transform:translateY(-2px)}
 @media (max-width:640px){.pf-customizer{top:auto;left:.5rem;right:.5rem;bottom:calc(.5rem + env(safe-area-inset-bottom));width:auto;max-height:68dvh}}
 @media (prefers-reduced-motion:reduce){.pf-ringed,.pf-ringed::before,.pf-ringed::after,.pf-avatar *,.pfc-av-in *,.pf-bannered,.pf-bannered::before,.pf-bannered::after,.pf-gear .gear-bob,.owner-tag,.owner-tag::after,.owner-tag-crown,.owner-spark,[data-name-fx],[data-name-fx]::before,[data-name-fx]::after,[data-name-fx] span,.profile-page::before,.pf-customizer{animation:none!important}.owner-spark{display:none}[data-name-fx=typewriter]{width:auto}}
 
+/* ===== Christmas mode (html[data-theme="christmas"]) ===== */
+@keyframes xl-twinkle{0%,100%{opacity:1;box-shadow:0 0 10px 3px var(--c)}50%{opacity:.5;box-shadow:0 0 4px 1px var(--c)}}
+@keyframes xmas-bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-5px) rotate(4deg)}}
+@keyframes xmas-stripes{to{background-position:17px 0}}
+
+.xmas-snow{position:fixed;inset:0;width:100%;height:100%;z-index:15;pointer-events:none}
+
+/* string lights: scalloped wire with a hanging bulb under each swag */
+.xmas-lights{position:fixed;top:0;left:0;right:0;height:34px;z-index:16;pointer-events:none;display:grid;grid-auto-flow:column;grid-auto-columns:48px;justify-content:center;overflow:hidden}
+.xl-bulb{position:relative;display:block;height:34px}
+.xl-bulb::before{content:'';position:absolute;top:-14px;left:0;right:0;height:22px;border-bottom:2px solid rgba(6,10,8,.9);border-radius:0 0 50% 50% / 0 0 100% 100%}
+.xl-bulb::after{content:'';position:absolute;left:50%;top:8px;width:10px;height:18px;margin-left:-5px;border-radius:50% 50% 50% 50% / 40% 40% 60% 60%;background:linear-gradient(#1b1f1c,#1b1f1c) 50% 0/6px 5px no-repeat,var(--c);box-shadow:0 0 10px 3px var(--c);animation:xl-twinkle 1.9s ease-in-out infinite;animation-delay:calc(var(--i) * -.37s)}
+.xl-bulb:nth-child(5n+1){--c:#ff3b4e}.xl-bulb:nth-child(5n+2){--c:#ffd34d}.xl-bulb:nth-child(5n+3){--c:#3ddc84}.xl-bulb:nth-child(5n+4){--c:#4da6ff}.xl-bulb:nth-child(5n+5){--c:#ff7bd5}
+
+/* logo gets a Santa hat */
+html[data-theme="christmas"] .brand{position:relative;display:inline-block}
+html[data-theme="christmas"] .brand::before{content:'';position:absolute;left:-11px;top:-15px;width:32px;height:24px;transform:rotate(-16deg);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 48'%3E%3Cpath d='M6 38C10 14 30 2 52 10C46 14 44 22 46 30Z' fill='%23e0384a'/%3E%3Crect x='2' y='32' width='46' height='12' rx='6' fill='%23fff'/%3E%3Ccircle cx='54' cy='10' r='7' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;pointer-events:none}
+
+/* candy-cane progress bar, striped and marching while playing */
+html[data-theme="christmas"] .timeline-glow{background:repeating-linear-gradient(-45deg,#e0384a 0 6px,#fff 6px 12px);background-size:17px 100%;box-shadow:0 0 8px rgba(224,56,74,.55)}
+html[data-theme="christmas"] .timeline-shell.is-playing .timeline-glow{animation:xmas-stripes .7s linear infinite}
+html[data-theme="christmas"] .timeline::-webkit-slider-thumb{background:#fff;border-color:#e0384a}
+
+/* a drift of snow along the top of the player */
+html[data-theme="christmas"] .player::before{content:'';position:absolute;left:9%;right:9%;top:-8px;height:12px;z-index:3;pointer-events:none;background:radial-gradient(circle at 50% 100%,#fff 0 6px,transparent 6.6px) 0 0/16px 12px repeat-x;filter:drop-shadow(0 -1px 1px rgba(0,0,0,.25))}
+
+html[data-theme="christmas"] ::selection{background:#e0384a;color:#fff}
+html[data-theme="christmas"] .eyebrow{color:#f2c14e}
+
+/* Home banner */
+.xmas-banner{position:relative;display:flex;align-items:center;gap:1.1rem;margin:0 -.4rem 1.6rem;padding:1rem 1.4rem;overflow:hidden;border:1px solid rgba(255,230,200,.2);border-radius:20px;background:linear-gradient(120deg,rgba(224,56,74,.32),rgba(52,179,106,.24))}
+.xmas-banner::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(-45deg,rgba(255,255,255,.07) 0 10px,transparent 10px 20px);pointer-events:none}
+.xmas-banner>*{position:relative}
+.xmas-banner-tree{font-size:2.6rem;line-height:1;animation:xmas-bob 2.8s ease-in-out infinite}
+.xmas-banner-copy{flex:1;min-width:0}
+.xmas-banner-copy h2{margin:.1rem 0 .15rem;font-size:1.5rem}
+.xmas-banner-copy p{margin:0}
+.xmas-banner-copy p:last-child{color:var(--app-muted);font-size:.86rem}
+.xmas-note{margin-top:-.2rem;font-size:.78rem}
+@media (max-width:640px){.xmas-banner{flex-wrap:wrap}.xmas-lights{height:30px}}
+@media (prefers-reduced-motion:reduce){.xl-bulb::after,.xmas-banner-tree,html[data-theme="christmas"] .timeline-shell.is-playing .timeline-glow{animation:none!important}}
+
 @media (prefers-reduced-motion:reduce){
   .lyrics-panel::before{animation:none}
   .lyrics-viewport{scroll-behavior:auto}

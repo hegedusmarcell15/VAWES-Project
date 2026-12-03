@@ -193,6 +193,35 @@ export function relativeLuminance(hex) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
+// Built-in festive palette. It is applied by the Christmas toggle, not listed in THEMES,
+// so it never shows up as a regular choice in the theme picker.
+export const CHRISTMAS_THEME = {
+  label: 'Christmas',
+  labelKey: 'christmasMode',
+  christmas: true,
+  isLight: false,
+  background: '#0d1f17',
+  ink: '#f6efe4',
+  muted: '#b4c3b4',
+  accent: '#e0384a',
+  accent2: '#34b36a',
+  surface: 'rgba(255,240,222,.06)',
+  surface2: 'rgba(255,240,222,.025)',
+  rim: 'rgba(255,225,190,.17)',
+  rimSoft: 'rgba(255,225,190,.08)',
+  shadow: 'rgba(2,10,6,.4)',
+  palette: {
+    violet: '#e0384a',
+    cyan: '#34b36a',
+    pink: '#f2c14e',
+    orange: '#ff9a4d',
+    green: '#4cd68a',
+    blue: '#8fd3f4',
+    yellow: '#ffd86b',
+    red: '#ff5a68',
+  },
+}
+
 export function resolveTheme(themeId, customTheme = DEFAULT_CUSTOM_THEME) {
   if (themeId === 'custom') {
     const background = /^#[0-9a-f]{6}$/i.test(customTheme.background) ? customTheme.background : DEFAULT_CUSTOM_THEME.background
@@ -221,6 +250,7 @@ export function resolveTheme(themeId, customTheme = DEFAULT_CUSTOM_THEME) {
       },
     }
   }
+  if (themeId === 'christmas') return CHRISTMAS_THEME
   return Object.hasOwn(THEMES, themeId) ? THEMES[themeId] : THEMES[DEFAULT_THEME]
 }
 
@@ -246,7 +276,7 @@ export function applyTheme(themeId, customTheme) {
   // Text on accent-filled controls (e.g. the sign-in button): pick whichever of white/near-black reads better.
   const accentStops = [theme.palette.violet, mixHex(theme.palette.cyan, theme.palette.violet, 0.7)]
   const accentLuminance = accentStops.reduce((sum, hex) => sum + relativeLuminance(hex), 0) / accentStops.length
-  variables['--accent-ink'] = accentLuminance > 0.179 ? '#0b0d10' : '#ffffff'
+  variables['--accent-ink'] = theme.christmas || accentLuminance <= 0.179 ? '#ffffff' : '#0b0d10'
   Object.entries(variables).forEach(([name, value]) => root.style.setProperty(name, value))
   root.dataset.theme = themeId
   root.dataset.themeTone = theme.isLight ? 'light' : 'dark'
