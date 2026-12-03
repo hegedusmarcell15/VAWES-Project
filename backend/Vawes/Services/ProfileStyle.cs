@@ -5,7 +5,10 @@ namespace Vawes.Services;
 /// <summary>Cosmetic profile choices. Everything is validated against a whitelist.</summary>
 public sealed class ProfileStyleDto
 {
+    public string AvatarShape { get; set; } = "circle";
     public string AvatarFrame { get; set; } = "none";
+    public string AvatarGear { get; set; } = "none";
+    public string Backdrop { get; set; } = "none";
     public string BannerFrame { get; set; } = "none";
     public string BannerEffect { get; set; } = "none";
     public string NameEffect { get; set; } = "none";
@@ -17,16 +20,22 @@ public sealed class ProfileStyleDto
 public static class ProfileStyleCatalog
 {
     // Keep these ids in sync with src/profileStyle.js. Ids starting with "owner-" are owner-only.
+    private static readonly HashSet<string> AvatarShapes = new()
+        { "circle", "squircle", "hexagon", "diamond", "star", "blob" };
     private static readonly HashSet<string> AvatarFrames = new()
-        { "none", "aurora", "sunset", "neon", "rainbow", "pulse", "ice", "gold", "owner-inferno", "owner-royal" };
+        { "none", "aurora", "sunset", "neon", "rainbow", "pulse", "ice", "gold", "marquee", "ticks", "film", "candy", "holo", "vinyl", "glitch", "halftone", "orbit", "owner-inferno", "owner-royal" };
+    private static readonly HashSet<string> AvatarGears = new()
+        { "none", "halo", "ears", "headphones", "horns", "party", "owner-crown" };
     private static readonly HashSet<string> BannerFrames = new()
-        { "none", "glow", "aurora", "neon", "gold", "owner-royal" };
+        { "none", "glow", "aurora", "neon", "gold", "rainbow", "hazard", "double", "corners", "owner-royal" };
     private static readonly HashSet<string> BannerEffects = new()
-        { "none", "aurora", "sparkle", "scanlines", "vignette" };
+        { "none", "aurora", "sparkle", "scanlines", "vignette", "rain", "snow", "waves", "grid", "grain", "halftone" };
     private static readonly HashSet<string> NameEffects = new()
-        { "none", "gradient", "glow", "shimmer", "owner-flame" };
+        { "none", "gradient", "glow", "shimmer", "outline", "retro3d", "glitch", "typewriter", "wave", "rainbow", "chrome", "flicker", "serif", "script", "owner-flame" };
     private static readonly HashSet<string> Accents = new()
         { "violet", "cyan", "pink", "orange", "green", "red", "gold", "white" };
+    private static readonly HashSet<string> Backdrops = new()
+        { "none", "dots", "grid", "stripes", "plasma", "confetti" };
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -39,7 +48,10 @@ public static class ProfileStyleCatalog
 
     public static ProfileStyleDto Sanitize(ProfileStyleDto? input, bool isOwner) => new()
     {
+        AvatarShape = Pick(input?.AvatarShape, AvatarShapes, "circle", isOwner),
         AvatarFrame = Pick(input?.AvatarFrame, AvatarFrames, "none", isOwner),
+        AvatarGear = Pick(input?.AvatarGear, AvatarGears, "none", isOwner),
+        Backdrop = Pick(input?.Backdrop, Backdrops, "none", isOwner),
         BannerFrame = Pick(input?.BannerFrame, BannerFrames, "none", isOwner),
         BannerEffect = Pick(input?.BannerEffect, BannerEffects, "none", isOwner),
         NameEffect = Pick(input?.NameEffect, NameEffects, "none", isOwner),

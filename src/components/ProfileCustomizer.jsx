@@ -1,20 +1,41 @@
+import { useState } from 'react'
 import { useLanguage } from '../LanguageContext.jsx'
 import Icon from './Icon.jsx'
-import { OPTION_GROUPS, isOwnerOnly, labelFor, uiText } from '../profileStyle.js'
+import AvatarGear from './AvatarGear.jsx'
+import { OPTION_GROUPS, TABS, isOwnerOnly, labelFor, uiText } from '../profileStyle.js'
 
 // Little visual sample for each option so people choose by looking, not reading.
-function Swatch({ group, id, initial }) {
+function Swatch({ group, id, initial, draft }) {
   if (group === 'accent') return <span className="pfc-dot" data-accent={id} />
+  if (group === 'avatarShape') return <span className="pfc-shape" data-shape={id} />
   if (group === 'avatarFrame') {
-    return <span className="pfc-avatar pf-ringed" data-frame={id}><span>{initial}</span></span>
+    return (
+      <span className="pfc-avatar pf-ringed" data-frame={id} data-shape={draft.avatarShape}>
+        <span className="pfc-av-in"><span>{initial}</span></span>
+      </span>
+    )
+  }
+  if (group === 'avatarGear') {
+    return (
+      <span className="pfc-avatar pfc-has-gear pf-ringed" data-frame="none" data-shape="circle">
+        <span className="pfc-av-in"><span>{initial}</span></span>
+        <AvatarGear id={id} />
+      </span>
+    )
   }
   if (group === 'bannerFrame') return <span className="pfc-banner pf-bannered" data-banner-frame={id} />
   if (group === 'bannerEffect') return <span className="pfc-banner pf-bannered" data-banner-fx={id} />
-  return <span className="pfc-name" data-name-fx={id}>Aa</span>
+  if (group === 'backdrop') return <span className="pfc-back" data-backdrop={id} />
+  const text = id === 'wave'
+    ? ['A', 'a'].map((ch, i) => <span key={i} style={{ '--i': i }}>{ch}</span>)
+    : 'Aa'
+  return <span className="pfc-name" data-name-fx={id} data-text="Aa" style={{ '--n': 2 }}>{text}</span>
 }
 
 export default function ProfileCustomizer({ draft, isOwner, initial, busy, dirty, onChange, onSave, onCancel, onReset }) {
   const { language } = useLanguage()
+  const [tab, setTab] = useState('avatar')
+  const groups = OPTION_GROUPS.filter((group) => group.tab === tab)
   return (
     <aside className="pf-customizer" role="dialog" aria-label={uiText('title', language)}>
       <header className="pfc-head">
@@ -22,11 +43,19 @@ export default function ProfileCustomizer({ draft, isOwner, initial, busy, dirty
           <strong>{uiText('title', language)}</strong>
           <small>{uiText('hint', language)}</small>
         </div>
-        <button className="pfc-close" type="button" onClick={onCancel} aria-label={uiText('close', language)}><Icon name="close" size={16} /></button>
+        <button className="pfc-close" type="button" onClick={onCancel} aria-label="Close"><Icon name="close" size={16} /></button>
       </header>
 
+      <div className="pfc-tabs" role="tablist">
+        {TABS.map((item) => (
+          <button key={item.key} type="button" role="tab" aria-selected={tab === item.key} className={`pfc-tab ${tab === item.key ? 'on' : ''}`} onClick={() => setTab(item.key)}>
+            {labelFor(item.title, language)}
+          </button>
+        ))}
+      </div>
+
       <div className="pfc-body">
-        {OPTION_GROUPS.map((group) => (
+        {groups.map((group) => (
           <section key={group.key} className="pfc-group" data-group={group.key}>
             <h3>{labelFor(group.title, language)}</h3>
             <div className="pfc-options">
@@ -43,7 +72,7 @@ export default function ProfileCustomizer({ draft, isOwner, initial, busy, dirty
                     title={locked ? uiText('ownerOnly', language) : labelFor(label, language)}
                     onClick={() => onChange({ [group.key]: id })}
                   >
-                    <Swatch group={group.key} id={id} initial={initial} />
+                    <Swatch group={group.key} id={id} initial={initial} draft={draft} />
                     <span className="pfc-label">{labelFor(label, language)}</span>
                     {isOwnerOnly(id) && <span className="pfc-crown" aria-hidden="true">♛</span>}
                   </button>
@@ -53,7 +82,7 @@ export default function ProfileCustomizer({ draft, isOwner, initial, busy, dirty
           </section>
         ))}
 
-        {isOwner && (
+        {isOwner && tab === 'name' && (
           <label className="pfc-toggle">
             <input type="checkbox" checked={draft.showOwnerTag} onChange={(event) => onChange({ showOwnerTag: event.target.checked })} />
             <span>{uiText('ownerTag', language)}</span>
@@ -64,8 +93,8 @@ export default function ProfileCustomizer({ draft, isOwner, initial, busy, dirty
       <footer className="pfc-foot">
         <button className="chip" type="button" onClick={onReset} disabled={busy}>{uiText('reset', language)}</button>
         <span className="pfc-spacer" />
-        <button className="chip" type="button" onClick={onCancel} disabled={busy}>{uiText('cancel', language)}</button>
-        <button className="chip on" type="button" onClick={onSave} disabled={busy || !dirty}>{uiText('save', language)}</button>
+        <button className="chip" type="button" onClick={onCancel} disabled={busy}>{language === 'hu' ? 'Mégse' : language === 'zh' ? '取消' : 'Cancel'}</button>
+        <button className="chip on" type="button" onClick={onSave} disabled={busy || !dirty}>{language === 'hu' ? 'Mentés' : language === 'zh' ? '保存' : 'Save'}</button>
       </footer>
     </aside>
   )

@@ -11,6 +11,7 @@ import { usePlayerActions, usePlayerState } from '../PlayerContext.jsx'
 import Cover, { resolveCoverSrc } from '../components/Cover.jsx'
 import Icon from '../components/Icon.jsx'
 import OwnerTag from '../components/OwnerTag.jsx'
+import AvatarGear from '../components/AvatarGear.jsx'
 import ProfileCustomizer from '../components/ProfileCustomizer.jsx'
 import { DEFAULT_STYLE, normalizeStyle, styleEquals, uiText } from '../profileStyle.js'
 import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
@@ -209,7 +210,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <section className="profile-page" data-accent={style.accent}>
+    <section className="profile-page" data-accent={style.accent} data-backdrop={style.backdrop}>
       <header className={`profile-banner pf-bannered ${uploading === 'banner' ? 'is-busy' : ''}`} data-banner-frame={style.bannerFrame} data-banner-fx={style.bannerEffect}>
         <SafeImage src={bannerSrc} />
         {isSelf && (
@@ -227,7 +228,7 @@ export default function ProfilePage() {
 
       <div className="profile-head">
         {isSelf ? (
-          <div className="pf-avatar-wrap pf-ringed" data-frame={style.avatarFrame}>
+          <div className="pf-avatar-wrap pf-ringed" data-frame={style.avatarFrame} data-shape={style.avatarShape}>
             <label className={`pf-avatar is-editable ${uploading === 'avatar' ? 'is-busy' : ''}`} title={t('changePhoto')}>
               <SafeImage src={avatarSrc} fallback={<span className="pf-initial" aria-hidden="true">{initial}</span>} />
               <span className="pf-avatar-label"><Icon name="upload" size={13} />{uploading === 'avatar' ? t('uploading') : t('changePhoto')}</span>
@@ -238,19 +239,25 @@ export default function ProfilePage() {
                 <Icon name="close" size={12} />
               </button>
             )}
+            <AvatarGear id={style.avatarGear} />
           </div>
         ) : (
-          <div className="pf-avatar-wrap pf-ringed" data-frame={style.avatarFrame}>
+          <div className="pf-avatar-wrap pf-ringed" data-frame={style.avatarFrame} data-shape={style.avatarShape}>
             <span className="pf-avatar">
               <SafeImage src={avatarSrc} fallback={<span className="pf-initial" aria-hidden="true">{initial}</span>} />
             </span>
+            <AvatarGear id={style.avatarGear} />
           </div>
         )}
 
         <div className="profile-identity">
           <p className="profile-eyebrow">{t('profile')}</p>
           <div className="pf-name-row">
-            <h1 data-name-fx={style.nameEffect}>{profile.username}</h1>
+            <h1 data-name-fx={style.nameEffect} data-text={profile.username} aria-label={profile.username} style={{ '--n': [...profile.username].length }}>
+              {style.nameEffect === 'wave'
+                ? [...profile.username].map((ch, i) => <span key={i} aria-hidden="true" style={{ '--i': i }}>{ch === ' ' ? '\u00a0' : ch}</span>)
+                : profile.username}
+            </h1>
             {showOwnerTag && <OwnerTag />}
           </div>
           <div className="profile-stats">

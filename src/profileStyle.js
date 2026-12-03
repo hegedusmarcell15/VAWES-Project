@@ -2,7 +2,10 @@
 // Ids starting with "owner-" are owner-only; the server enforces this too.
 
 export const DEFAULT_STYLE = {
+  avatarShape: 'circle',
   avatarFrame: 'none',
+  avatarGear: 'none',
+  backdrop: 'none',
   bannerFrame: 'none',
   bannerEffect: 'none',
   nameEffect: 'none',
@@ -12,53 +15,105 @@ export const DEFAULT_STYLE = {
 
 const L = (hu, en, zh) => ({ hu, en, zh })
 
+export const TABS = [
+  { key: 'avatar', title: L('Profilkép', 'Avatar', '头像') },
+  { key: 'banner', title: L('Borító', 'Banner', '横幅') },
+  { key: 'name', title: L('Név', 'Name', '名称') },
+  { key: 'page', title: L('Oldal', 'Page', '页面') },
+]
+
+const NONE = ['none', L('Nincs', 'None', '无')]
+
 export const OPTION_GROUPS = [
   {
-    key: 'accent',
-    title: L('Kiemelő szín', 'Accent color', '强调色'),
+    key: 'avatarShape', tab: 'avatar',
+    title: L('Profilkép alak', 'Avatar shape', '头像形状'),
     options: [
-      ['violet', L('Lila', 'Violet', '紫罗兰')], ['cyan', L('Ciánkék', 'Cyan', '青色')],
-      ['pink', L('Rózsaszín', 'Pink', '粉色')], ['orange', L('Narancs', 'Orange', '橙色')],
-      ['green', L('Zöld', 'Green', '绿色')], ['red', L('Piros', 'Red', '红色')],
-      ['gold', L('Arany', 'Gold', '金色')], ['white', L('Fehér', 'White', '白色')],
+      ['circle', L('Kör', 'Circle', '圆形')], ['squircle', L('Lekerekített', 'Squircle', '圆角方形')],
+      ['hexagon', L('Hatszög', 'Hexagon', '六边形')], ['diamond', L('Gyémánt', 'Diamond', '菱形')],
+      ['star', L('Csillag', 'Star', '星形')], ['blob', L('Folt', 'Blob', '气泡')],
     ],
   },
   {
-    key: 'avatarFrame',
+    key: 'avatarFrame', tab: 'avatar',
     title: L('Profilkép keret', 'Avatar frame', '头像边框'),
     options: [
-      ['none', L('Nincs', 'None', '无')], ['aurora', L('Sarki fény', 'Aurora', '极光')],
+      NONE, ['aurora', L('Sarki fény', 'Aurora', '极光')],
       ['sunset', L('Naplemente', 'Sunset', '日落')], ['neon', L('Neon', 'Neon', '霓虹')],
       ['rainbow', L('Szivárvány', 'Rainbow', '彩虹')], ['pulse', L('Pulzus', 'Pulse', '脉冲')],
       ['ice', L('Jég', 'Ice', '冰')], ['gold', L('Arany', 'Gold', '金')],
-      ['owner-inferno', L('Pokol', 'Inferno', '地狱火')], ['owner-royal', L('Királyi', 'Royal', '皇家')],
+      ['marquee', L('Fényfüzér', 'Marquee', '跑马灯')], ['ticks', L('Radar', 'Radar', '雷达')],
+      ['film', L('Filmszalag', 'Film strip', '胶片')], ['candy', L('Nyalóka', 'Candy', '糖果')],
+      ['holo', L('Holo', 'Holographic', '镭射')], ['vinyl', L('Bakelit', 'Vinyl', '黑胶')],
+      ['glitch', L('Glitch', 'Glitch', '故障')], ['halftone', L('Képregény', 'Comic', '漫画')],
+      ['orbit', L('Pálya', 'Orbit', '轨道')],
+      ['owner-inferno', L('Pokol', 'Inferno', '烈焰')], ['owner-royal', L('Királyi', 'Royal', '皇家')],
     ],
   },
   {
-    key: 'bannerFrame',
-    title: L('Borítókép keret', 'Banner border', '封面边框'),
+    key: 'avatarGear', tab: 'avatar',
+    title: L('Kiegészítő', 'Accessory', '配饰'),
     options: [
-      ['none', L('Nincs', 'None', '无')], ['glow', L('Ragyogás', 'Glow', '光晕')],
+      NONE, ['halo', L('Glória', 'Halo', '光环')], ['ears', L('Macskafül', 'Cat ears', '猫耳')],
+      ['headphones', L('Fejhallgató', 'Headphones', '耳机')], ['horns', L('Szarvak', 'Horns', '恶魔角')],
+      ['party', L('Party sapka', 'Party hat', '派对帽')], ['owner-crown', L('Korona', 'Crown', '皇冠')],
+    ],
+  },
+  {
+    key: 'bannerFrame', tab: 'banner',
+    title: L('Borító keret', 'Banner border', '横幅边框'),
+    options: [
+      NONE, ['glow', L('Ragyogás', 'Glow', '光晕')],
       ['aurora', L('Sarki fény', 'Aurora', '极光')], ['neon', L('Neon', 'Neon', '霓虹')],
-      ['gold', L('Arany', 'Gold', '金')], ['owner-royal', L('Királyi', 'Royal', '皇家')],
+      ['gold', L('Arany', 'Gold', '金')], ['rainbow', L('Szivárvány', 'Rainbow', '彩虹')],
+      ['hazard', L('Figyelmeztető', 'Caution tape', '警示带')], ['double', L('Dupla vonal', 'Double line', '双线')],
+      ['corners', L('Keresőkeret', 'Viewfinder', '取景框')],
+      ['owner-royal', L('Királyi', 'Royal', '皇家')],
     ],
   },
   {
-    key: 'bannerEffect',
-    title: L('Borítókép effekt', 'Banner effect', '封面效果'),
+    key: 'bannerEffect', tab: 'banner',
+    title: L('Borító effekt', 'Banner effect', '横幅特效'),
     options: [
-      ['none', L('Nincs', 'None', '无')], ['aurora', L('Sarki fény', 'Aurora', '极光')],
-      ['sparkle', L('Csillogás', 'Sparkle', '闪光')], ['scanlines', L('Szkennelés', 'Scanlines', '扫描线')],
-      ['vignette', L('Vignetta', 'Vignette', '暗角')],
+      NONE, ['aurora', L('Sarki fény', 'Aurora', '极光')],
+      ['sparkle', L('Csillogás', 'Sparkle', '闪烁')], ['scanlines', L('Szkennelés', 'Scanlines', '扫描线')],
+      ['vignette', L('Vignetta', 'Vignette', '暗角')], ['rain', L('Eső', 'Rain', '雨')],
+      ['snow', L('Hóesés', 'Snow', '雪')], ['waves', L('Hullámok', 'Waves', '波浪')],
+      ['grid', L('Synthwave', 'Synthwave', '合成波')], ['grain', L('Filmszemcse', 'Film grain', '胶片颗粒')],
+      ['halftone', L('Raszter', 'Halftone', '半色调')],
     ],
   },
   {
-    key: 'nameEffect',
-    title: L('Név effekt', 'Name effect', '名称效果'),
+    key: 'nameEffect', tab: 'name',
+    title: L('Név effekt', 'Name effect', '名称特效'),
     options: [
-      ['none', L('Nincs', 'None', '无')], ['gradient', L('Színátmenet', 'Gradient', '渐变')],
-      ['glow', L('Ragyogás', 'Glow', '光晕')], ['shimmer', L('Csillámlás', 'Shimmer', '微光')],
+      NONE, ['gradient', L('Színátmenet', 'Gradient', '渐变')],
+      ['glow', L('Ragyogás', 'Glow', '发光')], ['shimmer', L('Csillámlás', 'Shimmer', '闪光')],
+      ['outline', L('Körvonal', 'Outline', '描边')], ['retro3d', L('Retró 3D', 'Retro 3D', '复古3D')],
+      ['glitch', L('Glitch', 'Glitch', '故障')], ['typewriter', L('Írógép', 'Typewriter', '打字机')],
+      ['wave', L('Hullám', 'Wave', '波浪')], ['rainbow', L('Szivárvány', 'Rainbow', '彩虹')],
+      ['chrome', L('Króm', 'Chrome', '镀铬')], ['flicker', L('Neon cső', 'Neon sign', '霓虹灯管')],
+      ['serif', L('Elegáns', 'Elegant', '优雅')], ['script', L('Kézírás', 'Handwritten', '手写')],
       ['owner-flame', L('Láng', 'Flame', '火焰')],
+    ],
+  },
+  {
+    key: 'accent', tab: 'page',
+    title: L('Kiemelő szín', 'Accent color', '强调色'),
+    options: [
+      ['violet', L('Lila', 'Violet', '紫')], ['cyan', L('Ciánkék', 'Cyan', '青')],
+      ['pink', L('Rózsaszín', 'Pink', '粉')], ['orange', L('Narancs', 'Orange', '橙')],
+      ['green', L('Zöld', 'Green', '绿')], ['red', L('Piros', 'Red', '红')],
+      ['gold', L('Arany', 'Gold', '金')], ['white', L('Fehér', 'White', '白')],
+    ],
+  },
+  {
+    key: 'backdrop', tab: 'page',
+    title: L('Oldal háttér', 'Page backdrop', '页面背景'),
+    options: [
+      NONE, ['dots', L('Pontok', 'Dots', '圆点')], ['grid', L('Rács', 'Grid', '网格')],
+      ['stripes', L('Csíkok', 'Stripes', '条纹')], ['plasma', L('Plazma', 'Plasma', '等离子')],
+      ['confetti', L('Konfetti', 'Confetti', '彩纸')],
     ],
   },
 ]
@@ -67,14 +122,11 @@ const UI = {
   customize: L('Profil testreszabása', 'Customize profile', '自定义资料'),
   title: L('Profil testreszabása', 'Customize profile', '自定义资料'),
   ownerOnly: L('Csak tulajdonosnak', 'Owner only', '仅限所有者'),
-  ownerTag: L('Tulajdonos jelvény megjelenítése', 'Show owner tag', '显示所有者徽章'),
+  ownerTag: L('Tulajdonos jelvény megjelenítése', 'Show owner tag', '显示所有者标签'),
   ownerTagLabel: L('TULAJDONOS', 'OWNER', '所有者'),
   reset: L('Alaphelyzet', 'Reset', '重置'),
   saved: L('Megjelenés mentve.', 'Appearance saved.', '外观已保存。'),
-  hint: L('Az előnézet élőben látszik a profilodon.', 'Changes preview live on your profile.', '更改会实时预览在你的资料上。'),
-  cancel: L('Mégse', 'Cancel', '取消'),
-  save: L('Mentés', 'Save', '保存'),
-  close: L('Bezárás', 'Close', '关闭'),
+  hint: L('Az előnézet élőben látszik a profilodon.', 'Changes preview live on your profile.', '更改会在你的资料页实时预览。'),
 }
 
 export const uiText = (key, language) => (UI[key] ?? {})[language] ?? (UI[key] ?? {}).en ?? key
