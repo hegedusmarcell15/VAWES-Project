@@ -84,6 +84,8 @@ public sealed class ProfileController(
         var following = await context.Follows.CountAsync(f => f.FollowerId == user.Id, cancellationToken);
         var isFollowing = viewerId.HasValue &&
             await context.Follows.AnyAsync(f => f.FollowerId == viewerId.Value && f.FolloweeId == user.Id, cancellationToken);
+        var followsYou = viewerId.HasValue && viewerId.Value != user.Id &&
+            await context.Follows.AnyAsync(f => f.FollowerId == user.Id && f.FolloweeId == viewerId.Value, cancellationToken);
 
         return Ok(new UserProfile(
             user.Id,
@@ -99,7 +101,21 @@ public sealed class ProfileController(
             publicPlaylists.Count,
             playlistResponses,
             user.IsOwner,
-            ProfileStyleCatalog.Read(user.ProfileStyle, user.IsOwner)));
+            ProfileStyleCatalog.Read(user.ProfileStyle, user.IsOwner),
+            FollowsYou: followsYou,
+            IsFriend: isFollowing && followsYou));
+    }
+
+    /// <summary>People you follow who follow you back.</summary>
+    [HttpGet("me/friends")]
+    [Authorize]
+    public async Task<IActionResult> MyFriends(CancellationToken cancellationToken)
+    {
+        var viewerId = CurrentUserId();
+        if (viewerId is null) return Unauthorized();
+        var ids = await Friends.FriendIdsAsync(context, viewerId.Value, cancellationToken);
+        var users = await context.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).OrderBy(u => u.Username).ToListAsync(cancellationToken);
+        return Ok(await MapSummariesAsync(users, viewerId, cancellationToken));
     }
 
     [HttpGet("{id}/followers")]
@@ -372,7 +388,9 @@ public sealed record UserProfile(
     int PublicPlaylists,
     IReadOnlyList<PlaylistResponse> Playlists,
     bool IsOwner = false,
-    ProfileStyleDto? Style = null);
+    ProfileStyleDto? Style = null,
+    bool FollowsYou = false,
+    bool IsFriend = false);
 
 public sealed class UpdateProfileRequest
 {

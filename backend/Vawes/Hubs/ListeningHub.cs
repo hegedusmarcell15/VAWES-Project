@@ -69,10 +69,17 @@ public sealed class ListeningHub(ListeningSessions sessions, ListeningNotifier n
     /// <summary>The caller stopped playing entirely (signed out, closed the player).</summary>
     public Task Stop() => notifier.Ended(UserId, sessions.Stop(UserId));
 
-    /// <summary>Starts listening along with <paramref name="targetId"/>. Returns null if there's nothing to join.</summary>
+    /// <summary>
+    /// Starts listening along with <paramref name="targetId"/>. Friends only (you must follow each
+    /// other, including with whoever they are following). Returns null if there's nothing to join.
+    /// </summary>
     public async Task<ListeningState?> Join(int targetId)
     {
         var userId = UserId;
+        var hostId = sessions.Get(targetId)?.HostId ?? targetId;
+        if (!await Friends.AreFriendsAsync(db, userId, targetId) || !await Friends.AreFriendsAsync(db, userId, hostId))
+            return null;
+
         var previousHost = sessions.FollowingHost(userId);
         var state = sessions.Join(userId, targetId);
         if (state is null) return null;
@@ -91,9 +98,10 @@ public sealed class ListeningHub(ListeningSessions sessions, ListeningNotifier n
         await notifier.BroadcastSubject(userId);
     }
 
-    /// <summary>Subscribes this tab to a profile's live card. Returns the current state.</summary>
+    /// <summary>Subscribes this tab to a profile's live card (yourself or a friend). Returns the current state.</summary>
     public async Task<ListeningState?> Watch(int subjectId)
     {
+        if (subjectId != UserId && !await Friends.AreFriendsAsync(db, UserId, subjectId)) return null;
         await Groups.AddToGroupAsync(Context.ConnectionId, ListeningNotifier.Group(subjectId));
         return sessions.Get(subjectId);
     }
