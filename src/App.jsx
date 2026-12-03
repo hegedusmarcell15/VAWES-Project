@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { PlayerProvider } from './PlayerContext.jsx'
 import Layout from './components/Layout.jsx'
+import WhatsNew from './components/WhatsNew.jsx'
 import { LanguageProvider } from './LanguageContext.jsx'
 import { CatalogProvider } from './CatalogContext.jsx'
 import { AuthProvider, useAuth } from './AuthContext.jsx'
@@ -83,6 +84,7 @@ export default function App() {
                   </Route>
                 </Routes>
               </Suspense>
+              <WhatsNew />
             </PlayerProvider>
           </LanguageProvider>
         </CatalogProvider>

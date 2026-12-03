@@ -19,6 +19,9 @@ public partial class User
 
     public string? ProfileStyle { get; set; }
 
+    /// <summary>Newest app version whose "What's new" log this user has dismissed.</summary>
+    public string? LastSeenVersion { get; set; }
+
     public string? AvatarUrl { get; set; }
 
     public string? CoverUrl { get; set; }

@@ -318,6 +318,24 @@ public sealed partial class AuthController(
         return Ok(new { user = PublicUser(user) });
     }
 
+    /// <summary>Marks a "What's new" version as seen so the popup doesn't show again on any device.</summary>
+    [HttpPost("seen-version")]
+    [Authorize]
+    public async Task<IActionResult> SeenVersion([FromBody] SeenVersionRequest request, CancellationToken cancellationToken)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
+            return Unauthorized();
+        if (request.Version is null || !VersionPattern().IsMatch(request.Version))
+            return Problem(title: "Version must look like 1.2.3.", statusCode: StatusCodes.Status400BadRequest);
+
+        var user = await context.Users.SingleOrDefaultAsync(candidate => candidate.Id == id, cancellationToken);
+        if (user is null) return Unauthorized();
+
+        user.LastSeenVersion = request.Version;
+        await context.SaveChangesAsync(cancellationToken);
+        return NoContent();
+    }
+
     private object PublicUser(User user) => new
     {
         user.Id,
@@ -325,7 +343,11 @@ public sealed partial class AuthController(
         user.Email,
         avatarUrl = user.AvatarUrl,
         isAdmin = adminEmailAllowlist.IsAllowed(user),
+        lastSeenVersion = user.LastSeenVersion,
     };
+
+    [GeneratedRegex(@"^\d{1,4}\.\d{1,4}\.\d{1,4}$", RegexOptions.CultureInvariant)]
+    private static partial Regex VersionPattern();
 
     private static bool PasswordIsStrong(string password) =>
         password.Length >= 10 &&
@@ -344,6 +366,11 @@ public sealed partial class AuthController(
 
     [GeneratedRegex(@"^[\p{L}\p{N}._-]{3,50}$", RegexOptions.CultureInvariant)]
     private static partial Regex UsernamePattern();
+}
+
+public sealed class SeenVersionRequest
+{
+    public string? Version { get; set; }
 }
 
 public sealed class RegisterRequest

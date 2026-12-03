@@ -16,6 +16,7 @@ public static class SchemaUpgrades
     [
         ("users", "is_owner", "ALTER TABLE `users` ADD COLUMN `is_owner` TINYINT(1) NOT NULL DEFAULT 0"),
         ("users", "profile_style", "ALTER TABLE `users` ADD COLUMN `profile_style` VARCHAR(600) NULL"),
+        ("users", "last_seen_version", "ALTER TABLE `users` ADD COLUMN `last_seen_version` VARCHAR(20) NULL"),
     ];
 
     public static async Task EnsureAsync(VaweContext context, ILogger logger, CancellationToken cancellationToken = default)
@@ -49,8 +50,8 @@ public static class SchemaUpgrades
         {
             // Keep the API up (songs, playlists still work) but make the cause obvious in the logs.
             logger.LogError(exception,
-                "Schema upgrade failed. Profiles and sign-in need users.is_owner and users.profile_style; " +
-                "apply backend/migrations/2026-12-03-profile-style.sql manually.");
+                "Schema upgrade failed. Sign-in and profiles need users.is_owner, users.profile_style and " +
+                "users.last_seen_version; apply the SQL files in backend/migrations manually.");
         }
     }
 
