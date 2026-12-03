@@ -3,6 +3,8 @@ import { NavLink, Link, Outlet, useLocation, useNavigate, useNavigationType } fr
 import Cover, { resolveCoverSrc } from './Cover.jsx'
 import Player from './Player.jsx'
 import Toaster from './Toaster.jsx'
+import FollowAlongBar from './FollowAlongBar.jsx'
+import ShareListeningToggle from './ShareListeningToggle.jsx'
 import { useCatalog } from '../CatalogContext.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import Icon from './Icon.jsx'
@@ -372,6 +374,7 @@ export default function Layout() {
           <Outlet />
         </main>
       </div>
+      <FollowAlongBar />
       <Player />
       {appearanceOpen && (
         <div className="appearance-backdrop" role="presentation" onMouseDown={(event) => {
@@ -548,6 +551,7 @@ export default function Layout() {
             {avatar && <button className="remove-photo" type="button" disabled={avatarBusy} onClick={removeAvatar}>{t('removePhoto')}</button>}
             {avatarError && <p className="avatar-error" role="alert">{avatarError}</p>}
             <p className="appearance-copy profile-file-hint">{t('imageHint')}</p>
+            <ShareListeningToggle />
           </section>
         </div>
       )}

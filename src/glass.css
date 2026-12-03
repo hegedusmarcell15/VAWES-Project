@@ -1492,3 +1492,32 @@ html[data-theme="christmas"] .eyebrow{color:#f2c14e}
 @keyframes wn-float{from{transform:translate(0,0)}to{transform:translate(30px,20px)}}
 @media (max-width:560px){.wn-backdrop{place-items:end center;padding:0}.wn-card{border-radius:26px 26px 0 0;width:100%}}
 @media (prefers-reduced-motion:reduce){.wn-backdrop,.wn-card,.wn-card::before,.wn-orbs i,.wn-version,.wn-list li{animation:none!important}}
+
+/* ===== Listening now card + Listen along bar ===== */
+.ln-card{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:1rem;margin:1rem 0;padding:.9rem 1rem;border-radius:20px;background:var(--glass-bg),color-mix(in srgb,var(--app-bg) 55%,transparent);border:1px solid var(--glass-border);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+.ln-card::before{content:'';position:absolute;inset:-40%;z-index:-1;background:radial-gradient(circle at 20% 50%,color-mix(in srgb,var(--pf-accent,var(--violet)) 28%,transparent),transparent 45%);opacity:.7;pointer-events:none}
+.ln-card.is-playing::before{animation:ln-glow 6s ease-in-out infinite alternate}
+.ln-cover{flex:none;width:72px;height:72px;border-radius:12px;overflow:hidden;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.ln-cover .cover{display:block;width:100%;height:100%;border-radius:inherit}
+.ln-body{flex:1;min-width:0;display:grid;gap:.12rem}
+.ln-eyebrow{display:flex;align-items:center;gap:.45rem;margin:0 0 .15rem;font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--text-dim)}
+.ln-count{display:inline-flex;align-items:center;gap:.25rem;margin-left:.3rem;padding:.1rem .45rem;border-radius:999px;background:rgba(255,255,255,.08);letter-spacing:.04em;text-transform:none}
+.ln-title{font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ln-artist{color:var(--text-dim);font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ln-progress{height:4px;margin-top:.45rem;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
+.ln-progress i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--pf-accent,var(--violet)),var(--cyan));transition:width 1s linear}
+.ln-times{display:flex;justify-content:space-between;font-size:.7rem;color:var(--text-dim);font-variant-numeric:tabular-nums}
+.ln-join{flex:none;display:inline-flex;align-items:center;gap:.45rem;padding:.65rem 1rem;border:0;border-radius:999px;font:inherit;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(120deg,var(--pf-accent,var(--violet)),color-mix(in srgb,var(--cyan) 75%,var(--pf-accent,var(--violet))));box-shadow:0 8px 22px color-mix(in srgb,var(--pf-accent,var(--violet)) 40%,transparent),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .2s,box-shadow .2s}
+.ln-join:hover:not(:disabled){transform:translateY(-2px)}
+.ln-join:disabled{opacity:.55;cursor:default}
+.ln-actions{flex:none;display:flex;align-items:center;gap:.5rem}
+.ln-joined{font-size:.8rem;color:var(--cyan)}
+@keyframes ln-glow{from{transform:translateX(0)}to{transform:translateX(18%)}}
+.fa-bar{position:relative;z-index:3;display:flex;align-items:center;gap:.6rem;width:max-content;max-width:calc(100% - 1.2rem);margin:0 auto .45rem;padding:.4rem .5rem .4rem .85rem;border-radius:999px;font-size:.82rem;background:var(--glass-bg),color-mix(in srgb,var(--app-bg) 70%,transparent);border:1px solid var(--glass-border);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);animation:appearance-in .3s cubic-bezier(.22,1,.36,1) both}
+.fa-bar.is-hosting{padding-right:.85rem;color:var(--text-dim)}
+.fa-bar strong{color:var(--app-ink)}
+.fa-leave{display:inline-flex;align-items:center;gap:.25rem;padding:.3rem .65rem;border:1px solid rgba(255,255,255,.16);border-radius:999px;font:inherit;font-size:.78rem;color:var(--app-ink);background:rgba(255,255,255,.08);cursor:pointer}
+.fa-leave:hover{background:rgba(255,255,255,.16)}
+.share-listening-toggle{margin-top:1rem}
+@media (max-width:560px){.ln-card{flex-wrap:wrap}.ln-join,.ln-actions{width:100%;justify-content:center}.fa-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(9.6rem + env(safe-area-inset-bottom));margin:0}}
+@media (prefers-reduced-motion:reduce){.ln-card::before,.fa-bar{animation:none!important}.ln-progress i{transition:none}}

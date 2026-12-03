@@ -156,6 +156,14 @@ public sealed class ListeningSessions(TimeProvider clock)
         return hostId;
     }
 
-    private static ListeningState ToState(int hostId, Host host) =>
-        new(hostId, host.SongId, host.PositionSec, host.Playing, host.UpdatedAt, host.Followers.Count);
+    /// <summary>
+    /// Projects the position to "now" so clients never compare their clock with the server's:
+    /// they add only the time since they received the message.
+    /// </summary>
+    private ListeningState ToState(int hostId, Host host)
+    {
+        var now = clock.GetUtcNow();
+        var position = host.Playing ? host.PositionSec + (now - host.UpdatedAt).TotalSeconds : host.PositionSec;
+        return new(hostId, host.SongId, position, host.Playing, now, host.Followers.Count);
+    }
 }
