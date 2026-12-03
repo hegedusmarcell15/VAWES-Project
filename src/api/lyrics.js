@@ -9,8 +9,20 @@
 // opening the panel repeatedly never hammers the provider.
 
 const LRCLIB = 'https://lrclib.net/api'
-const CACHE_PREFIX = 'vawes-lyrics:'
+// v2: re-check everything once after the "prefer timed lyrics" change.
+const CACHE_PREFIX = 'vawes-lyrics-v2:'
 const CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 30
+// Text-only and not-found results are re-checked sooner: someone may add timed lyrics to LRCLib.
+const SHORT_TTL_MS = 1000 * 60 * 60 * 24 * 3
+
+// Drop entries from the old cache format once, so they don't sit in storage forever.
+try {
+  if (typeof localStorage !== 'undefined') {
+    Object.keys(localStorage).filter((key) => key.startsWith('vawes-lyrics:')).forEach((key) => localStorage.removeItem(key))
+  }
+} catch {
+  // Storage may be unavailable; nothing to clean.
+}
 const REQUEST_TIMEOUT_MS = 7000
 
 const normalizedCache = new Map()
@@ -44,7 +56,8 @@ function readCache(key) {
     if (!raw) return null
     const entry = JSON.parse(raw)
     if (!entry || typeof entry.savedAt !== 'number') return null
-    if (Date.now() - entry.savedAt > CACHE_TTL_MS) {
+    const ttl = entry.value?.syncedLyrics ? CACHE_TTL_MS : SHORT_TTL_MS
+    if (Date.now() - entry.savedAt > ttl) {
       localStorage.removeItem(key)
       return null
     }
@@ -158,6 +171,12 @@ export async function fetchLyrics(song) {
 
   // Exact match first; it is the cheapest and most accurate when it exists.
   let record = await request(`/get?${base.toString()}`)
+  if (usable(record) && !record.syncedLyrics) {
+    // The exact match is text only; another listing of the same song may have timings.
+    const search = new URLSearchParams({ artist_name: artist, track_name: title })
+    const better = bestMatch([record, ...((await request(`/search?${search.toString()}`)) ?? [])], song)
+    if (better?.syncedLyrics && scoreRecord(better, song) >= 60 + 40) record = better
+  }
   if (!usable(record)) {
     // Search without the album/duration constraint (many uploads have those
     // slightly wrong), then fall back to a free-text query.
