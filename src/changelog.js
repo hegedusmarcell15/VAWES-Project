@@ -6,12 +6,78 @@
 //   - MAJOR (1.x -> 2.0): a huge change, like a redesign. Add a release entry at the top.
 // Keep APP_VERSION in sync with "version" in package.json.
 
-export const APP_VERSION = '1.0.0'
+export const APP_VERSION = '1.1.0'
 
 const L = (hu, en, zh) => ({ hu, en, zh })
 
 /** Newest first. Each entry is one feature release; users see the newest one once. */
 export const RELEASES = [
+  {
+    version: '1.1.0',
+    date: '2026-12-03',
+    title: L('Újdonságok a VAWES 1.1-ben', 'What’s new in VAWES 1.1', 'VAWES 1.1 新功能'),
+    intro: L(
+      'Zenélj együtt a barátaiddal. Íme, mi változott:',
+      'Music is better with friends. Here’s what changed:',
+      '和好友一起听音乐。以下是更新内容：',
+    ),
+    features: [
+      {
+        icon: 'users',
+        title: L('Barátok', 'Friends', '好友'),
+        text: L(
+          'Ha valaki visszakövet, barátok lesztek.',
+          'Follow someone and when they follow back, you’re friends.',
+          '互相关注即成为好友。',
+        ),
+      },
+      {
+        icon: 'music',
+        title: L('Hallgasd vele', 'Listen along', '一起听'),
+        text: L(
+          'Csatlakozz egy barátodhoz, és ugyanazt halljátok, ugyanott.',
+          'Join a friend and hear the same song at the same moment.',
+          '加入好友，同步收听同一首歌。',
+        ),
+      },
+      {
+        icon: 'home',
+        title: L('Barátok most', 'Friends listening now', '好友正在听'),
+        text: L(
+          'A főoldalon látod, ki mit hallgat épp.',
+          'See on Home what your friends are playing right now.',
+          '在首页查看好友正在播放的歌曲。',
+        ),
+      },
+      {
+        icon: 'search',
+        title: L('Emberek a keresőben', 'People in Search', '搜索用户'),
+        text: L(
+          'Felhasználókat is találsz a keresésben.',
+          'Search now finds people too, not just music.',
+          '搜索现在也能找到用户。',
+        ),
+      },
+      {
+        icon: 'library',
+        title: L('Összes szám', 'All songs', '全部歌曲'),
+        text: L(
+          'Minden dal egy helyen, rendezve és szűrhetően.',
+          'Every song in one place, sortable and filterable.',
+          '所有歌曲集中一处，可排序和筛选。',
+        ),
+      },
+      {
+        icon: 'sparkle',
+        title: L('Folyékony üveg', 'Liquid glass', '液态玻璃'),
+        text: L(
+          'Fénytörő, élénkebb üveg mindenhol.',
+          'A brighter, refractive glass look everywhere.',
+          '更通透、带折射效果的全新玻璃外观。',
+        ),
+      },
+    ],
+  },
   {
     version: '1.0.0',
     date: '2026-12-03',
