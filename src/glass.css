@@ -1521,3 +1521,13 @@ html[data-theme="christmas"] .eyebrow{color:#f2c14e}
 .share-listening-toggle{margin-top:1rem}
 @media (max-width:560px){.ln-card{flex-wrap:wrap}.ln-join,.ln-actions{width:100%;justify-content:center}.fa-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(9.6rem + env(safe-area-inset-bottom));margin:0}}
 @media (prefers-reduced-motion:reduce){.ln-card::before,.fa-bar{animation:none!important}.ln-progress i{transition:none}}
+
+/* ===== Search: users ===== */
+.user-result{align-items:center;text-align:center}
+.user-result strong,.user-result small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.user-result small{color:var(--text-dim)}
+.user-result-avatar{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden;font-size:2rem;font-weight:700;color:#fff;background:linear-gradient(140deg,color-mix(in srgb,var(--violet) 70%,transparent),color-mix(in srgb,var(--cyan) 55%,transparent));box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.user-result-avatar img{width:100%;height:100%;object-fit:cover}
+.follows-you-tag{align-self:center;padding:.2rem .55rem;border-radius:999px;font-size:.72rem;color:var(--app-ink);background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16)}
+.follow-btn{display:inline-flex;align-items:center;gap:.35rem}
+.follow-btn.is-friend{color:#fff;background:linear-gradient(120deg,color-mix(in srgb,var(--green) 55%,transparent),color-mix(in srgb,var(--cyan) 45%,transparent));border-color:rgba(255,255,255,.28)}

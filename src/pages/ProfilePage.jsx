@@ -15,6 +15,15 @@ import AvatarGear from '../components/AvatarGear.jsx'
 import { ORNATE_FRAMES } from '../avatarArt.js'
 import ProfileCustomizer from '../components/ProfileCustomizer.jsx'
 import ListeningNowCard from '../components/ListeningNowCard.jsx'
+
+const FRIEND_TEXT = {
+  friends: { hu: 'Barátok', en: 'Friends', zh: '好友' },
+  following: { hu: 'Követed', en: 'Following', zh: '已关注' },
+  followBack: { hu: 'Visszakövetés', en: 'Follow back', zh: '回关' },
+  unfollowHint: { hu: 'Kattints a követés visszavonásához', en: 'Click to unfollow', zh: '点击取消关注' },
+  followsYou: { hu: 'Követ téged', en: 'Follows you', zh: '关注了你' },
+}
+const friendText = (key, language) => FRIEND_TEXT[key]?.[language] ?? FRIEND_TEXT[key].en
 import { DEFAULT_STYLE, normalizeStyle, styleEquals, uiText } from '../profileStyle.js'
 import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
 import { toast } from '../toast.js'
@@ -143,7 +152,12 @@ export default function ProfilePage() {
     setNotice('')
     try {
       const result = await apiGet(`profiles/${encodeURIComponent(profile.id)}/follow`, { method: profile.isFollowing ? 'DELETE' : 'POST' })
-      setProfile((current) => current ? { ...current, isFollowing: result.followed, followers: result.followers } : current)
+      setProfile((current) => current ? {
+        ...current,
+        isFollowing: result.followed,
+        isFriend: Boolean(result.followed && current.followsYou),
+        followers: result.followers,
+      } : current)
     } catch (error) {
       setNotice(error.message)
     } finally {
@@ -267,6 +281,7 @@ export default function ProfilePage() {
                 : profile.username}
             </h1>
             {showOwnerTag && <OwnerTag />}
+            {!isSelf && profile.followsYou && !profile.isFriend && <span className="follows-you-tag">{friendText('followsYou', language)}</span>}
           </div>
           <div className="profile-stats">
             <Link to={`/u/${profile.id}/followers`} className="stat-link">
@@ -286,8 +301,18 @@ export default function ProfilePage() {
             </button>
           )}
           {!isSelf && (user ? (
-            <button className={`chip ${profile.isFollowing ? '' : 'on'}`} type="button" disabled={followBusy} onClick={toggleFollow}>
-              {profile.isFollowing ? t('unfollow') : t('follow')}
+            <button
+              className={`chip follow-btn ${profile.isFriend ? 'is-friend' : profile.isFollowing ? '' : 'on'}`}
+              type="button"
+              disabled={followBusy}
+              onClick={toggleFollow}
+              title={profile.isFollowing ? friendText('unfollowHint', language) : undefined}
+            >
+              {profile.isFriend
+                ? <><Icon name="check" size={14} />{friendText('friends', language)}</>
+                : profile.isFollowing
+                  ? friendText('following', language)
+                  : profile.followsYou ? friendText('followBack', language) : t('follow')}
             </button>
           ) : <Link className="chip on" to="/login">{t('follow')}</Link>)}
         </div>
