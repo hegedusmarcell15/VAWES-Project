@@ -13,6 +13,7 @@ import { useLanguage } from '../LanguageContext.jsx'
 import { useAuth } from '../AuthContext.jsx'
 import Icon from '../components/Icon.jsx'
 import ChristmasBanner from '../components/ChristmasBanner.jsx'
+import FriendsListening from '../components/FriendsListening.jsx'
 import { clearRecentlyPlayed, fetchRecentlyPlayed } from '../api/client.js'
 import { RECENT_EVENT, resolveRecentIds, resolveRecentSongs } from '../recentUtils.js'
 
@@ -118,6 +119,8 @@ function DiscoverHome() {
       </section>
 
       <ChristmasBanner />
+
+      <FriendsListening />
 
       <section className="discover-section">
         <div className="section-heading">
