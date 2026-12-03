@@ -243,6 +243,14 @@ export function PlayerProvider({ children }) {
     startAudio(nextQueue[0], savedPositionFor(nextQueue[0]))
   }, [savedPositionFor, setQueue, startAudio])
 
+  /** Plays one song from an exact position with nothing queued after it (used by Listen along). */
+  const playAt = useCallback((song, position = 0) => {
+    if (!song) return
+    historyRef.current = []
+    setQueue([song])
+    startAudio(song, Math.max(0, Number(position) || 0))
+  }, [setQueue, startAudio])
+
   const playNext = useCallback((song) => {
     if (!song) return false
     const active = currentRef.current
@@ -747,11 +755,11 @@ export function PlayerProvider({ children }) {
     speed, sleepMinutes, sleepRemaining, sleepEndsAt, recent, resume,
   }), [current, playing, elapsed, duration, volume, muted, status, shuffle, repeat, queue, speed, sleepMinutes, sleepRemaining, sleepEndsAt, recent, resume])
   const actions = useMemo(() => ({
-    play, playQueue, toggle, seek, getPosition, next, prev, changeVolume, toggleMute,
+    play, playQueue, playAt, toggle, seek, getPosition, next, prev, changeVolume, toggleMute,
     toggleShuffle: () => setShuffle((value) => !value),
     cycleRepeat, setSpeed, setSleepTimer, setResume, clearRecent,
     playNext, addToQueue, removeFromQueue, clearUpcoming, shuffleUpcoming, reorderQueue, jumpTo,
-  }), [next, play, playQueue, prev, seek, getPosition, toggle, changeVolume, toggleMute, cycleRepeat, setSpeed, setSleepTimer, setResume, clearRecent, playNext, addToQueue, removeFromQueue, clearUpcoming, shuffleUpcoming, reorderQueue, jumpTo])
+  }), [next, play, playQueue, playAt, prev, seek, getPosition, toggle, changeVolume, toggleMute, cycleRepeat, setSpeed, setSleepTimer, setResume, clearRecent, playNext, addToQueue, removeFromQueue, clearUpcoming, shuffleUpcoming, reorderQueue, jumpTo])
   return (
     <StateCtx.Provider value={state}>
       <ActionsCtx.Provider value={actions}>{children}</ActionsCtx.Provider>

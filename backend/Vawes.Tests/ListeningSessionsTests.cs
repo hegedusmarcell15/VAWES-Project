@@ -159,6 +159,19 @@ public sealed class ListeningSessionsTests
     }
 
     [Fact]
+    public void PositionIsProjectedToNowWhilePlaying()
+    {
+        var sessions = Create();
+        sessions.Update(1, "song-a", 10, playing: true);
+        sessions.Update(2, "song-b", 10, playing: false);
+
+        clock.Advance(TimeSpan.FromSeconds(5));
+
+        Assert.Equal(15, sessions.Get(1)!.PositionSec, precision: 3);
+        Assert.Equal(10, sessions.Get(2)!.PositionSec, precision: 3);
+    }
+
+    [Fact]
     public void LeaveReturnsHost()
     {
         var sessions = Create();

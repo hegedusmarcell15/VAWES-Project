@@ -14,6 +14,7 @@ import OwnerTag from '../components/OwnerTag.jsx'
 import AvatarGear from '../components/AvatarGear.jsx'
 import { ORNATE_FRAMES } from '../avatarArt.js'
 import ProfileCustomizer from '../components/ProfileCustomizer.jsx'
+import ListeningNowCard from '../components/ListeningNowCard.jsx'
 import { DEFAULT_STYLE, normalizeStyle, styleEquals, uiText } from '../profileStyle.js'
 import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
 import { toast } from '../toast.js'
@@ -291,6 +292,8 @@ export default function ProfilePage() {
           ) : <Link className="chip on" to="/login">{t('follow')}</Link>)}
         </div>
       </div>
+
+      <ListeningNowCard userId={profile.id} name={profile.username} isSelf={isSelf} />
 
       {(profile.bio || isSelf) && (
         <div className="profile-bio">
