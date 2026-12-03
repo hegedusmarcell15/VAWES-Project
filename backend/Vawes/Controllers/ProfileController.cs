@@ -20,7 +20,9 @@ namespace Vawes.Controllers;
 public sealed class ProfileController(
     VaweContext context,
     CoverImageStore coverImageStore,
-    MusicStorage musicStorage) : ControllerBase
+    MusicStorage musicStorage,
+    ListeningSessions listeningSessions,
+    Vawes.Hubs.ListeningNotifier listeningNotifier) : ControllerBase
 {
     private const long MaxCoverImageBytes = 5 * 1024 * 1024;
     private static readonly HashSet<string> AllowedCoverExtensions =
@@ -136,7 +138,14 @@ public sealed class ProfileController(
             v => user.CoverUrl = v, cancellationToken);
         if (bannerResult is not null) return bannerResult;
 
+        if (request.ShareListening is { } share) user.ShareListening = share;
+
         await context.SaveChangesAsync(cancellationToken);
+
+        // Turning sharing off hides the card and drops anyone listening along right away.
+        if (request.ShareListening == false)
+            await listeningNotifier.Ended(user.Id, listeningSessions.Stop(user.Id));
+
         return await Get(user.Id.ToString(), cancellationToken);
     }
 
@@ -373,4 +382,5 @@ public sealed class UpdateProfileRequest
     public bool? ClearAvatar { get; set; }
     public bool? ClearCover { get; set; }
     public ProfileStyleDto? Style { get; set; }
+    public bool? ShareListening { get; set; }
 }

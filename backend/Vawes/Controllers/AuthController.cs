@@ -344,6 +344,7 @@ public sealed partial class AuthController(
         avatarUrl = user.AvatarUrl,
         isAdmin = adminEmailAllowlist.IsAllowed(user),
         lastSeenVersion = user.LastSeenVersion,
+        shareListening = user.ShareListening,
     };
 
     [GeneratedRegex(@"^\d{1,4}\.\d{1,4}\.\d{1,4}$", RegexOptions.CultureInvariant)]
