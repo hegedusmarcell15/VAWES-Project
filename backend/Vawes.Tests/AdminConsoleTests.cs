@@ -122,6 +122,98 @@ public sealed class AdminConsoleTests
         Assert.Single(verifyContext.PasswordResetTokens.Where(token => token.UserId == listenerId));
     }
 
+    private static async Task<int> SeedListener(VawesApplicationFactory factory, string? givenTags = null)
+    {
+        using var scope = factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<VaweContext>();
+        var user = new User
+        {
+            Username = "listener",
+            Email = "listener@example.com",
+            PasswordHash = "unused",
+            GivenTags = givenTags,
+            CreatedAt = DateTime.UtcNow,
+        };
+        context.Users.Add(user);
+        await context.SaveChangesAsync();
+        return user.Id;
+    }
+
+    private static async Task<User> LoadUser(VawesApplicationFactory factory, int id)
+    {
+        using var scope = factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<VaweContext>().Users.AsNoTracking().SingleAsync(user => user.Id == id);
+    }
+
+    [Fact]
+    public async Task AdminCanGiveTags()
+    {
+        using var factory = new VawesApplicationFactory();
+        using var client = await CreateAdminClient(factory);
+        var listenerId = await SeedListener(factory);
+
+        var response = await client.PutAsJsonAsync($"/api/admin/users/{listenerId}/tags", new { tags = new[] { "beta", "vip" } });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(["vip", "beta"], body.GetProperty("tags").EnumerateArray().Select(tag => tag.GetString()).ToArray());
+        Assert.Equal(["vip", "beta"], Vawes.Services.ProfileTags.ParseGiven((await LoadUser(factory, listenerId)).GivenTags));
+        using var scope = factory.Services.CreateScope();
+        Assert.Single(scope.ServiceProvider.GetRequiredService<VaweContext>().AdminAuditLog.Where(entry => entry.Action == "user.tags"));
+    }
+
+    [Fact]
+    public async Task AdminTagsOnlyAcceptGivenIds()
+    {
+        using var factory = new VawesApplicationFactory();
+        using var client = await CreateAdminClient(factory);
+        var listenerId = await SeedListener(factory, givenTags: "vip");
+
+        var owner = await client.PutAsJsonAsync($"/api/admin/users/{listenerId}/tags", new { tags = new[] { "owner" } });
+        var unknown = await client.PutAsJsonAsync($"/api/admin/users/{listenerId}/tags", new { tags = new[] { "nope" } });
+
+        Assert.Equal(HttpStatusCode.BadRequest, owner.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
+        Assert.Equal("vip", (await LoadUser(factory, listenerId)).GivenTags);
+    }
+
+    [Fact]
+    public async Task AdminCannotTagThemselvesUnlessOwner()
+    {
+        using var factory = new VawesApplicationFactory();
+        using var client = await CreateAdminClient(factory);
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/auth/me");
+        var myId = me.GetProperty("user").GetProperty("id").GetInt32();
+
+        var refused = await client.PutAsJsonAsync($"/api/admin/users/{myId}/tags", new { tags = new[] { "vip" } });
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<VaweContext>();
+            (await context.Users.SingleAsync(user => user.Id == myId)).IsOwner = true;
+            await context.SaveChangesAsync();
+        }
+
+        var allowed = await client.PutAsJsonAsync($"/api/admin/users/{myId}/tags", new { tags = new[] { "vip" } });
+        Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
+        Assert.Equal("vip", (await LoadUser(factory, myId)).GivenTags);
+    }
+
+    [Fact]
+    public async Task AdminUsersListShowsTags()
+    {
+        using var factory = new VawesApplicationFactory();
+        using var client = await CreateAdminClient(factory);
+        var listenerId = await SeedListener(factory, givenTags: "supporter");
+
+        var users = await client.GetFromJsonAsync<JsonElement>("/api/admin/users");
+
+        var listener = users.EnumerateArray().Single(user => user.GetProperty("id").GetInt32() == listenerId);
+        Assert.Equal(["supporter"], listener.GetProperty("tags").EnumerateArray().Select(tag => tag.GetString()).ToArray());
+        Assert.False(listener.GetProperty("isOwner").GetBoolean());
+    }
+
     private static async Task<HttpClient> CreateAdminClient(VawesApplicationFactory factory)
     {
         var client = factory.CreateClient();

@@ -75,6 +75,36 @@ public sealed class AdminController(
         return Ok(MapUser(user));
     }
 
+    /// <summary>Sets the profile tags an admin gives out (VIP, artist, supporter, beta).</summary>
+    [HttpPut("users/{id:int}/tags")]
+    public async Task<IActionResult> UpdateUserTags(
+        int id,
+        [FromBody] AdminUserTagsRequest request,
+        CancellationToken cancellationToken)
+    {
+        var user = await context.Users.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        if (user is null) return NotFound();
+
+        var tags = request.Tags ?? [];
+        if (tags.Any(tag => !ProfileTags.Given.Contains(tag)))
+            return BadRequest(new ProblemDetails { Title = "Only VIP, artist, supporter and beta tags can be given out." });
+
+        // Nobody gives themselves a tag; the owner is the one exception. The sign-in cookie carries the
+        // user id (not the email), so that's what identifies the acting admin.
+        if (!user.IsOwner && User.FindFirstValue(ClaimTypes.NameIdentifier) == user.Id.ToString())
+            return BadRequest(new ProblemDetails { Title = "You cannot change your own tags." });
+
+        user.GivenTags = ProfileTags.SerializeGiven(tags);
+        await context.SaveChangesAsync(cancellationToken);
+        await LogAsync(
+            "user.tags",
+            user.Email,
+            $"{user.Username}: {user.GivenTags?.Replace(",", ", ") ?? "none"}",
+            cancellationToken);
+
+        return Ok(MapUser(user));
+    }
+
     [HttpPost("users/{id:int}/reset-password")]
     public async Task<IActionResult> IssuePasswordReset(
         int id,
@@ -575,6 +605,8 @@ public sealed class AdminController(
         user.Username,
         user.Email,
         isAdmin = adminEmailAllowlist.IsAllowed(user),
+        isOwner = user.IsOwner,
+        tags = ProfileTags.ParseGiven(user.GivenTags),
         user.CreatedAt,
         user.LastLoginAt,
     };
@@ -748,6 +780,11 @@ public sealed class AdminController(
     public sealed class AdminUserUpdateRequest
     {
         public bool IsAdmin { get; set; }
+    }
+
+    public sealed class AdminUserTagsRequest
+    {
+        public List<string>? Tags { get; set; }
     }
 
     public sealed class AdminSongUpdateRequest
