@@ -3,6 +3,7 @@ import { hexToHsv, hsvToHex, normalizeHex } from '../colorUtils.js'
 import { useLanguage } from '../LanguageContext.jsx'
 
 const clamp01 = (value) => Math.min(1, Math.max(0, value))
+const APPLY_MS = 50
 
 function readHsv(hex) {
   return hexToHsv(normalizeHex(hex) ?? '#000000')
@@ -24,6 +25,7 @@ export default function ColorPicker({ colors, onChange }) {
   const hexRef = useRef(null)
   const hsvRef = useRef(hsv)
   const emittedRef = useRef(null)
+  const appliedRef = useRef(null)
   const activeRef = useRef(active)
   const draggingRef = useRef(false)
   hsvRef.current = hsv
@@ -31,17 +33,34 @@ export default function ColorPicker({ colors, onChange }) {
   useEffect(() => {
     const switched = activeRef.current !== active
     activeRef.current = active
-    if (!switched && value === emittedRef.current) return
+    if (!switched && (value === emittedRef.current || value === appliedRef.current)) return
     emittedRef.current = null
     setHsv(readHsv(value))
     setDraft(value)
   }, [active, value])
 
   useEffect(() => {
-    if (document.activeElement !== hexRef.current) setDraft(value)
+    if (document.activeElement !== hexRef.current && value !== appliedRef.current) setDraft(value)
   }, [value])
 
-  const emit = (next) => {
+  // Recolouring the whole app repaints every glass panel, so while dragging the picker itself
+  // updates instantly but the app follows at most every APPLY_MS (and once more on release).
+  const pendingRef = useRef(null)
+  const lastApplyRef = useRef(0)
+  const timerRef = useRef(0)
+  const flush = () => {
+    window.clearTimeout(timerRef.current)
+    timerRef.current = 0
+    const pending = pendingRef.current
+    if (!pending) return
+    pendingRef.current = null
+    lastApplyRef.current = performance.now()
+    appliedRef.current = pending.hex
+    onChange(pending.key, pending.hex)
+  }
+  useEffect(() => () => window.clearTimeout(timerRef.current), [])
+
+  const emit = (next, { throttle = false } = {}) => {
     const h = ((next.h % 360) + 360) % 360
     const s = clamp01(next.s)
     const v = clamp01(next.v)
@@ -49,7 +68,10 @@ export default function ColorPicker({ colors, onChange }) {
     emittedRef.current = hex
     setHsv({ h, s, v })
     setDraft(hex)
-    onChange(active, hex)
+    pendingRef.current = { key: active, hex }
+    const wait = APPLY_MS - (performance.now() - lastApplyRef.current)
+    if (!throttle || wait <= 0) flush()
+    else if (!timerRef.current) timerRef.current = window.setTimeout(flush, wait)
   }
 
   const updateFromPointer = (event) => {
@@ -59,7 +81,7 @@ export default function ColorPicker({ colors, onChange }) {
       h: hsvRef.current.h,
       s: (event.clientX - rect.left) / rect.width,
       v: 1 - (event.clientY - rect.top) / rect.height,
-    })
+    }, { throttle: true })
   }
 
   const handlePointerDown = (event) => {
@@ -76,6 +98,7 @@ export default function ColorPicker({ colors, onChange }) {
   const endDrag = (event) => {
     if (!draggingRef.current) return
     draggingRef.current = false
+    flush()
     event.currentTarget.releasePointerCapture?.(event.pointerId)
   }
 
@@ -162,7 +185,10 @@ export default function ColorPicker({ colors, onChange }) {
             step="1"
             value={Math.round(hsv.h)}
             aria-label={`${activeColor?.label ?? ''} — ${t('hue')}`}
-            onChange={(event) => emit({ ...hsvRef.current, h: Number(event.target.value) })}
+            onChange={(event) => emit({ ...hsvRef.current, h: Number(event.target.value) }, { throttle: true })}
+            onPointerUp={flush}
+            onKeyUp={flush}
+            onBlur={flush}
           />
           <input
             ref={hexRef}

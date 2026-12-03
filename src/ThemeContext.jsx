@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import {
   DEFAULT_CUSTOM_THEME,
   DEFAULT_THEME,
@@ -52,13 +52,20 @@ export function ThemeProvider({ children }) {
 
   useLayoutEffect(() => {
     applyTheme(christmas ? 'christmas' : theme, customTheme)
-    try {
-      localStorage.setItem('vawes-theme', theme)
-      localStorage.setItem('vawes-custom-theme', JSON.stringify(customTheme))
-    } catch {
-      // Theme selection still works when storage is unavailable.
-    }
   }, [theme, customTheme, christmas])
+
+  // Saving waits until the colour picker settles instead of writing storage on every drag step.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        localStorage.setItem('vawes-theme', theme)
+        localStorage.setItem('vawes-custom-theme', JSON.stringify(customTheme))
+      } catch {
+        // Theme selection still works when storage is unavailable.
+      }
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [theme, customTheme])
 
   const setChristmas = useCallback((next) => {
     setChristmasState(next)
