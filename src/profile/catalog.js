@@ -10,6 +10,8 @@
 //   split  - name effect that needs the letters as separate elements
 //   color  - accent colour value
 
+import { normalizeTags } from './tags.js'
+
 const L = (hu, en, zh) => ({ hu, en, zh })
 const o = (id, en, hu, zh, flags = {}) => ({ id, label: L(hu, en, zh), ...flags })
 const NONE = o('none', 'None', 'Nincs', '无')
@@ -24,6 +26,7 @@ export const DEFAULT_STYLE = {
   nameEffect: 'none',
   accent: 'violet',
   showOwnerTag: true,
+  tags: null, // tags chosen to show (src/profile/tags.js); null = automatic
 }
 
 export const TABS = [
@@ -269,6 +272,9 @@ const UI = {
   ownerOnly: L('Csak tulajdonosnak', 'Owner only', '仅限所有者'),
   ownerTag: L('Tulajdonos jelvény megjelenítése', 'Show owner tag', '显示所有者标签'),
   ownerTagLabel: L('TULAJDONOS', 'OWNER', '所有者'),
+  tags: L('Címkék', 'Tags', '标签'),
+  tagsHint: L('Legfeljebb 3 látszik', 'Up to 3 show', '最多显示 3 个'),
+  tagsLocked: L('Még megszerezhető', 'Still to earn', '待解锁'),
   music: L('A zenére reagál', 'Reacts to the music', '随音乐律动'),
   round: L('Csak kör alakú profilképpel', 'Shows your avatar as a circle', '头像将显示为圆形'),
   reset: L('Alaphelyzet', 'Reset', '重置'),
@@ -292,6 +298,10 @@ export function normalizeStyle(raw, isOwner) {
   }
   const style = {}
   for (const key of Object.keys(DEFAULT_STYLE)) {
+    if (key === 'tags') {
+      style.tags = normalizeTags(input.tags)
+      continue
+    }
     if (key === 'showOwnerTag') {
       style.showOwnerTag = input.showOwnerTag !== false
       continue
