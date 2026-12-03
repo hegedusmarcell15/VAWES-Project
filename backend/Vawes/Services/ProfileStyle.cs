@@ -16,6 +16,8 @@ public sealed class ProfileStyleDto
     public string Accent { get; set; } = "violet";
     /// <summary>Owners can hide their animated tag if they want to.</summary>
     public bool ShowOwnerTag { get; set; } = true;
+    /// <summary>The tags (ids from <see cref="ProfileTags"/>) chosen to show, at most three. Null = automatic.</summary>
+    public List<string>? Tags { get; set; }
 
     /// <summary>Old name of <see cref="Aura"/> (accessories before 1.3). Read only; never written back.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -107,6 +109,7 @@ public static class ProfileStyleCatalog
         NameEffect = Pick("nameEffect", input?.NameEffect, NameEffects, "none", isOwner),
         Accent = Pick("accent", input?.Accent, Accents, "violet", isOwner),
         ShowOwnerTag = input?.ShowOwnerTag ?? true,
+        Tags = ProfileTags.SanitizeShown(input?.Tags),
     };
 
     public static string Serialize(ProfileStyleDto style) => JsonSerializer.Serialize(style, Json);

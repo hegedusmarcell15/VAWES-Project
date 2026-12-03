@@ -41,4 +41,22 @@ public class ProfileStyleTests
         Assert.Equal("teal", style.Accent);
         Assert.Equal("burst", style.AvatarShape);
     }
+
+    [Fact]
+    public void StyleTagsAreSanitized()
+    {
+        var style = ProfileStyleCatalog.Sanitize(new ProfileStyleDto { Tags = ["vip", "x", "vip"] }, isOwner: false);
+        Assert.Equal(["vip"], style.Tags!);
+    }
+
+    [Fact]
+    public void OldStylesHaveAutomaticTags()
+    {
+        var style = ProfileStyleCatalog.Read("{\"accent\":\"teal\"}", isOwner: false);
+        Assert.Null(style.Tags);
+        Assert.Null(ProfileStyleCatalog.Read(ProfileStyleCatalog.Serialize(style), isOwner: false).Tags);
+
+        var picked = ProfileStyleCatalog.Sanitize(new ProfileStyleDto { Tags = ["curator", "vip"] }, isOwner: false);
+        Assert.Equal(["curator", "vip"], ProfileStyleCatalog.Read(ProfileStyleCatalog.Serialize(picked), isOwner: false).Tags!);
+    }
 }
