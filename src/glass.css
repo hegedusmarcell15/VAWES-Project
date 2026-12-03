@@ -74,10 +74,12 @@ body{margin:0; font-family:"Segoe UI",ui-sans-serif,-apple-system,BlinkMacSystem
 .app{position:relative; height:100vh; display:flex; flex-direction:column; gap:.9rem; padding:.9rem; overflow:hidden}
 
 /* színes "folyadék" a háttérben - ezen át látszik az üveg */
-.blob{position:absolute; border-radius:50%; filter:blur(120px); opacity:.3; z-index:0; animation:drift 26s ease-in-out infinite alternate; transition:background .5s ease; will-change:transform}
-.b1{width:48vw; height:48vw; background:var(--violet); top:-14vw; left:-8vw}
-.b2{width:40vw; height:40vw; background:var(--cyan);   bottom:-12vw; left:28vw; animation-delay:-9s}
-.b3{width:38vw; height:38vw; background:var(--pink);   top:6vh; right:-10vw; animation-delay:-16s}
+/* Soft gradients instead of filter:blur on huge shapes: same glow, a fraction of the repaint cost
+   (matters when the colour picker recolours the app many times a second). */
+.blob{position:absolute; border-radius:50%; opacity:.3; z-index:0; animation:drift 26s ease-in-out infinite alternate; will-change:transform; background:radial-gradient(closest-side,var(--blob),color-mix(in srgb,var(--blob) 55%,transparent) 45%,color-mix(in srgb,var(--blob) 18%,transparent) 75%,transparent)}
+.b1{--blob:var(--violet); width:48vw; height:48vw; top:-14vw; left:-8vw}
+.b2{--blob:var(--cyan); width:40vw; height:40vw;   bottom:-12vw; left:28vw; animation-delay:-9s}
+.b3{--blob:var(--pink); width:38vw; height:38vw;   top:6vh; right:-10vw; animation-delay:-16s}
 @keyframes drift{to{transform:translate(6vw,4vh) scale(1.12)}}
 @media (prefers-reduced-motion:reduce){.blob,.greeting,.greeting span,.glass,.search-box,.chips,.release,.mood-card,.tile,#playBtn,#playBtn::before,.welcome,.welcome::before,.hero-copy>.eyebrow,.hero-line,.welcome-copy,.welcome-orb,.welcome-orb::before,.timeline-shell.is-playing .timeline-glow::after,.timeline-shell.is-playing .timeline::-webkit-slider-thumb,.timeline-shell.is-playing .timeline::-moz-range-thumb{animation:none}.content{scroll-behavior:auto}}
 
@@ -1586,5 +1588,5 @@ html[data-theme="christmas"] .eyebrow{color:#f2c14e}
 /* The page panel keeps its reflection in its own background (pseudo layers would scroll with it). */
 .content.glass{background:linear-gradient(125deg,color-mix(in srgb,var(--app-ink) 8%,transparent),transparent 30%),var(--glass-bg)}
 /* Glass needs something behind it: brighter, more defined colour light under the panels. */
-.blob{opacity:.55; filter:blur(90px)}
+.blob{opacity:.55}
 
