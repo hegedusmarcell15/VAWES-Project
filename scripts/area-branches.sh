@@ -28,7 +28,7 @@ trap 'rm -f "$INDEX"' EXIT
 for name in backend frontend adatbazis dokumentacio; do
   rm -f "$INDEX"
   printf '%s\n' "$ALL_FILES" \
-    | awk -F'\t' -v re="^(${COMMON}|${AREA[$name]})" '$2 ~ re' \
+    | RE="^(${COMMON}|${AREA[$name]})" awk -F'\t' '$2 ~ ENVIRON["RE"]' \
     | GIT_INDEX_FILE="$INDEX" git update-index --add --index-info
   tree="$(GIT_INDEX_FILE="$INDEX" git write-tree)"
 
