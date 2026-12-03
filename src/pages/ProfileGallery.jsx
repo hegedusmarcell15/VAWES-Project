@@ -2,6 +2,7 @@
 // the looks by eye. App.jsx only registers it when import.meta.env.DEV is true.
 import { useState } from 'react'
 import ProfileAvatar from '../profile/ProfileAvatar.jsx'
+import ProfileBanner from '../profile/ProfileBanner.jsx'
 import { DEFAULT_STYLE, GROUPS } from '../profile/catalog.js'
 import '../profile/profile.css'
 
@@ -12,6 +13,12 @@ const PHOTO = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w
 <path d='M14 100C16 78 30 68 50 68S84 78 86 100Z' fill='#2b2d42'/>
 <ellipse cx='50' cy='44' rx='17' ry='21' fill='url(#skin)'/>
 <path d='M32 42C31 24 42 17 52 18C64 19 70 28 68 42C64 33 58 30 50 31C43 31 36 34 32 42Z' fill='#3b2418'/></svg>`)}`
+
+const SCENE = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 100' preserveAspectRatio='xMidYMid slice'>
+<defs><linearGradient id='sky' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#2a3b6e'/><stop offset='.55' stop-color='#c4677a'/><stop offset='1' stop-color='#f2b27a'/></linearGradient></defs>
+<rect width='400' height='100' fill='url(#sky)'/><circle cx='292' cy='58' r='14' fill='#ffe0a8' opacity='.85'/>
+<path d='M0 70L40 48L70 62L110 36L150 60L190 44L230 66L270 50L310 64L350 40L400 58V100H0Z' fill='#4b3a63'/>
+<path d='M0 84L50 70L90 80L140 66L200 82L250 70L300 84L360 72L400 80V100H0Z' fill='#271d3a'/></svg>`)}`
 
 const SIZES = [168, 88, 44]
 const XL_SIZES = [300, 44]
@@ -32,6 +39,11 @@ const css = `
 .pgal-card{display:flex;flex-direction:column;gap:10px}
 .pgal-row{display:flex;align-items:center;gap:40px;padding:64px 40px;border-radius:14px;background:rgba(127,127,127,.06)}
 .pgal-card figcaption{font-size:13px;opacity:.8}
+.pgal[data-banners] .pgal-grid{grid-template-columns:1fr}
+.pgal-banner{min-height:0!important;height:230px}
+.pgal-swatch{min-height:0!important;width:120px;height:40px;flex:none;--pb-r:8px!important}
+.pgal-brow{display:flex;align-items:center;gap:18px}
+.pb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 `
 
 export default function ProfileGallery() {
@@ -42,6 +54,8 @@ export default function ProfileGallery() {
   const [tone, setTone] = useState('dark')
   const [only, setOnly] = useState('')
   const [xl, setXl] = useState(false)
+  const [photo, setPhoto] = useState(true)
+  const banners = tab.startsWith('banner')
 
   const options = group(tab).options.filter((option) => !only || option.id.includes(only))
   const styleFor = (id) => ({
@@ -49,13 +63,15 @@ export default function ProfileGallery() {
     avatarShape: tab === 'avatarShape' ? id : shape,
     avatarFrame: tab === 'avatarFrame' ? id : tab === 'avatarShape' ? 'prism' : 'none',
     aura: tab === 'aura' ? id : 'none',
+    bannerFrame: tab === 'bannerFrame' ? id : 'none',
+    bannerEffect: tab === 'bannerEffect' ? id : 'none',
   })
 
   return (
-    <div className="pgal" data-tone={tone} data-xl={xl ? '' : undefined} style={{ '--pf-accent': accent }}>
+    <div className="pgal" data-tone={tone} data-xl={xl ? '' : undefined} data-banners={banners ? '' : undefined} style={{ '--pf-accent': accent }}>
       <style>{css}</style>
       <div className="pgal-bar">
-        {['avatarShape', 'avatarFrame', 'aura'].map((key) => (
+        {['avatarShape', 'avatarFrame', 'aura', 'bannerFrame', 'bannerEffect'].map((key) => (
           <button key={key} type="button" className={tab === key ? 'on' : ''} onClick={() => setTab(key)}>{group(key).title.en}</button>
         ))}
         <span>|</span>
@@ -69,19 +85,32 @@ export default function ProfileGallery() {
         <button type="button" className={still ? 'on' : ''} onClick={() => setStill(!still)}>Still</button>
         <button type="button" className={tone === 'light' ? 'on' : ''} onClick={() => setTone(tone === 'light' ? 'dark' : 'light')}>Light page</button>
         <button type="button" className={xl ? 'on' : ''} onClick={() => setXl(!xl)}>XL</button>
+        <button type="button" className={photo ? 'on' : ''} onClick={() => setPhoto(!photo)}>Photo</button>
         <input placeholder="filter id" value={only} onChange={(event) => setOnly(event.target.value)} />
       </div>
       <div className="pgal-grid">
         {options.map((option) => (
           <figure key={option.id} className="pgal-card" data-id={option.id}>
-            <div className="pgal-row">
-              {(xl ? XL_SIZES : SIZES).map((size) => (
-                <ProfileAvatar key={size} style={styleFor(option.id)} size={size} still={still}>
-                  <img src={PHOTO} alt="" />
-                </ProfileAvatar>
-              ))}
-            </div>
-            <figcaption>{option.id} {option.music ? '♪' : ''}{option.round ? ' ◯' : ''}{option.owner ? ' ♛' : ''}</figcaption>
+            {banners ? (
+              <ProfileBanner as="div" className="pgal-banner" style={styleFor(option.id)} still={still}>
+                {photo && <img src={SCENE} alt="" />}
+              </ProfileBanner>
+            ) : (
+              <div className="pgal-row">
+                {(xl ? XL_SIZES : SIZES).map((size) => (
+                  <ProfileAvatar key={size} style={styleFor(option.id)} size={size} still={still}>
+                    <img src={PHOTO} alt="" />
+                  </ProfileAvatar>
+                ))}
+              </div>
+            )}
+            <figcaption className={banners ? 'pgal-brow' : undefined}>
+              {banners && (
+                <ProfileBanner as="div" className="pgal-swatch" style={styleFor(option.id)} still={!xl}>
+                  {photo && <img src={SCENE} alt="" />}
+                </ProfileBanner>
+              )}
+              {option.id} {option.music ? '♪' : ''}{option.round ? ' ◯' : ''}{option.owner ? ' ♛' : ''}</figcaption>
           </figure>
         ))}
       </div>

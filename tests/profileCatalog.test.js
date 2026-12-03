@@ -97,7 +97,7 @@ test('the server carries over the same legacy ids', async () => {
 })
 
 // Canvas families are added task by task; each one joins this list when its draws exist.
-const DRAWN_TABS = ['avatar']
+const DRAWN_TABS = ['avatar', 'banner']
 
 test('every canvas option has a draw function', async () => {
   const { DRAW } = await import('../src/profile/canvas/index.js')

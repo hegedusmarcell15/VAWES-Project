@@ -678,3 +678,653 @@
 @media (prefers-reduced-motion: reduce) {
   .pa :is(*, *::before, *::after) { animation: none !important; transition: none !important; }
 }
+
+/* ==========================================================================
+   Profile banner (src/profile/ProfileBanner.jsx)
+   Stacking, bottom to top: the picture, .pb-sky (dims the picture under the
+   music and canvas effects), .pb-fx (effect layers i.pb-x1..x3 or a canvas),
+   .pb-bd (border layers i.pb-b1..b3 or a canvas), then the upload buttons.
+   --u is one "banner pixel": 1px on a 1000px wide banner, smaller on swatches.
+   ========================================================================== */
+.pb {
+  --c: var(--pf-accent, #7c5cff);
+  --cy: #2dd4ff;
+  --pk: #ff4fd8;
+  --mint: #58ffc2;
+  --lvl: 0;
+  --kick: 0;
+  --pb-r: 18px;
+  --u: clamp(.2px, .1cqw, 1.3px);
+  --gold: linear-gradient(115deg, #8a6418, #ffe7a6 18%, #b8862b 34%, #fff4cf 50%, #a87a24 66%, #f3cf7a 84%, #8a6418);
+  --pb-frost: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath d='M0 0L128 9M6 0L33 -40M8 -4L1 -18M8 -4L23 -3M11 -8L6 -18M11 -8L23 -7M14 -13L10 -22M14 -13L22 -12M18 -18L13 -27M18 -18L26 -17M21 -22L17 -28M21 -22L27 -21M23 -26L19 -33M23 -26L30 -25M27 -31L25 -34M27 -31L29 -31M29 -34L28 -36M29 -34L31 -34M6 0L22 33M8 5L20 6M8 5L1 15M10 10L22 11M10 10L4 20M13 16L22 17M13 16L10 21M15 20L20 20M15 20L13 24M17 24L20 24M17 24L15 26M19 28L21 28M19 28L18 29M16 1L38 -31M18 -2L13 -12M18 -2L27 -1M21 -6L14 -18M21 -6L33 -5M23 -9L19 -18M23 -9L32 -9M25 -13L22 -21M25 -13L36 -12M28 -17L25 -24M28 -17L36 -17M32 -22L31 -25M32 -22L34 -22M35 -27L34 -29M35 -27L37 -27M16 1L33 36M18 6L34 7M18 6L10 19M21 11L28 12M21 11L18 17M23 16L32 16M23 16L18 23M26 21L33 22M26 21L22 27M28 26L32 27M28 26L26 29M31 32L33 32M31 32L30 33M23 2L35 -16M26 -3L23 -9M26 -3L34 -2M28 -6L26 -11M28 -6L33 -6M32 -11L30 -14M32 -11L34 -11M23 2L33 22M25 6L32 7M25 6L21 12M27 10L34 10M27 10L24 15M30 15L32 15M30 15L29 16M32 19L33 19M32 19L31 20M33 2L55 -29M36 -1L30 -14M36 -1L52 0M39 -6L35 -13M39 -6L47 -5M42 -11L38 -20M42 -11L50 -10M45 -15L43 -21M45 -15L51 -15M48 -19L46 -22M48 -19L51 -19M51 -23L50 -25M51 -23L52 -23M53 -27L53 -28M53 -27L54 -27M33 2L53 43M35 5L47 6M35 5L29 14M37 10L53 11M37 10L29 21M39 14L53 15M39 14L31 26M42 20L51 20M42 20L36 29M44 24L52 25M44 24L40 30M46 29L53 29M46 29L44 33M48 33L53 33M48 33L45 38M51 38L53 39M51 38L50 40M42 3L55 -17M44 -1L40 -8M44 -1L52 0M48 -6L45 -10M48 -6L52 -6M50 -10L49 -13M50 -10L53 -10M42 3L52 24M44 8L52 8M44 8L40 14M46 12L52 13M46 12L43 18M49 17L52 17M49 17L47 19M51 4L65 -17M53 -1L51 -7M53 -1L59 0M56 -4L53 -10M56 -4L63 -4M59 -10L58 -12M59 -10L62 -9M62 -13L61 -15M62 -13L64 -13M51 4L63 29M53 8L60 9M53 8L49 15M55 13L62 13M55 13L52 18M58 18L63 18M58 18L55 22M60 23L63 23M60 23L59 25M62 4L73 -12M63 2L60 -5M63 2L70 2M66 -3L65 -7M66 -3L71 -3M70 -8L69 -9M70 -8L71 -8M62 4L70 22M63 8L70 8M63 8L59 14M66 13L70 13M66 13L63 16M68 17L70 18M68 17L67 19M70 5L83 -14M73 0L70 -6M73 0L78 1M76 -3L73 -8M76 -3L80 -3M78 -7L76 -10M78 -7L81 -7M70 5L78 22M72 9L78 10M72 9L70 13M75 14L79 14M75 14L73 16M76 18L78 18M76 18L76 19M79 5L87 -7M80 3L79 -1M80 3L84 3M83 -2L83 -3M83 -2L85 -2M79 5L85 20M81 10L83 10M81 10L80 12M83 15L86 15M83 15L82 17M89 6L95 -3M90 4L90 2M90 4L93 4M89 6L93 14M91 10L92 10M91 10L90 11M99 7L103 1M99 7L102 12M107 8L112 1M109 5L109 4M109 5L111 5M107 8L111 14M118 8L119 6M118 8L119 10M0 0L104 42M5 2L32 -19M8 0L7 -8M8 0L17 3M12 -3L11 -10M12 -3L18 -1M16 -6L15 -15M16 -6L25 -2M21 -10L20 -16M21 -10L27 -8M26 -14L25 -17M26 -14L29 -12M5 2L9 31M6 6L15 10M6 6L-1 11M6 11L13 13M6 11L1 15M7 16L12 18M7 16L3 20M8 21L12 22M8 21L5 23M9 26L10 27M9 26L7 27M14 6L38 -13M18 3L17 -7M18 3L25 6M22 0L21 -10M22 0L31 4M26 -3L25 -10M26 -3L31 -1M31 -7L31 -10M31 -7L33 -6M35 -11L35 -12M35 -11L36 -10M14 6L19 40M15 11L25 15M15 11L5 19M16 16L24 19M16 16L10 20M16 20L24 23M16 20L9 25M17 24L20 26M17 24L14 26M18 30L21 31M18 30L15 32M19 36L20 36M19 36L18 37M22 9L38 -3M26 6L25 2M26 6L30 8M30 3L29 -1M30 3L34 5M34 -1L34 -2M34 -1L36 0M22 9L25 30M23 13L29 16M23 13L18 17M24 19L28 21M24 19L20 22M24 25L27 26M24 25L23 27M30 12L46 -1M34 9L33 4M34 9L38 10M37 6L36 1M37 6L41 8M42 2L42 1M42 2L43 3M30 12L33 33M30 16L35 19M30 16L27 19M31 21L36 23M31 21L27 24M31 26L34 26M31 26L29 27M32 30L33 30M32 30L31 30M38 15L61 -2M42 13L41 5M42 13L50 16M46 10L45 4M46 10L52 12M50 6L50 1M50 6L55 8M54 3L54 0M54 3L57 4M57 1L57 -1M57 1L58 1M38 15L41 38M39 19L43 21M39 19L36 22M40 26L45 28M40 26L35 29M41 31L43 32M41 31L39 33M46 19L60 7M49 16L49 12M49 16L52 17M53 13L53 11M53 13L54 14M57 9L57 8M57 9L58 10M46 19L48 35M47 23L51 25M47 23L43 27M47 29L50 30M47 29L45 31M56 23L71 11M60 20L59 13M60 20L66 22M65 16L64 13M65 16L67 17M56 23L58 39M57 28L60 29M57 28L54 29M58 33L59 34M58 33L56 34M67 27L75 20M69 25L69 22M69 25L71 26M72 23L72 22M72 23L73 23M67 27L68 38M67 32L70 33M67 32L65 33M75 30L85 23M80 27L79 25M80 27L82 28M75 30L77 41M76 36L78 37M76 36L74 37M83 34L89 29M83 34L84 41M84 37L85 38M84 37L83 38M93 38L96 35M93 38L93 40M0 0L58 58M5 5L31 -2M10 4L12 -4M10 4L15 9M16 2L18 -5M16 2L20 6M21 1L22 -2M21 1L23 3M26 -1L27 -2M26 -1L27 0M5 5L-2 31M4 10L8 14M4 10L-1 11M2 16L5 19M2 16L-2 17M1 21L4 24M1 21L-2 22M-1 26L0 27M-1 26L-2 27M12 12L26 8M17 11L18 9M17 11L19 12M22 9L23 8M22 9L23 10M12 12L8 27M11 15L14 18M11 15L8 16M10 20L12 21M10 20L8 20M18 18L34 13M22 16L24 11M22 16L26 21M28 15L28 13M28 15L29 16M18 18L14 32M16 22L19 25M16 22L12 23M15 26L17 27M15 26L14 26M25 25L43 20M28 24L30 18M28 24L33 29M33 23L34 18M33 23L36 26M38 21L38 20M38 21L39 22M25 25L21 39M24 29L27 32M24 29L20 30M23 34L24 35M23 34L21 34M32 32L41 30M35 31L36 28M35 31L38 33M32 32L30 41M31 37L32 38M31 37L30 37M38 38L48 35M43 37L44 34M43 37L45 39M38 38L36 47M37 42L38 43M37 42L36 42M43 43L49 42M43 43L42 48M52 52L55 51M52 52L51 55M0 0L42 105M3 7L41 12M8 8L17 -4M8 8L13 19M12 8L18 1M12 8L15 15M16 9L23 0M16 9L19 16M21 9L25 4M21 9L23 15M27 10L31 6M27 10L29 15M33 11L35 9M33 11L34 13M3 7L-20 36M-1 11L5 24M-1 11L-10 10M-4 16L0 27M-4 16L-17 14M-7 19L-4 26M-7 19L-13 18M-10 23L-9 27M-10 23L-13 23M-14 28L-13 31M-14 28L-16 28M-17 32L-16 34M-17 32L-19 32M7 17L33 21M10 18L14 13M10 18L12 23M16 19L21 13M16 19L19 25M22 19L24 16M22 19L23 24M27 20L27 19M27 20L27 22M7 17L-5 33M4 21L7 26M4 21L0 20M2 24L4 29M2 24L-4 24M-2 29L-1 31M-2 29L-4 29M11 28L36 31M16 28L20 23M16 28L18 33M22 29L24 26M22 29L23 32M27 30L28 28M27 30L28 33M31 30L32 29M31 30L31 32M11 28L0 42M9 30L11 34M9 30L5 30M6 34L8 37M6 34L3 33M3 38L4 40M3 38L1 38M14 35L43 39M18 36L25 27M18 36L22 45M23 36L29 29M23 36L27 46M28 37L32 32M28 37L31 43M34 38L37 34M34 38L36 42M39 39L40 38M39 39L40 39M14 35L-6 61M11 39L14 47M11 39L2 38M8 43L10 50M8 43L2 42M5 47L8 55M5 47L-5 46M1 51L3 56M1 51L-3 51M-2 56L-1 57M-2 56L-3 55M17 43L38 46M22 44L25 40M22 44L24 48M26 44L30 40M26 44L28 50M31 45L33 43M31 45L32 48M17 43L4 60M15 46L17 51M15 46L10 46M12 50L13 54M12 50L9 50M8 55L9 57M8 55L6 54M21 53L43 56M25 54L29 48M25 54L27 59M31 54L33 52M31 54L32 58M35 55L38 52M35 55L37 58M21 53L10 68M19 56L21 62M19 56L13 56M15 61L16 63M15 61L13 61M12 65L12 66M12 65L11 65M24 60L40 62M29 61L32 57M29 61L31 65M34 61L35 59M34 61L34 63M24 60L14 73M22 62L24 66M22 62L18 62M19 67L20 70M19 67L15 66M28 70L41 72M32 71L34 68M32 71L34 74M28 70L23 78M25 75L26 76M25 75L23 74M32 80L43 81M36 80L38 79M36 80L37 82M32 80L26 88M30 83L31 85M30 83L27 83M36 89L40 89M36 89L34 92M40 100L42 100M40 100L39 101M0 0L11 154M1 8L32 23M4 9L15 1M4 9L5 23M9 12L19 5M9 12L10 23M13 14L19 10M13 14L14 21M17 16L22 12M17 16L17 21M21 18L24 15M21 18L21 21M25 19L27 18M25 19L25 22M29 21L30 21M29 21L29 22M1 8L-23 24M-3 10L-2 20M-3 10L-10 6M-7 13L-7 19M-7 13L-13 10M-12 16L-12 21M-12 16L-16 14M-16 19L-16 22M-16 19L-19 17M-20 21L-20 23M-20 21L-22 20M1 17L49 40M6 20L25 7M6 20L8 44M10 21L22 13M10 21L11 37M15 24L24 18M15 24L16 32M21 27L29 21M21 27L21 34M25 29L31 25M25 29L26 37M30 31L36 27M30 31L30 40M35 34L40 30M35 34L35 39M39 36L43 33M39 36L40 41M44 38L45 37M44 38L44 40M1 17L-42 46M-3 20L-2 35M-3 20L-17 14M-7 23L-6 41M-7 23L-20 16M-11 25L-10 36M-11 25L-19 21M-15 28L-15 40M-15 28L-26 23M-19 31L-18 43M-19 31L-31 25M-23 34L-23 40M-23 34L-29 31M-28 37L-27 44M-28 37L-33 34M-32 40L-32 45M-32 40L-37 37M-37 43L-37 46M-37 43L-40 42M2 28L27 40M5 29L14 23M5 29L6 41M9 31L17 26M9 31L9 39M15 34L20 30M15 34L15 42M19 36L21 34M19 36L19 38M24 39L25 38M24 39L24 40M2 28L-21 43M-2 30L-1 40M-2 30L-11 26M-7 34L-6 40M-7 34L-12 31M-11 36L-10 42M-11 36L-16 34M-14 39L-14 42M-14 39L-18 37M-18 41L-18 42M-18 41L-19 41M3 37L28 50M7 39L13 34M7 39L7 49M11 41L18 37M11 41L12 50M15 43L20 40M15 43L15 48M19 45L23 42M19 45L19 49M24 47L25 47M24 47L24 49M3 37L-25 56M-1 39L0 48M-1 39L-7 36M-5 42L-5 50M-5 42L-10 40M-9 45L-8 50M-9 45L-14 42M-14 48L-13 53M-14 48L-18 46M-19 52L-19 55M-19 52L-21 50M3 44L25 55M7 46L12 43M7 46L7 51M11 48L17 45M11 48L12 54M17 51L19 49M17 51L17 54M21 53L22 52M21 53L21 55M3 44L-13 55M0 47L0 52M0 47L-4 45M-5 50L-5 54M-5 50L-9 48M-10 53L-10 54M-10 53L-11 52M4 53L34 68M8 55L16 50M8 55L9 63M12 57L19 52M12 57L13 67M18 60L22 57M18 60L18 65M23 62L26 60M23 62L23 66M27 64L30 62M27 64L27 68M4 53L-26 73M0 55L1 67M0 55L-8 51M-5 58L-4 69M-5 58L-16 53M-10 62L-9 70M-10 62L-17 58M-13 64L-13 71M-13 64L-20 61M-18 67L-17 71M-18 67L-21 66M-21 70L-21 71M-21 70L-23 69M4 63L32 77M9 65L16 60M9 65L9 74M12 67L18 63M12 67L13 72M16 69L20 66M16 69L16 74M20 71L23 69M20 71L20 74M25 73L27 71M25 73L25 76M29 75L30 75M29 75L29 76M4 63L-18 78M2 65L2 73M2 65L-5 62M-3 68L-3 76M-3 68L-12 64M-8 71L-7 76M-8 71L-11 70M-13 75L-12 77M-13 75L-14 74M5 71L31 83M9 73L17 67M9 73L10 80M13 74L18 71M13 74L13 80M17 76L22 72M17 76L17 83M21 78L23 77M21 78L21 81M25 80L26 79M25 80L25 82M5 71L-23 89M2 73L3 81M2 73L-5 69M-1 75L0 86M-1 75L-10 70M-5 78L-5 87M-5 78L-12 75M-10 81L-9 86M-10 81L-14 78M-15 84L-14 87M-15 84L-18 82M-19 87L-19 88M-19 87L-20 86M6 81L26 91M9 83L16 79M9 83L10 91M13 85L18 82M13 85L14 90M17 87L20 85M17 87L18 90M22 89L24 88M22 89L22 91M6 81L-13 94M3 83L3 91M3 83L-5 80M-2 86L-1 92M-2 86L-5 84M-6 89L-6 92M-6 89L-8 88M-10 92L-10 93M-10 92L-11 92M6 92L20 99M11 94L14 92M11 94L11 98M15 96L17 95M15 96L15 98M6 92L-8 102M4 94L4 99M4 94L0 92M0 97L0 101M0 97L-3 95M-4 99L-4 101M-4 99L-6 99M7 102L20 108M10 103L14 101M10 103L11 108M15 105L17 104M15 105L15 108M7 102L-3 108M4 104L4 107M4 104L1 102M8 113L22 120M12 115L15 113M12 115L12 118M16 117L18 116M16 117L16 120M8 113L-5 122M4 116L4 119M4 116L1 115M0 119L0 120M0 119L-2 118M9 122L18 127M13 124L15 123M13 124L14 126M9 122L0 128M4 125L4 127M4 125L3 124M9 132L16 135M9 132L4 135M7 134L7 135M7 134L5 133M10 143L12 145M10 143L8 144' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E");
+  --pb-deco-tl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cpath d='M5 118V5H118M12 84V12H84M20 52V20H52M56 20A36 36 0 0 1 20 56M28 22L55 29M27 24L51 38M26 26L45 45M24 27L38 51M22 28L29 55' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3Cpath d='M84 7.5l4.5 4.5-4.5 4.5-4.5-4.5zM12 79.5l4.5 4.5-4.5 4.5-4.5-4.5zM20 15l5 5-5 5-5-5z'/%3E%3C/svg%3E");
+  --pb-deco-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg transform='matrix(-1 0 0 1 120 0)'%3E%3Cpath d='M5 118V5H118M12 84V12H84M20 52V20H52M56 20A36 36 0 0 1 20 56M28 22L55 29M27 24L51 38M26 26L45 45M24 27L38 51M22 28L29 55' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3Cpath d='M84 7.5l4.5 4.5-4.5 4.5-4.5-4.5zM12 79.5l4.5 4.5-4.5 4.5-4.5-4.5zM20 15l5 5-5 5-5-5z'/%3E%3C/g%3E%3C/svg%3E");
+  --pb-perf: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 18'%3E%3Crect x='7' y='5' width='10' height='8' rx='2'/%3E%3C/svg%3E");
+  --pb-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.6 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --pb-plasma: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .03' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 2.4 -.95'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--pb-r);
+  container-type: inline-size;
+}
+.pb i, .pb b { position: absolute; display: block; pointer-events: none; }
+.pb-sky, .pb-fx, .pb-bd { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; }
+.pb-sky { z-index: 1; background: linear-gradient(180deg, rgba(6, 8, 18, .74), rgba(6, 8, 18, .44) 55%, rgba(6, 8, 18, .2)); }
+.pb-fx { z-index: 2; overflow: hidden; }
+.pb-bd { z-index: 3; }
+.pb .profile-banner-actions { z-index: 6; }
+.pb-fx > i, .pb-bd > i, .pb-fx > i > b, .pb-bd > i > b { inset: 0; border-radius: inherit; }
+.pb-cv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pb-fx > .pb-cv { mix-blend-mode: screen; }
+.pb:is([data-fx=rain], [data-fx=lightning]) .pb-fx > .pb-cv { mix-blend-mode: normal; }
+.pb[data-fx=aurora] .pb-fx > .pb-cv { filter: blur(1.2px) saturate(1.2); }
+.pb[data-fx=bokeh] .pb-fx > .pb-cv { filter: blur(.6px); }
+
+/* A ring along the edge, --bw wide, that follows the banner's rounded corners. */
+:is(
+  .pb[data-border=glass] .pb-b1,
+  .pb[data-border=chrome] :is(.pb-b1, .pb-b2),
+  .pb[data-border=gold] .pb-b1,
+  .pb[data-border=prism] :is(.pb-b1, .pb-b2),
+  .pb[data-border=lightrun] .pb-b1,
+  .pb[data-border=ribbon] .pb-b1,
+  .pb[data-border=holo] :is(.pb-b1, .pb-b2),
+  .pb[data-border=owner-regal] :is(.pb-b1, .pb-b2),
+  .pb[data-border=owner-solar] .pb-b1
+) > b,
+.pb[data-border=lightrun] .pb-b2,
+.pb[data-border=marquee] .pb-b1 {
+  padding: var(--bw, 2px);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+@keyframes pb-breathe { 0%, 100% { opacity: .72; } 50% { opacity: 1; } }
+@keyframes pb-sheen { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+@keyframes pb-flow { to { background-position: 200cqw 0; } }
+@keyframes pb-twinkle { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+
+/* ---- Border: Glow (soft accent inner glow along the edge) ---- */
+.pb[data-border=glow] .pb-b1 > b {
+  box-shadow:
+    inset 0 0 0 max(1px, calc(var(--u) * 1.2)) color-mix(in srgb, var(--c) 55%, #fff),
+    inset 0 0 calc(var(--u) * 10) color-mix(in srgb, var(--c) 80%, transparent),
+    inset 0 0 calc(var(--u) * 46) color-mix(in srgb, var(--c) 45%, transparent);
+  animation: pb-breathe 5s ease-in-out infinite;
+}
+
+/* ---- Border: Glass (thick glass bevel with a top highlight) ---- */
+.pb[data-border=glass] .pb-b1 > b {
+  --bw: calc(var(--u) * 11);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .1) 30%, rgba(255, 255, 255, .05) 70%, rgba(255, 255, 255, .16));
+  -webkit-backdrop-filter: blur(calc(var(--u) * 6)) saturate(1.4) brightness(1.15);
+  backdrop-filter: blur(calc(var(--u) * 6)) saturate(1.4) brightness(1.15);
+  box-shadow: inset 0 max(1px, var(--u)) 0 rgba(255, 255, 255, .8), inset 0 0 0 max(1px, calc(var(--u) * .8)) rgba(255, 255, 255, .3), inset 0 calc(var(--u) * -1.5) 0 rgba(0, 0, 0, .25);
+}
+.pb[data-border=glass] .pb-b1 > b::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 40%, rgba(255, 255, 255, .45) 48%, transparent 56%) 0 0 / 300% 100% no-repeat;
+  animation: pb-sheen 9s ease-in-out infinite alternate;
+}
+.pb[data-border=glass] .pb-b2 > b {
+  inset: calc(var(--u) * 11);
+  border-radius: max(0px, calc(var(--pb-r) - var(--u) * 11));
+  box-shadow: 0 0 0 max(1px, calc(var(--u) * .8)) rgba(255, 255, 255, .3), inset 0 0 calc(var(--u) * 18) rgba(0, 0, 0, .4), inset 0 calc(var(--u) * 2) calc(var(--u) * 6) rgba(0, 0, 0, .35);
+}
+
+/* ---- Border: Neon (neon tube edge with brighter corners) ---- */
+.pb[data-border=neon] .pb-b1 > b {
+  --tube: max(1.5px, calc(var(--u) * 2.6));
+  inset: calc(var(--u) * 8);
+  border-radius: max(0px, calc(var(--pb-r) - var(--u) * 8));
+  box-shadow:
+    0 0 0 var(--tube) color-mix(in srgb, var(--c) 22%, #fff),
+    0 0 calc(var(--u) * 5) calc(var(--tube) + var(--u) * 1.5) var(--c),
+    inset 0 0 calc(var(--u) * 5) calc(var(--u) * 1.5) var(--c),
+    0 0 calc(var(--u) * 24) calc(var(--u) * 4) color-mix(in srgb, var(--c) 60%, transparent),
+    inset 0 0 calc(var(--u) * 30) color-mix(in srgb, var(--c) 45%, transparent);
+  opacity: calc(.78 + var(--lvl) * .22);
+  animation: pb-buzz 7s linear infinite;
+}
+.pb[data-border=neon] .pb-b2 > b {
+  --hot: color-mix(in srgb, var(--c) 45%, #fff);
+  --warm: color-mix(in srgb, var(--c) 45%, transparent);
+  background:
+    radial-gradient(circle at 0 0, var(--hot), var(--warm) calc(var(--u) * 14), transparent calc(var(--u) * 70)),
+    radial-gradient(circle at 100% 0, var(--hot), var(--warm) calc(var(--u) * 14), transparent calc(var(--u) * 70)),
+    radial-gradient(circle at 0 100%, var(--hot), var(--warm) calc(var(--u) * 14), transparent calc(var(--u) * 70)),
+    radial-gradient(circle at 100% 100%, var(--hot), var(--warm) calc(var(--u) * 14), transparent calc(var(--u) * 70));
+  mix-blend-mode: plus-lighter;
+  opacity: calc(.7 + var(--kick) * .3);
+}
+@keyframes pb-buzz { 0%, 6%, 8%, 60%, 61.5%, 100% { filter: none; } 7%, 61% { filter: brightness(.55); } }
+
+/* ---- Border: Chrome (polished metal frame with a moving reflection) ---- */
+.pb[data-border=chrome] .pb-b1 > b {
+  --bw: calc(var(--u) * 12);
+  --m: #fdfdfe, #b9bec7 24%, #353a43 50%, #e6e9ee 62%, #7b818c 84%, #f4f6f8;
+  background:
+    linear-gradient(180deg, var(--m)) 0 0 / 100% var(--bw) no-repeat,
+    linear-gradient(0deg, var(--m)) 0 100% / 100% var(--bw) no-repeat,
+    linear-gradient(90deg, var(--m)) 0 0 / var(--bw) 100% no-repeat,
+    linear-gradient(270deg, var(--m)) 100% 0 / var(--bw) 100% no-repeat;
+}
+.pb[data-border=chrome] .pb-b2 > b {
+  --bw: calc(var(--u) * 12);
+  background: linear-gradient(100deg, transparent 44%, rgba(255, 255, 255, .95) 50%, transparent 56%) 0 0 / 300% 100% no-repeat;
+  mix-blend-mode: plus-lighter;
+  animation: pb-sheen 6s ease-in-out infinite;
+}
+.pb[data-border=chrome] .pb-b2::after {
+  content: ''; position: absolute;
+  inset: calc(var(--u) * 12);
+  border-radius: max(0px, calc(var(--pb-r) - var(--u) * 12));
+  box-shadow: 0 0 0 max(1px, calc(var(--u) * .6)) rgba(0, 0, 0, .55), inset 0 0 calc(var(--u) * 8) rgba(0, 0, 0, .45);
+}
+
+/* ---- Border: Gold (fine gold line) ---- */
+.pb[data-border=gold] .pb-b1 { filter: drop-shadow(0 0 calc(var(--u) * 3) rgba(255, 200, 110, .5)); }
+.pb[data-border=gold] .pb-b1 > b {
+  inset: calc(var(--u) * 9);
+  border-radius: max(0px, calc(var(--pb-r) - var(--u) * 9));
+  --bw: max(1px, calc(var(--u) * 2));
+  background: var(--gold) 0 0 / 300% 100%;
+  animation: pb-sheen 12s ease-in-out infinite alternate;
+}
+.pb[data-border=gold] .pb-b2 > b { box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .7)) rgba(243, 207, 122, .45); }
+
+/* ---- Border: Prism (rainbow glass refraction along the edge) ---- */
+.pb[data-border=prism] :is(.pb-b1, .pb-b2) > b {
+  background: linear-gradient(90deg, #ff4d6d, #ffb347, #fff275, #58ffc2, #2dd4ff, #7c5cff, #ff4fd8, #ff4d6d) 0 0 / 200cqw 100%;
+  animation: pb-flow 12s linear infinite;
+}
+.pb[data-border=prism] .pb-b1 > b { --bw: calc(var(--u) * 4); opacity: .9; }
+.pb[data-border=prism] .pb-b2 > b { --bw: calc(var(--u) * 16); filter: blur(calc(var(--u) * 6)); opacity: .5; mix-blend-mode: screen; }
+
+/* ---- Border: Light run (one bright comet running round the edge) ---- */
+.pb[data-border=lightrun] .pb-b1 > b { --bw: max(1px, calc(var(--u) * 1.5)); background: color-mix(in srgb, var(--c) 45%, transparent); }
+.pb[data-border=lightrun] .pb-b2 { --bw: calc(var(--u) * 3.5); }
+.pb[data-border=lightrun] .pb-b2 > b {
+  inset: auto; left: 0; top: 0;
+  width: calc(var(--u) * 240); height: calc(var(--u) * 8);
+  border-radius: 0;
+  offset-path: inset(calc(var(--u) * 1.75) round var(--pb-r));
+  offset-anchor: 100% 50%;
+  offset-rotate: auto;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c) 60%, transparent) 55%, color-mix(in srgb, var(--c) 25%, #fff) 92%, #fff);
+  animation: pb-run 7s linear infinite;
+}
+@keyframes pb-run { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+
+/* ---- Border: Ribbon (silk ribbon of light wrapping the corners) ---- */
+.pb[data-border=ribbon] .pb-b1 > b {
+  --bw: calc(var(--u) * 4);
+  background: linear-gradient(90deg, var(--c), var(--pk), color-mix(in srgb, var(--cy) 70%, #fff), var(--c)) 0 0 / 200cqw 100%;
+  animation: pb-flow 16s linear infinite;
+}
+.pb[data-border=ribbon] .pb-b2 { filter: drop-shadow(0 0 calc(var(--u) * 5) color-mix(in srgb, var(--pk) 60%, transparent)); }
+.pb[data-border=ribbon] .pb-b2 > b {
+  --band: transparent calc(var(--u) * 24), color-mix(in srgb, var(--pk) 70%, transparent) calc(var(--u) * 30), color-mix(in srgb, #fff 75%, var(--pk)) calc(var(--u) * 36), color-mix(in srgb, var(--c) 80%, transparent) calc(var(--u) * 44), transparent calc(var(--u) * 52);
+  background:
+    linear-gradient(135deg, var(--band)) 0 0 / calc(var(--u) * 96) calc(var(--u) * 96) no-repeat,
+    linear-gradient(315deg, var(--band)) 100% 100% / calc(var(--u) * 96) calc(var(--u) * 96) no-repeat;
+  filter: blur(calc(var(--u) * 1.4));
+  animation: pb-breathe 6s ease-in-out infinite;
+}
+
+/* ---- Border: Holographic (holographic stripes with sparkles) ---- */
+.pb[data-border=holo] :is(.pb-b1, .pb-b2) > b { --bw: calc(var(--u) * 5); }
+.pb[data-border=holo] .pb-b1 > b {
+  background: repeating-linear-gradient(115deg, #f9c4ea 0, #bff0ff calc(var(--u) * 40), #fff2bf calc(var(--u) * 80), #d6c4ff calc(var(--u) * 120), #f9c4ea calc(var(--u) * 160));
+  opacity: .88;
+  animation: pb-holo 6s linear infinite;
+}
+@keyframes pb-holo { to { background-position: calc(var(--u) * 176.54) 0; } }
+.pb[data-border=holo] .pb-b2 > b {
+  background:
+    radial-gradient(circle, #fff 0 calc(var(--u) * 1.2), transparent calc(var(--u) * 3)) 0 0 / calc(var(--u) * 37) calc(var(--u) * 23),
+    radial-gradient(circle, #fff 0 calc(var(--u) * 1), transparent calc(var(--u) * 2.6)) calc(var(--u) * 13) calc(var(--u) * 7) / calc(var(--u) * 53) calc(var(--u) * 31);
+  mix-blend-mode: plus-lighter;
+  animation: pb-twinkle 2.4s ease-in-out infinite;
+}
+
+/* ---- Border: Velvet (soft dark vignette with a thin accent rim) ---- */
+.pb[data-border=velvet] .pb-b1 > b { box-shadow: inset 0 0 calc(var(--u) * 90) calc(var(--u) * 16) rgba(6, 4, 12, .78); }
+.pb[data-border=velvet] .pb-b2 > b {
+  box-shadow: inset 0 0 0 max(1px, calc(var(--u) * 1.1)) color-mix(in srgb, var(--c) 70%, #fff), inset 0 0 calc(var(--u) * 10) color-mix(in srgb, var(--c) 45%, transparent);
+}
+
+/* ---- Border: Viewfinder (camera brackets with focus ticks) ---- */
+.pb[data-border=corners] :is(.pb-b1, .pb-b2) > b { inset: calc(var(--u) * 16); border-radius: 0; background-repeat: no-repeat; }
+.pb[data-border=corners] .pb-b1 { filter: drop-shadow(0 0 1px rgba(0, 0, 0, .6)); }
+.pb[data-border=corners] .pb-b1 > b {
+  --l: calc(var(--u) * 36);
+  --t: max(1.5px, calc(var(--u) * 2));
+  --w: linear-gradient(#fff 0 0);
+  background:
+    var(--w) 0 0 / var(--l) var(--t), var(--w) 0 0 / var(--t) var(--l),
+    var(--w) 100% 0 / var(--l) var(--t), var(--w) 100% 0 / var(--t) var(--l),
+    var(--w) 0 100% / var(--l) var(--t), var(--w) 0 100% / var(--t) var(--l),
+    var(--w) 100% 100% / var(--l) var(--t), var(--w) 100% 100% / var(--t) var(--l);
+  background-repeat: no-repeat;
+}
+.pb[data-border=corners] .pb-b2 > b {
+  --t: max(1px, var(--u));
+  --w: linear-gradient(rgba(255, 255, 255, .7) 0 0);
+  background:
+    var(--w) 50% 0 / var(--t) calc(var(--u) * 10), var(--w) 50% 100% / var(--t) calc(var(--u) * 10),
+    var(--w) 0 50% / calc(var(--u) * 10) var(--t), var(--w) 100% 50% / calc(var(--u) * 10) var(--t);
+  background-repeat: no-repeat;
+}
+.pb[data-border=corners] .pb-b2 > b::before {
+  content: ''; position: absolute; left: 50%; top: 50%;
+  width: calc(var(--u) * 46); height: calc(var(--u) * 30);
+  translate: -50% -50%;
+  border: max(1px, var(--u)) solid color-mix(in srgb, var(--c) 45%, #fff);
+  animation: pb-focus 6s ease-in-out -2s infinite;
+}
+.pb[data-border=corners] .pb-b2 > b::after {
+  content: ''; position: absolute; left: calc(var(--u) * 14); top: calc(var(--u) * 14);
+  width: calc(var(--u) * 7); height: calc(var(--u) * 7); border-radius: 50%;
+  background: #ff4d5e; box-shadow: 0 0 calc(var(--u) * 6) #ff4d5e;
+  animation: pb-rec 2s steps(1) infinite;
+}
+@keyframes pb-focus { 0%, 100% { scale: 1.3; opacity: 0; } 18% { opacity: .75; } 30%, 72% { scale: 1; opacity: .6; } 88% { opacity: 0; } }
+@keyframes pb-rec { 50% { opacity: .15; } }
+
+/* ---- Border: Double line (hairline double rule, editorial) ---- */
+.pb[data-border=double] .pb-bd { filter: drop-shadow(0 0 1px rgba(0, 0, 0, .55)); }
+.pb[data-border=double] .pb-b1 > b {
+  inset: calc(var(--u) * 8); border-radius: max(0px, calc(var(--pb-r) - var(--u) * 8));
+  box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .9)) rgba(255, 255, 255, .85);
+}
+.pb[data-border=double] .pb-b2 > b {
+  inset: calc(var(--u) * 13); border-radius: max(0px, calc(var(--pb-r) - var(--u) * 13));
+  box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .6)) rgba(255, 255, 255, .5);
+}
+
+/* ---- Border: Art deco (geometric corner ornaments in lines) ---- */
+.pb[data-border=deco] .pb-bd { filter: drop-shadow(0 0 calc(var(--u) * 2) rgba(255, 210, 120, .4)); }
+.pb[data-border=deco] :is(.pb-b1, .pb-b2) > b {
+  --s: calc(var(--u) * 120);
+  inset: calc(var(--u) * 3); border-radius: 0;
+  background: var(--gold) 0 0 / 300% 100%;
+  animation: pb-sheen 14s ease-in-out infinite alternate;
+  -webkit-mask: var(--pb-deco-tl) 0 0 / var(--s) var(--s) no-repeat, var(--pb-deco-tr) 100% 0 / var(--s) var(--s) no-repeat, linear-gradient(#000 0 0) 0 calc(var(--u) * 4.2) / 100% calc(var(--u) * 1.6) no-repeat;
+  mask: var(--pb-deco-tl) 0 0 / var(--s) var(--s) no-repeat, var(--pb-deco-tr) 100% 0 / var(--s) var(--s) no-repeat, linear-gradient(#000 0 0) 0 calc(var(--u) * 4.2) / 100% calc(var(--u) * 1.6) no-repeat;
+}
+.pb[data-border=deco] .pb-b2 { transform: scaleY(-1); }
+.pb[data-border=deco] .pb-b1 > b {
+  -webkit-mask: var(--pb-deco-tl) 0 0 / var(--s) var(--s) no-repeat, var(--pb-deco-tr) 100% 0 / var(--s) var(--s) no-repeat, linear-gradient(#000 0 0) 0 calc(var(--u) * 4.2) / 100% calc(var(--u) * 1.6) no-repeat, linear-gradient(#000 0 0) calc(var(--u) * 4.2) 0 / calc(var(--u) * 1.6) 100% no-repeat, linear-gradient(#000 0 0) calc(100% - var(--u) * 4.2) 0 / calc(var(--u) * 1.6) 100% no-repeat;
+  mask: var(--pb-deco-tl) 0 0 / var(--s) var(--s) no-repeat, var(--pb-deco-tr) 100% 0 / var(--s) var(--s) no-repeat, linear-gradient(#000 0 0) 0 calc(var(--u) * 4.2) / 100% calc(var(--u) * 1.6) no-repeat, linear-gradient(#000 0 0) calc(var(--u) * 4.2) 0 / calc(var(--u) * 1.6) 100% no-repeat, linear-gradient(#000 0 0) calc(100% - var(--u) * 4.2) 0 / calc(var(--u) * 1.6) 100% no-repeat;
+}
+
+/* ---- Border: Blueprint (technical-drawing frame with measurement ticks) ---- */
+.pb[data-border=blueprint] .pb-bd { --bp: color-mix(in srgb, var(--cy) 55%, #fff); }
+.pb[data-border=blueprint] .pb-b1 > b {
+  border-radius: 0;
+  --t: max(1px, calc(var(--u) * .8));
+  background:
+    repeating-linear-gradient(90deg, var(--bp) 0 var(--t), transparent 0 calc(var(--u) * 10)) calc(var(--u) * 14) calc(var(--u) * 10) / calc(100% - var(--u) * 28) calc(var(--u) * 4) no-repeat,
+    repeating-linear-gradient(90deg, var(--bp) 0 var(--t), transparent 0 calc(var(--u) * 50)) calc(var(--u) * 14) calc(var(--u) * 5) / calc(100% - var(--u) * 28) calc(var(--u) * 9) no-repeat,
+    repeating-linear-gradient(180deg, var(--bp) 0 var(--t), transparent 0 calc(var(--u) * 10)) calc(var(--u) * 10) calc(var(--u) * 14) / calc(var(--u) * 4) calc(100% - var(--u) * 28) no-repeat,
+    repeating-linear-gradient(180deg, var(--bp) 0 var(--t), transparent 0 calc(var(--u) * 50)) calc(var(--u) * 5) calc(var(--u) * 14) / calc(var(--u) * 9) calc(100% - var(--u) * 28) no-repeat;
+  opacity: .85;
+}
+.pb[data-border=blueprint] .pb-b1 > b::before {
+  content: ''; position: absolute; inset: calc(var(--u) * 14);
+  border: max(1px, calc(var(--u) * .9)) solid var(--bp);
+}
+.pb[data-border=blueprint] .pb-b1 > b::after {
+  content: ''; position: absolute; right: calc(var(--u) * 14); top: calc(var(--u) * 14);
+  width: calc(var(--u) * 130); height: calc(var(--u) * 34);
+  border: solid var(--bp); border-width: 0 0 max(1px, calc(var(--u) * .9)) max(1px, calc(var(--u) * .9));
+  background: linear-gradient(var(--bp) 0 0) 0 50% / 100% max(1px, calc(var(--u) * .7)) no-repeat, linear-gradient(var(--bp) 0 0) 38% 100% / max(1px, calc(var(--u) * .7)) 50% no-repeat;
+}
+.pb[data-border=blueprint] .pb-b2 > b {
+  --line: color-mix(in srgb, var(--bp) 16%, transparent);
+  background:
+    linear-gradient(var(--line) max(1px, calc(var(--u) * .6)), transparent 0) 0 0 / calc(var(--u) * 40) calc(var(--u) * 40),
+    linear-gradient(90deg, var(--line) max(1px, calc(var(--u) * .6)), transparent 0) 0 0 / calc(var(--u) * 40) calc(var(--u) * 40),
+    rgba(30, 80, 160, .14);
+}
+
+/* ---- Border: Film strip (perforations top and bottom) ---- */
+.pb[data-border=film] .pb-b1 > b {
+  --band: calc(var(--u) * 22);
+  background:
+    linear-gradient(rgba(8, 8, 10, .9) 0 0) 0 0 / 100% var(--band) no-repeat,
+    linear-gradient(rgba(8, 8, 10, .9) 0 0) 0 100% / 100% var(--band) no-repeat,
+    linear-gradient(rgba(255, 255, 255, .1) 0 0) 0 var(--band) / 100% 1px no-repeat,
+    linear-gradient(rgba(255, 255, 255, .1) 0 0) 0 calc(100% - var(--band)) / 100% 1px no-repeat;
+}
+.pb[data-border=film] .pb-b2 > b {
+  border-radius: 0;
+  background: rgba(250, 246, 236, .8);
+  -webkit-mask: var(--pb-perf) 0 calc(var(--u) * 2) / calc(var(--u) * 24) calc(var(--u) * 18) repeat-x, var(--pb-perf) 0 calc(100% - var(--u) * 2) / calc(var(--u) * 24) calc(var(--u) * 18) repeat-x;
+  mask: var(--pb-perf) 0 calc(var(--u) * 2) / calc(var(--u) * 24) calc(var(--u) * 18) repeat-x, var(--pb-perf) 0 calc(100% - var(--u) * 2) / calc(var(--u) * 24) calc(var(--u) * 18) repeat-x;
+  animation: pb-film 9s linear infinite;
+}
+@keyframes pb-film {
+  to {
+    -webkit-mask-position: calc(var(--u) * 24) calc(var(--u) * 2), calc(var(--u) * 24) calc(100% - var(--u) * 2);
+    mask-position: calc(var(--u) * 24) calc(var(--u) * 2), calc(var(--u) * 24) calc(100% - var(--u) * 2);
+  }
+}
+
+/* ---- Border: Marquee (theatre bulbs chasing round the edge) ---- */
+.pb[data-border=marquee] .pb-bd { filter: drop-shadow(0 0 calc(var(--u) * 4) rgba(255, 170, 70, .55)); }
+.pb[data-border=marquee] .pb-b1 { --bw: calc(var(--u) * 20); background: rgba(20, 12, 6, .55); }
+.pb[data-border=marquee] .pb-b1 > b {
+  border-radius: 0;
+  background: repeating-linear-gradient(45deg, #fff4d2 0, #ffc25c calc(var(--u) * 16), #4f300c calc(var(--u) * 40), #ffc25c calc(var(--u) * 64), #fff4d2 calc(var(--u) * 80));
+  -webkit-mask: radial-gradient(circle, #000 0 calc(var(--u) * 3.4), rgba(0, 0, 0, .45) calc(var(--u) * 4.6), transparent calc(var(--u) * 7)) 0 0 / calc(var(--u) * 20) calc(var(--u) * 20) round;
+  mask: radial-gradient(circle, #000 0 calc(var(--u) * 3.4), rgba(0, 0, 0, .45) calc(var(--u) * 4.6), transparent calc(var(--u) * 7)) 0 0 / calc(var(--u) * 20) calc(var(--u) * 20) round;
+  filter: brightness(calc(1 + var(--kick) * .7));
+  animation: pb-chase 2.4s linear infinite;
+}
+@keyframes pb-chase { to { background-position: calc(var(--u) * 113.14) 0; } }
+
+/* ---- Border: Dash flow (flowing dashed line) ---- */
+.pb[data-border=dashflow] .pb-b1 { filter: drop-shadow(0 0 calc(var(--u) * 3) var(--c)); }
+.pb[data-border=dashflow] .pb-b1 > b {
+  --d: color-mix(in srgb, var(--c) 55%, #fff);
+  --t: max(1.5px, calc(var(--u) * 2));
+  --l: calc(var(--u) * 24);
+  inset: calc(var(--u) * 8); border-radius: 0;
+  background:
+    linear-gradient(90deg, var(--d) 0 58%, transparent 0) 0 0 / var(--l) var(--t) repeat-x,
+    linear-gradient(180deg, var(--d) 0 58%, transparent 0) 100% 0 / var(--t) var(--l) repeat-y,
+    linear-gradient(90deg, var(--d) 0 58%, transparent 0) 0 100% / var(--l) var(--t) repeat-x,
+    linear-gradient(180deg, var(--d) 0 58%, transparent 0) 0 0 / var(--t) var(--l) repeat-y;
+  animation: pb-dash 1.6s linear infinite;
+}
+@keyframes pb-dash { to { background-position: calc(var(--u) * 24) 0, 100% calc(var(--u) * 24), calc(var(--u) * -24) 100%, 0 calc(var(--u) * -24); } }
+
+/* ---- Border: Pixel (stepped 8-bit edge) ---- */
+.pb[data-border=pixel] .pb-b1 > b {
+  --p: max(2px, calc(var(--u) * 7));
+  --hi: color-mix(in srgb, var(--c) 40%, #fff);
+  --lo: color-mix(in srgb, var(--c) 55%, #000);
+  inset: var(--p); border-radius: 0;
+  background:
+    linear-gradient(var(--hi) 0 0) var(--p) 0 / calc(100% - var(--p) * 2) var(--p),
+    linear-gradient(var(--hi) 0 0) 0 var(--p) / var(--p) calc(100% - var(--p) * 2),
+    linear-gradient(var(--hi) 0 0) var(--p) 100% / calc(100% - var(--p) * 2) var(--p),
+    linear-gradient(var(--hi) 0 0) 100% var(--p) / var(--p) calc(100% - var(--p) * 2),
+    linear-gradient(var(--hi) 0 0) var(--p) var(--p) / var(--p) var(--p),
+    linear-gradient(var(--hi) 0 0) calc(100% - var(--p)) var(--p) / var(--p) var(--p),
+    linear-gradient(var(--hi) 0 0) var(--p) calc(100% - var(--p)) / var(--p) var(--p),
+    linear-gradient(var(--hi) 0 0) calc(100% - var(--p)) calc(100% - var(--p)) / var(--p) var(--p),
+    linear-gradient(var(--lo) 0 0) calc(var(--p) * 2) var(--p) / calc(100% - var(--p) * 4) var(--p),
+    linear-gradient(var(--lo) 0 0) calc(var(--p) * 2) calc(100% - var(--p)) / calc(100% - var(--p) * 4) var(--p),
+    linear-gradient(var(--lo) 0 0) var(--p) calc(var(--p) * 2) / var(--p) calc(100% - var(--p) * 4),
+    linear-gradient(var(--lo) 0 0) calc(100% - var(--p)) calc(var(--p) * 2) / var(--p) calc(100% - var(--p) * 4);
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+.pb[data-border=pixel] .pb-b1 > b::after {
+  content: ''; position: absolute; top: 0; left: calc(var(--p) * 2);
+  width: calc(var(--p) * 4); height: var(--p);
+  background: #fff;
+  animation: pb-march 6s steps(36) infinite;
+}
+@keyframes pb-march { to { left: calc(100% - var(--p) * 6); } }
+
+/* ---- Border: Sunset (warm gradient edge glow) ---- */
+.pb[data-border=sunset] .pb-b1 > b {
+  background: linear-gradient(180deg, #ffd08a, #ff7a59 30%, #ff4f8b 60%, #8b5cf6) 0 0 / 100% 200%;
+  -webkit-mask: linear-gradient(90deg, #000, transparent calc(var(--u) * 36), transparent calc(100% - var(--u) * 36), #000), linear-gradient(180deg, #000, transparent calc(var(--u) * 30), transparent calc(100% - var(--u) * 30), #000);
+  mask: linear-gradient(90deg, #000, transparent calc(var(--u) * 36), transparent calc(100% - var(--u) * 36), #000), linear-gradient(180deg, #000, transparent calc(var(--u) * 30), transparent calc(100% - var(--u) * 30), #000);
+  box-shadow: inset 0 0 0 max(1px, calc(var(--u) * 1.2)) rgba(255, 214, 170, .9);
+  mix-blend-mode: screen;
+  animation: pb-sunset 16s ease-in-out infinite alternate;
+}
+@keyframes pb-sunset { to { background-position: 0 100%; } }
+
+/* ---- Border: Frost (crystals growing in from the corners) ---- */
+.pb[data-border=frost] .pb-b1 > b {
+  background: rgba(225, 240, 255, .1);
+  -webkit-backdrop-filter: blur(calc(var(--u) * 5)) brightness(1.18) saturate(.6);
+  backdrop-filter: blur(calc(var(--u) * 5)) brightness(1.18) saturate(.6);
+  --f: #000, rgba(0, 0, 0, .5) calc(var(--u) * 60), transparent calc(var(--u) * 150);
+  -webkit-mask: radial-gradient(circle at 0 0, var(--f)), radial-gradient(circle at 100% 0, var(--f)), radial-gradient(circle at 0 100%, var(--f)), radial-gradient(circle at 100% 100%, var(--f));
+  mask: radial-gradient(circle at 0 0, var(--f)), radial-gradient(circle at 100% 0, var(--f)), radial-gradient(circle at 0 100%, var(--f)), radial-gradient(circle at 100% 100%, var(--f));
+}
+.pb[data-border=frost] .pb-b2 { filter: drop-shadow(0 0 calc(var(--u) * 2) rgba(200, 230, 255, .8)); }
+.pb[data-border=frost] .pb-b2 > b { border-radius: 0; }
+.pb[data-border=frost] .pb-b2 > b::before,
+.pb[data-border=frost] .pb-b2 > b::after,
+.pb[data-border=frost] .pb-b2::before,
+.pb[data-border=frost] .pb-b2::after {
+  content: ''; position: absolute;
+  width: calc(var(--u) * 170); height: calc(var(--u) * 170);
+  background: linear-gradient(135deg, #fff, rgba(210, 235, 255, .85) 35%, rgba(180, 215, 255, .3) 80%);
+  -webkit-mask: var(--pb-frost) 0 0 / 100% 100% no-repeat;
+  mask: var(--pb-frost) 0 0 / 100% 100% no-repeat;
+  animation: pb-grow 14s ease-in-out infinite alternate;
+}
+.pb[data-border=frost] .pb-b2 > b::before { left: 0; top: 0; }
+.pb[data-border=frost] .pb-b2 > b::after { right: 0; top: 0; transform: scaleX(-1); animation-delay: -5s; }
+.pb[data-border=frost] .pb-b2::before { left: 0; bottom: 0; transform: scaleY(-1); animation-delay: -9s; }
+.pb[data-border=frost] .pb-b2::after { right: 0; bottom: 0; transform: scale(-1); animation-delay: -3s; }
+@keyframes pb-grow { from { -webkit-mask-size: 72% 72%; mask-size: 72% 72%; } to { -webkit-mask-size: 100% 100%; mask-size: 100% 100%; } }
+
+/* ---- Border: Regal (owner: gold-and-violet double frame with glinting corner jewels) ---- */
+.pb[data-border=owner-regal] .pb-b1 { filter: drop-shadow(0 0 calc(var(--u) * 3) rgba(255, 200, 110, .45)); }
+.pb[data-border=owner-regal] .pb-b1 > b { --bw: calc(var(--u) * 4.5); background: var(--gold) 0 0 / 300% 100%; animation: pb-sheen 10s ease-in-out infinite alternate; }
+.pb[data-border=owner-regal] .pb-b2 > b {
+  inset: calc(var(--u) * 9); border-radius: max(0px, calc(var(--pb-r) - var(--u) * 9));
+  --bw: max(1px, calc(var(--u) * 2.2));
+  background: linear-gradient(90deg, #5b21b6, color-mix(in srgb, var(--c) 55%, #ddd6fe), #5b21b6, color-mix(in srgb, var(--c) 55%, #ddd6fe), #5b21b6) 0 0 / 200cqw 100%;
+  animation: pb-flow 18s linear infinite;
+}
+.pb[data-border=owner-regal] .pb-b3 > b {
+  --g: calc(var(--u) * 17);
+  --o: calc(var(--u) * 2);
+  --gem: radial-gradient(circle at 38% 34%, #fff 0 7%, #e9d5ff 15%, #8b5cf6 36%, #4c1d95 58%, #1e0a3c 66%, #f3cf7a 69%, #8a6418 78%, transparent 81%);
+  border-radius: 0;
+  background:
+    var(--gem) var(--o) var(--o) / var(--g) var(--g),
+    var(--gem) calc(100% - var(--o)) var(--o) / var(--g) var(--g),
+    var(--gem) var(--o) calc(100% - var(--o)) / var(--g) var(--g),
+    var(--gem) calc(100% - var(--o)) calc(100% - var(--o)) / var(--g) var(--g);
+  background-repeat: no-repeat;
+}
+.pb[data-border=owner-regal] .pb-b3 > b::before,
+.pb[data-border=owner-regal] .pb-b3 > b::after {
+  content: ''; position: absolute;
+  width: calc(var(--u) * 26); height: calc(var(--u) * 26);
+  background: linear-gradient(#fff 0 0) center / 100% max(1px, calc(var(--u) * .8)) no-repeat, linear-gradient(#fff 0 0) center / max(1px, calc(var(--u) * .8)) 100% no-repeat;
+  -webkit-mask: radial-gradient(closest-side, #000, transparent);
+  mask: radial-gradient(closest-side, #000, transparent);
+  animation: pb-glint 4.2s ease-in-out infinite;
+}
+.pb[data-border=owner-regal] .pb-b3 > b::before { left: calc(var(--u) * 1.5); top: calc(var(--u) * 1.5); }
+.pb[data-border=owner-regal] .pb-b3 > b::after { right: calc(var(--u) * 1.5); bottom: calc(var(--u) * 1.5); animation-delay: -2.1s; }
+@keyframes pb-glint { 0%, 60%, 100% { scale: 0; rotate: 0deg; opacity: 0; } 75% { scale: 1; rotate: 45deg; opacity: 1; } 90% { scale: .2; rotate: 90deg; opacity: 0; } }
+
+/* ---- Border: Solar (owner: molten light edge with flowing plasma) ---- */
+.pb[data-border=owner-solar] .pb-b1 { filter: drop-shadow(0 0 calc(var(--u) * 6) rgba(255, 120, 30, .7)); opacity: calc(.8 + var(--kick) * .2); }
+.pb[data-border=owner-solar] .pb-b1 > b {
+  --bw: calc(var(--u) * 6);
+  background: repeating-linear-gradient(90deg, #fff1b8 0, #ffb020 calc(var(--u) * 30), #ff5a1f calc(var(--u) * 60), #c2183a calc(var(--u) * 90), #ff5a1f calc(var(--u) * 120), #ffb020 calc(var(--u) * 150), #fff1b8 calc(var(--u) * 180));
+  animation: pb-solar 5s linear infinite;
+}
+@keyframes pb-solar { to { background-position: calc(var(--u) * 180) 0; } }
+.pb[data-border=owner-solar] .pb-b2 > b {
+  background: linear-gradient(180deg, #ffd27a, #ff6a1f 45%, #d9213e) 0 0 / 100% 100%;
+  -webkit-mask: var(--pb-plasma) 0 0 / calc(var(--u) * 360) calc(var(--u) * 360), linear-gradient(90deg, #000, transparent calc(var(--u) * 30), transparent calc(100% - var(--u) * 30), #000), linear-gradient(180deg, #000, transparent calc(var(--u) * 26), transparent calc(100% - var(--u) * 26), #000);
+  -webkit-mask-composite: source-in, source-over;
+  mask: var(--pb-plasma) 0 0 / calc(var(--u) * 360) calc(var(--u) * 360), linear-gradient(90deg, #000, transparent calc(var(--u) * 30), transparent calc(100% - var(--u) * 30), #000), linear-gradient(180deg, #000, transparent calc(var(--u) * 26), transparent calc(100% - var(--u) * 26), #000);
+  mask-composite: intersect, add;
+  mix-blend-mode: screen;
+  opacity: calc(.75 + var(--lvl) * .25);
+  animation: pb-plasma 16s linear infinite;
+}
+@keyframes pb-plasma {
+  to {
+    -webkit-mask-position: calc(var(--u) * 360) calc(var(--u) * -360), 0 0, 0 0;
+    mask-position: calc(var(--u) * 360) calc(var(--u) * -360), 0 0, 0 0;
+  }
+}
+
+/* ---- Effect: Synthwave (retro sun and perspective grid) ---- */
+.pb[data-fx=synthwave] .pb-x1 > b {
+  background: linear-gradient(180deg, rgba(30, 8, 60, .45), rgba(110, 30, 120, .3) 50%, rgba(255, 80, 160, .5) 60.4%, rgba(255, 225, 240, .95) 61%, rgba(10, 3, 24, .92) 61.4%);
+}
+.pb[data-fx=synthwave] .pb-x2 {
+  inset: auto; left: 50%; bottom: 39%; height: 58%; aspect-ratio: 1;
+  translate: -50% 0;
+  scale: calc(1 + var(--kick) * .05);
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 0 calc(var(--u) * 20) rgba(255, 90, 150, .6));
+}
+.pb[data-fx=synthwave] .pb-x2 > b {
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffe27a, #ff9a3c 40%, #ff4f8b 75%, #c22b8a);
+  -webkit-mask: linear-gradient(180deg, #000 50%, transparent 50% 54%, #000 54% 63%, transparent 63% 67%, #000 67% 75%, transparent 75% 80%, #000 80% 87%, transparent 87% 93%, #000 93%);
+  mask: linear-gradient(180deg, #000 50%, transparent 50% 54%, #000 54% 63%, transparent 63% 67%, #000 67% 75%, transparent 75% 80%, #000 80% 87%, transparent 87% 93%, #000 93%);
+}
+.pb[data-fx=synthwave] .pb-x3 { inset: 61% -60% 0; perspective: calc(var(--u) * 200); border-radius: 0; }
+.pb[data-fx=synthwave] .pb-x3 > b {
+  --g: color-mix(in srgb, var(--pk) 75%, #fff);
+  inset: 0 0 -80%;
+  border-radius: 0;
+  transform-origin: 50% 0;
+  transform: rotateX(70deg);
+  background:
+    linear-gradient(90deg, var(--g) max(1px, calc(var(--u) * 1.4)), transparent 0) 50% 0 / calc(var(--u) * 48) 100%,
+    linear-gradient(180deg, var(--g) max(1px, calc(var(--u) * 1.4)), transparent 0) 0 0 / 100% calc(var(--u) * 48);
+  -webkit-mask: linear-gradient(180deg, rgba(0, 0, 0, .2), #000 35%);
+  mask: linear-gradient(180deg, rgba(0, 0, 0, .2), #000 35%);
+  filter: drop-shadow(0 0 calc(var(--u) * 3) var(--pk));
+  animation: pb-grid 1.4s linear infinite;
+}
+@keyframes pb-grid { to { background-position: 50% 0, 0 calc(var(--u) * 48); } }
+
+/* ---- Effect: Halftone (dot shading that swells with the music) ---- */
+.pb[data-fx=halftone] .pb-sky { opacity: .5; }
+.pb[data-fx=halftone] .pb-x1 {
+  mix-blend-mode: screen;
+  opacity: .34;
+  filter: brightness(calc(.92 + var(--lvl) * .5)) contrast(16);
+}
+.pb[data-fx=halftone] .pb-x1 > b {
+  border-radius: 0;
+  background:
+    radial-gradient(circle, #fff, #000 calc(var(--u) * 7)) 0 0 / calc(var(--u) * 11) calc(var(--u) * 11),
+    linear-gradient(110deg, #858585, #fff);
+  background-blend-mode: multiply;
+  animation: pb-halftone 10s ease-in-out infinite alternate;
+}
+@keyframes pb-halftone { to { background-size: calc(var(--u) * 12.5) calc(var(--u) * 12.5), 100% 100%; } }
+
+/* ---- Effect: Clouds (slow drifting fog and clouds) ---- */
+.pb[data-fx=clouds] .pb-fx > i { inset: -10% -50%; mix-blend-mode: screen; }
+.pb[data-fx=clouds] .pb-x1 > b {
+  background: radial-gradient(22% 50% at 18% 64%, rgba(255, 255, 255, .22), transparent 70%), radial-gradient(18% 40% at 47% 36%, rgba(235, 240, 255, .18), transparent 70%), radial-gradient(24% 55% at 80% 70%, rgba(255, 255, 255, .2), transparent 70%);
+  animation: pb-drift 80s ease-in-out infinite alternate;
+}
+.pb[data-fx=clouds] .pb-x2 > b {
+  background: radial-gradient(20% 45% at 30% 30%, rgba(230, 236, 250, .16), transparent 70%), radial-gradient(26% 50% at 65% 55%, rgba(230, 236, 250, .2), transparent 70%), radial-gradient(16% 35% at 92% 25%, rgba(230, 236, 250, .14), transparent 70%);
+  animation: pb-drift 120s ease-in-out -40s infinite alternate-reverse;
+}
+.pb[data-fx=clouds] .pb-x3 > b {
+  background: linear-gradient(180deg, transparent 40%, rgba(220, 228, 245, .18) 78%, rgba(220, 228, 245, .28)), radial-gradient(30% 30% at 40% 95%, rgba(240, 244, 255, .2), transparent 70%);
+  animation: pb-drift 60s ease-in-out -20s infinite alternate;
+}
+@keyframes pb-drift { from { transform: translateX(-16%); } to { transform: translateX(16%); } }
+
+/* ---- Effect: Smoke (smoky wisps) ---- */
+.pb[data-fx=smoke] .pb-fx > i { inset: 0 auto -30% var(--sx); width: 44%; mix-blend-mode: screen; filter: blur(calc(var(--u) * 7)); animation: pb-smoke 15s ease-in-out infinite; }
+.pb[data-fx=smoke] .pb-fx > .pb-x1 { --sx: 0%; animation-delay: -4s; }
+.pb[data-fx=smoke] .pb-fx > .pb-x2 { --sx: 30%; animation-delay: -9s; }
+.pb[data-fx=smoke] .pb-fx > .pb-x3 { --sx: 58%; animation-delay: -13s; }
+.pb[data-fx=smoke] .pb-fx > i > b {
+  background: radial-gradient(30% 32% at 50% 72%, rgba(215, 220, 235, .62), transparent 70%), radial-gradient(24% 26% at 38% 46%, rgba(215, 220, 235, .5), transparent 70%), radial-gradient(20% 22% at 60% 22%, rgba(215, 220, 235, .36), transparent 70%);
+  animation: pb-curl 7s ease-in-out infinite alternate;
+}
+@keyframes pb-smoke { 0% { transform: translateY(22%) scale(.8, .9); opacity: 0; } 25% { opacity: .9; } 70% { opacity: .7; } 100% { transform: translateY(-34%) scale(1.3, 1.2); opacity: 0; } }
+@keyframes pb-curl { from { transform: skewX(-10deg) rotate(-3deg); } to { transform: skewX(12deg) rotate(4deg); } }
+
+/* ---- Effect: Silk (slow flowing fabric folds) ---- */
+.pb[data-fx=silk] .pb-fx > i { inset: -30%; mix-blend-mode: screen; }
+.pb[data-fx=silk] .pb-x1 > b {
+  background: repeating-radial-gradient(ellipse 160% 90% at 18% 135%, transparent 0, color-mix(in srgb, var(--c) 34%, transparent) 3%, rgba(255, 255, 255, .2) 4.1%, color-mix(in srgb, var(--c) 18%, transparent) 5.2%, transparent 7.5%, transparent 9.5%);
+  filter: blur(calc(var(--u) * 4));
+  animation: pb-silk 24s ease-in-out infinite alternate;
+}
+.pb[data-fx=silk] .pb-x2 > b {
+  background: repeating-radial-gradient(ellipse 140% 110% at 92% -45%, transparent 0, color-mix(in srgb, var(--pk) 26%, transparent) 3.4%, rgba(255, 255, 255, .12) 4.4%, transparent 7%, transparent 10.5%);
+  filter: blur(calc(var(--u) * 5));
+  animation: pb-silk 32s ease-in-out -11s infinite alternate-reverse;
+}
+.pb[data-fx=silk] .pb-x3 > b {
+  background: linear-gradient(110deg, transparent 32%, rgba(255, 255, 255, .14) 46%, transparent 60%) 0 0 / 250% 100%;
+  animation: pb-sheen 12s ease-in-out infinite alternate;
+}
+@keyframes pb-silk { from { transform: translate(-3%, 2%) rotate(-3deg) scale(1.02); } to { transform: translate(3%, -2%) rotate(3deg) scale(1.08); } }
+
+/* ---- Effect: Holographic (holographic foil sheen) ---- */
+.pb[data-fx=holo] .pb-x1 > b {
+  background: linear-gradient(115deg, transparent 15%, rgba(255, 120, 220, .55) 30%, rgba(120, 240, 255, .55) 42%, rgba(255, 250, 150, .5) 54%, rgba(180, 140, 255, .55) 66%, transparent 82%) 0 0 / 250% 100%;
+  mix-blend-mode: color-dodge;
+  opacity: .6;
+  animation: pb-sheen 8s ease-in-out infinite alternate;
+}
+.pb[data-fx=holo] .pb-x2 > b {
+  background: repeating-linear-gradient(115deg, rgba(255, 255, 255, .09) 0 max(1px, calc(var(--u) * .6)), transparent 0 calc(var(--u) * 4)), repeating-linear-gradient(25deg, rgba(255, 255, 255, .05) 0 max(1px, calc(var(--u) * .6)), transparent 0 calc(var(--u) * 6));
+  mix-blend-mode: overlay;
+}
+
+/* ---- Effect: Light leaks (warm photographic light leaks drifting across) ---- */
+.pb[data-fx=lightleaks] .pb-fx > i { inset: -30%; mix-blend-mode: screen; }
+.pb[data-fx=lightleaks] .pb-x1 > b { background: radial-gradient(32% 46% at 18% 26%, rgba(255, 140, 60, .6), transparent 70%); animation: pb-leak 18s ease-in-out infinite alternate; }
+.pb[data-fx=lightleaks] .pb-x2 > b { background: radial-gradient(30% 52% at 84% 70%, rgba(255, 70, 90, .5), transparent 70%); animation: pb-leak 24s ease-in-out -9s infinite alternate-reverse; }
+.pb[data-fx=lightleaks] .pb-x3 > b { background: linear-gradient(100deg, transparent 36%, rgba(255, 222, 150, .3) 46%, transparent 56%); animation: pb-leak-sweep 16s ease-in-out infinite alternate; }
+@keyframes pb-leak { 0% { transform: translate(-8%, 4%); opacity: .55; } 50% { opacity: 1; } 100% { transform: translate(10%, -6%); opacity: .7; } }
+@keyframes pb-leak-sweep { from { transform: translateX(-18%); opacity: .4; } to { transform: translateX(18%); opacity: 1; } }
+
+/* ---- Effect: Spotlight (dark vignette with a slowly moving spotlight) ---- */
+.pb[data-fx=spotlight] .pb-fx > i { inset: -100%; border-radius: 0; animation: pb-spot 24s ease-in-out infinite alternate; }
+.pb[data-fx=spotlight] .pb-x1 > b { background: radial-gradient(circle, transparent calc(var(--u) * 80), rgba(4, 5, 10, .5) calc(var(--u) * 170), rgba(4, 5, 10, .84) calc(var(--u) * 330)); }
+.pb[data-fx=spotlight] .pb-x2 > b { background: radial-gradient(circle, rgba(255, 245, 220, .22), transparent calc(var(--u) * 120)); mix-blend-mode: screen; }
+@keyframes pb-spot { 0% { transform: translate(-11%, -4%); } 33% { transform: translate(7%, 6%); } 66% { transform: translate(12%, -5%); } 100% { transform: translate(-3%, 5%); } }
+
+/* ---- Effect: Film grain (grain and warm light leaks) ---- */
+.pb[data-fx=grain] .pb-x1 { inset: -50%; border-radius: 0; animation: pb-grain .9s steps(6) infinite; }
+.pb[data-fx=grain] .pb-x1 > b { background: var(--pb-noise); mix-blend-mode: overlay; opacity: .7; }
+.pb[data-fx=grain] .pb-x2 > b {
+  background: radial-gradient(60% 90% at 0% 0%, rgba(255, 150, 70, .38), transparent 60%), radial-gradient(50% 80% at 100% 100%, rgba(255, 90, 60, .26), transparent 60%);
+  mix-blend-mode: screen;
+  animation: pb-breathe 7s ease-in-out infinite;
+}
+@keyframes pb-grain { 0% { transform: translate(0, 0); } 17% { transform: translate(-6%, 4%); } 33% { transform: translate(5%, -7%); } 50% { transform: translate(-3%, 8%); } 67% { transform: translate(8%, 2%); } 83% { transform: translate(-7%, -5%); } }
+
+/* ---- Effect: CRT (scanlines, slight curvature, faint flicker) ---- */
+.pb[data-fx=crt] .pb-x1 > b {
+  background:
+    repeating-linear-gradient(180deg, rgba(0, 0, 0, .36) 0 max(1px, calc(var(--u) * 1.2)), transparent 0 max(3px, calc(var(--u) * 3.4))),
+    repeating-linear-gradient(90deg, rgba(255, 40, 40, .05) 0 1px, rgba(40, 255, 40, .05) 1px 2px, rgba(40, 40, 255, .05) 2px 3px);
+}
+.pb[data-fx=crt] .pb-x2 > b {
+  border-radius: calc(var(--pb-r) + var(--u) * 26) / calc(var(--pb-r) + var(--u) * 44);
+  background: radial-gradient(130% 150% at 50% 50%, transparent 52%, rgba(0, 0, 0, .55)), linear-gradient(172deg, rgba(255, 255, 255, .09), transparent 38%);
+  box-shadow: inset 0 0 calc(var(--u) * 40) calc(var(--u) * 6) rgba(0, 0, 0, .55), 0 0 0 calc(var(--u) * 40) rgba(0, 0, 0, .65);
+}
+.pb[data-fx=crt] .pb-x3 > b {
+  background: linear-gradient(180deg, transparent 0, rgba(255, 255, 255, .05) 44%, rgba(255, 255, 255, .1) 50%, transparent 56%) 0 0 / 100% 300%;
+  animation: pb-roll 8s linear infinite, pb-flicker 5s steps(1) infinite;
+}
+@keyframes pb-roll { from { background-position: 0 100%; } to { background-position: 0 0%; } }
+@keyframes pb-flicker { 0%, 100% { opacity: 1; } 31% { opacity: .82; } 33% { opacity: 1; } 71% { opacity: .88; } 72% { opacity: 1; } }
+
+/* Still swatches and reduced motion: everything holds its resting pose. */
+.pb[data-still] :is(*, *::before, *::after) { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) {
+  .pb :is(*, *::before, *::after) { animation: none !important; transition: none !important; }
+}
