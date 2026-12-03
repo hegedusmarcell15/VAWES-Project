@@ -330,16 +330,11 @@ export default function Layout() {
                   <>
                     <Link className="profile-option" role="menuitem" to={`/u/${user?.id}`} onClick={() => setProfileOpen(false)}><Icon name="user" size={15} /><span>{t('viewProfile')}</span></Link>
                     {[
-                      ['user', 'profile'],
                       ['settings', 'preferences'],
                     ].map(([icon, label]) => (
                       <button key={label} type="button" className="profile-option" role="menuitem" onClick={() => {
                         setProfileOpen(false)
                         if (label === 'preferences') setAppearanceOpen(true)
-                        if (label === 'profile') {
-                          setAvatarError('')
-                          setProfileSettingsOpen(true)
-                        }
                       }}>
                         <Icon name={icon} size={15} /><span>{t(label)}</span>
                       </button>
