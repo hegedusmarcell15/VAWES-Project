@@ -6,7 +6,8 @@
 # What it does:
 #   1. Pulls the latest main from GitHub.
 #   2. Makes sure the MySQL container is up and healthy.
-#   3. Applies the additive, idempotent migrations (safe to run repeatedly).
+#   3. Applies the additive, idempotent migrations (backend/migrations/*.sql included)
+#      and refuses to restart the API if the users table is missing columns.
 #   4. Rebuilds and restarts the API container.
 #   5. Waits until the API answers and checks the collaborator routes exist.
 #
@@ -40,12 +41,24 @@ if [ "${health:-}" != "healthy" ]; then
   exit 1
 fi
 
-echo "==> Applying additive migrations (idempotent)"
-for sql in recently-played-schema.sql playlist-collaborators-schema.sql; do
-  echo "    - backend/$sql"
+run_sql() {
   "${COMPOSE[@]}" exec -T mysql sh -c \
-    'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' < "backend/$sql"
+    'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE" "$@"' mysql "$@"
+}
+
+echo "==> Applying additive migrations (idempotent)"
+for sql in backend/recently-played-schema.sql backend/playlist-collaborators-schema.sql backend/migrations/*.sql; do
+  [ -f "$sql" ] || continue
+  echo "    - $sql"
+  run_sql < "$sql"
 done
+
+echo "==> Checking the users table has the columns the API expects"
+missing="$(run_sql -N -e "SELECT 2 - COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME IN ('is_owner', 'profile_style');" | tr -d '[:space:]')"
+if [ "$missing" != "0" ]; then
+  echo "!! users.is_owner / users.profile_style are missing. Not restarting the API (logins would break)."
+  exit 1
+fi
 
 echo "==> Building and restarting the API"
 "${COMPOSE[@]}" up -d --build api
