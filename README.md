@@ -88,13 +88,14 @@ CI runs all three before deploying the static frontend to GitHub Pages.
 
 ## Deployment
 
-`.github/workflows/static.yml` builds the frontend with `VITE_BASE_PATH` and `VITE_API_BASE_URL` repository variables, copies `dist/index.html` to `dist/404.html` for SPA route fallback, and publishes `dist/` to GitHub Pages. The API is deployed separately with `backend/docker-compose.yml`.
+On every push to `release`, `.github/workflows/static.yml` builds the frontend with `VITE_BASE_PATH` and `VITE_API_BASE_URL` repository variables, copies `dist/index.html` to `dist/404.html` for SPA route fallback, and publishes `dist/` to GitHub Pages. The API is deployed separately with `backend/docker-compose.yml`.
 
 ## Branches
 
 | Branch | What changes there | Main paths |
 | --- | --- | --- |
 | `main` | Only this README. The code lives in `dev` and the work-area branches. | `README.md` |
+| `release` | Released versions only; every push deploys the frontend. Tagged `vX.Y.Z`. | everything |
 | `dev` | The full project; the work areas merge here. | everything |
 | `backend` | ASP.NET Core API, its tests and Docker setup. | `backend/Vawes`, `backend/Vawes.Tests`, `backend/docker-compose*.yml`, `backend/*.sh` |
 | `frontend` | React app, styles and frontend tests. | `src/`, `public/`, `tests/`, `index.html`, `vite.config.js`, `package.json` |
