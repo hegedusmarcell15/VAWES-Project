@@ -1916,7 +1916,7 @@
 }
 
 /* ==========================================================================
-   Profile page hooks, owner tag and the customizer drawer.
+   Profile page hooks and the customizer drawer.
    ========================================================================== */
 /* :where() keeps the default at zero specificity, so a chosen [data-accent] always wins. */
 :where(.profile-page) { --pf-accent: var(--violet); }
@@ -1933,17 +1933,6 @@
 .profile-head .pa-pic > .pf-avatar { width: 100%; height: 100%; border: 0; border-radius: 0; background: none; font-size: 1rem; }
 .profile-head .pf-avatar-wrap > .pf-avatar-remove { top: 4%; right: 4%; z-index: 3; }
 
-/* ---- Owner tag ---- */
-@keyframes tag-shine{from{transform:translateX(-140%) skewX(-18deg)}to{transform:translateX(260%) skewX(-18deg)}}
-@keyframes tag-glow{0%,100%{box-shadow:0 0 10px rgba(255,200,60,.45),inset 0 0 0 1px rgba(255,235,160,.55)}50%{box-shadow:0 0 22px rgba(255,170,40,.85),inset 0 0 0 1px rgba(255,245,200,.9)}}
-@keyframes tag-gradient{from{background-position:0% 50%}to{background-position:200% 50%}}
-@keyframes tag-spark{0%{opacity:0;transform:translateY(4px) scale(.3)}30%{opacity:1}100%{opacity:0;transform:translateY(-16px) scale(1)}}
-@keyframes tag-crown{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-1.5px) rotate(6deg)}}
-.owner-tag{position:relative;display:inline-flex;align-items:center;gap:.35rem;padding:.28rem .7rem .28rem .55rem;border-radius:999px;font-size:.72rem;font-weight:800;letter-spacing:.14em;color:#3a2200;background:linear-gradient(100deg,#ffd34d,#ff9f1c,#ff5e7e,#ffd34d);background-size:200% 100%;overflow:visible;isolation:isolate;animation:tag-gradient 4s linear infinite,tag-glow 2.2s ease-in-out infinite;vertical-align:middle;user-select:none}
-.owner-tag::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.75) 50%,transparent 70%);transform:translateX(-140%) skewX(-18deg);animation:tag-shine 3s ease-in-out infinite;pointer-events:none;mix-blend-mode:overlay;clip-path:inset(0 round 999px)}
-.owner-tag-crown{animation:tag-crown 2.4s ease-in-out infinite;transform-origin:50% 100%;filter:drop-shadow(0 1px 0 rgba(255,255,255,.5))}
-.owner-spark{position:absolute;width:6px;height:6px;pointer-events:none;background:#fff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);opacity:0;animation:tag-spark 2.4s ease-out infinite}
-.owner-spark.s1{top:-4px;left:18%;animation-delay:0s}.owner-spark.s2{top:-2px;right:14%;animation-delay:.8s;width:5px;height:5px}.owner-spark.s3{bottom:2px;right:-4px;animation-delay:1.5s;width:4px;height:4px}
 
 /* ---- Customizer drawer ---- */
 .pf-customizer{position:fixed;top:.8rem;right:.8rem;bottom:.8rem;z-index:60;display:flex;flex-direction:column;width:min(400px,calc(100vw - 1.6rem));border:1px solid var(--app-rim);border-radius:18px;background:var(--menu-bg,rgba(16,16,22,.92));-webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);box-shadow:0 20px 50px rgba(0,0,0,.5);animation:profile-menu-in .22s cubic-bezier(.22,1,.36,1) both}
@@ -1980,6 +1969,148 @@
 .pfc-back > .pg[data-backdrop] > i { filter: none; }
 .pn.pfc-name { display: inline-flex; align-items: center; min-height: 36px; font-size: 1.35rem; font-weight: 800; line-height: 1.2; letter-spacing: -.01em; color: var(--text, #e9f4f6); }
 @media (prefers-reduced-motion: reduce) {
-  .owner-tag, .owner-tag::after, .owner-tag-crown, .owner-spark, .pf-customizer { animation: none !important; }
-  .owner-spark { display: none; }
+  .pf-customizer { animation: none !important; }
+}
+
+/* ==========================================================================
+   Profile tags (src/profile/tags.js): one pill, its glyph, its label and a few bits per tag.
+   OWNER keeps the exact look the old owner tag had.
+   ========================================================================== */
+@keyframes tag-shine{from{transform:translateX(-140%) skewX(-18deg)}to{transform:translateX(260%) skewX(-18deg)}}
+@keyframes tag-glow{0%,100%{box-shadow:0 0 10px rgba(255,200,60,.45),inset 0 0 0 1px rgba(255,235,160,.55)}50%{box-shadow:0 0 22px rgba(255,170,40,.85),inset 0 0 0 1px rgba(255,245,200,.9)}}
+@keyframes tag-gradient{from{background-position:0% 50%}to{background-position:200% 50%}}
+@keyframes tag-spark{0%{opacity:0;transform:translateY(4px) scale(.3)}30%{opacity:1}100%{opacity:0;transform:translateY(-16px) scale(1)}}
+@keyframes tag-crown{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-1.5px) rotate(6deg)}}
+@keyframes tag-scan{0%{transform:translateX(-12px);opacity:0}12%{opacity:1}70%{opacity:1}82%,100%{transform:translateX(var(--scan-end,120px));opacity:0}}
+@keyframes tag-shield{0%,100%{filter:drop-shadow(0 0 0 rgba(127,208,255,0))}50%{filter:drop-shadow(0 0 4px rgba(127,208,255,.9))}}
+@keyframes tag-gem{0%,100%{transform:scaleX(1)}45%{transform:scaleX(.78)}55%{transform:scaleX(.78)}}
+@keyframes tag-twinkle{0%,100%{opacity:0;transform:scale(.2) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+@keyframes tag-holo{from{background-position:0% 50%}to{background-position:300% 50%}}
+@keyframes tag-holo-rim{from{background-position:0 0,0% 50%}to{background-position:0 0,300% 50%}}
+@keyframes tag-wave{to{stroke-dashoffset:-36}}
+@keyframes tag-beat{0%,40%,100%{transform:scale(1)}10%{transform:scale(1.24)}20%{transform:scale(1.04)}30%{transform:scale(1.14)}}
+@keyframes tag-ring{0%{opacity:.9;transform:scale(1)}55%,100%{opacity:0;transform:scale(1.1,1.45)}}
+@keyframes tag-beat-glow{0%,40%,100%{box-shadow:0 0 8px rgba(255,70,110,.35),inset 0 0 0 1px rgba(255,150,170,.45)}10%,30%{box-shadow:0 0 18px rgba(255,70,110,.75),inset 0 0 0 1px rgba(255,190,205,.8)}}
+@keyframes tag-bubble{0%{opacity:0;transform:translateY(0) scale(.4)}20%{opacity:1}100%{opacity:0;transform:translateY(-15px) scale(1)}}
+@keyframes tag-slosh{0%,100%{transform:skewY(0)}25%{transform:skewY(-5deg)}75%{transform:skewY(5deg)}}
+@keyframes tag-sunrise{0%,100%{transform:translate(-50%,62%)}50%{transform:translate(-50%,8%)}}
+@keyframes tag-sun{0%,100%{transform:translateY(2.5px)}50%{transform:translateY(-.5px)}}
+@keyframes tag-sheen{from{background-position:120% 50%}to{background-position:-120% 50%}}
+@keyframes tag-sway-l{0%,100%{transform:rotate(0)}50%{transform:rotate(-7deg)}}
+@keyframes tag-sway-r{0%,100%{transform:rotate(0)}50%{transform:rotate(7deg)}}
+@keyframes tag-star{0%,62%{transform:rotate(0) scale(1)}74%{transform:rotate(72deg) scale(1.25)}86%,100%{transform:rotate(72deg) scale(1)}}
+@keyframes tag-fan-l{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(-24deg)}}
+@keyframes tag-fan-r{0%,100%{transform:rotate(7deg)}50%{transform:rotate(24deg)}}
+@keyframes tag-eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+
+.ptag{--tag-star:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);position:relative;display:inline-flex;align-items:center;gap:.35rem;padding:.28rem .7rem .28rem .55rem;border-radius:999px;font-size:.72rem;font-weight:800;letter-spacing:.14em;white-space:nowrap;overflow:visible;isolation:isolate;vertical-align:middle;user-select:none}
+.ptag-fx{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
+.ptag-fx::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.75) 50%,transparent 70%);transform:translateX(-140%) skewX(-18deg);animation:tag-shine 3s ease-in-out infinite;mix-blend-mode:overlay}
+.ptag-glyph{flex:none;overflow:visible}
+.ptag-glyph path{fill:currentColor;transform-box:fill-box}
+.ptag-bit{position:absolute;pointer-events:none}
+
+/* OWNER: shimmering gold, pulsing glow, a bobbing crown and floating sparks (unchanged). */
+.ptag[data-tag=owner]{color:#3a2200;background:linear-gradient(100deg,#ffd34d,#ff9f1c,#ff5e7e,#ffd34d);background-size:200% 100%;animation:tag-gradient 4s linear infinite,tag-glow 2.2s ease-in-out infinite}
+.ptag[data-tag=owner] .ptag-glyph{animation:tag-crown 2.4s ease-in-out infinite;transform-origin:50% 100%;filter:drop-shadow(0 1px 0 rgba(255,255,255,.5))}
+.ptag[data-tag=owner] .ptag-bit{width:6px;height:6px;background:#fff;clip-path:var(--tag-star);opacity:0;animation:tag-spark 2.4s ease-out infinite}
+.ptag[data-tag=owner] .ptag-bit:nth-of-type(1){top:-4px;left:18%;animation-delay:0s}
+.ptag[data-tag=owner] .ptag-bit:nth-of-type(2){top:-2px;right:14%;animation-delay:.8s;width:5px;height:5px}
+.ptag[data-tag=owner] .ptag-bit:nth-of-type(3){bottom:2px;right:-4px;animation-delay:1.5s;width:4px;height:4px}
+
+/* ADMIN: icy blue, a shield, and a scan line that sweeps across. */
+.ptag[data-tag=admin]{--scan-end:calc(100% + 12px);color:#dff3ff;background:linear-gradient(100deg,#0a2140,#134a7e 55%,#0a2140);box-shadow:0 0 12px rgba(70,170,255,.35),inset 0 0 0 1px rgba(140,210,255,.55);overflow:hidden}
+.ptag[data-tag=admin] .ptag-fx{display:none}
+.ptag[data-tag=admin]::before{content:'';position:absolute;top:0;bottom:0;left:0;width:2px;background:#9fe0ff;box-shadow:0 0 6px 2px rgba(120,205,255,.75),0 0 18px 6px rgba(80,170,255,.35);animation:tag-scan 3.2s cubic-bezier(.45,0,.3,1) infinite;pointer-events:none}
+.ptag[data-tag=admin] .ptag-glyph{animation:tag-shield 3.2s ease-in-out infinite}
+.ptag[data-tag=admin] .g1{fill:#7fd0ff}
+.ptag[data-tag=admin] .g2{fill:#0d2c52}
+
+/* VIP: a pale prism with a rainbow glint and a turning gem. */
+.ptag[data-tag=vip]{color:#3a2b72;background:linear-gradient(115deg,#f5f2ff,#dde4ff 28%,#fbe1ff 52%,#dcfaff 76%,#f5f2ff);box-shadow:0 0 14px rgba(185,155,255,.45),inset 0 0 0 1px rgba(255,255,255,.85)}
+.ptag[data-tag=vip] .ptag-fx::after{background:linear-gradient(100deg,transparent 30%,rgba(255,90,170,.5) 42%,rgba(255,215,90,.55) 50%,rgba(80,215,255,.5) 58%,transparent 70%);mix-blend-mode:normal;animation-duration:3.6s}
+.ptag[data-tag=vip] .ptag-glyph{animation:tag-gem 3.6s ease-in-out infinite}
+.ptag[data-tag=vip] .g1{fill:#8b74ff}
+.ptag[data-tag=vip] .g2{fill:none;stroke:#efeaff;stroke-width:1.1;stroke-linejoin:round}
+.ptag[data-tag=vip] .ptag-bit{width:6px;height:6px;background:#fff;clip-path:var(--tag-star);filter:drop-shadow(0 0 2px #b9a6ff);opacity:0;animation:tag-twinkle 2.6s ease-in-out infinite}
+.ptag[data-tag=vip] .ptag-bit:nth-of-type(1){top:-3px;left:6px}
+.ptag[data-tag=vip] .ptag-bit:nth-of-type(2){bottom:-3px;right:8px;width:5px;height:5px;animation-delay:1.3s}
+
+/* ARTIST: a graphite pill with a holographic rim, holographic lettering and a travelling sound wave. */
+.ptag[data-tag=artist]{--holo:linear-gradient(115deg,#ff7ad9,#7afcff,#b6ff7a,#ffd36b,#ff7ad9,#7afcff);border:1.5px solid transparent;padding:calc(.28rem - 1.5px) calc(.7rem - 1.5px) calc(.28rem - 1.5px) calc(.55rem - 1.5px);background:linear-gradient(100deg,#14131c,#262536 55%,#14131c) padding-box,var(--holo) border-box;background-size:100% 100%,300% 100%;animation:tag-holo-rim 5s linear infinite;box-shadow:0 0 14px rgba(150,140,255,.35)}
+.ptag[data-tag=artist] .ptag-text{background:var(--holo);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:tag-holo 5s linear infinite}
+.ptag[data-tag=artist] .ptag-glyph path{fill:none;stroke:#bff6ff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24 12;animation:tag-wave 1.6s linear infinite}
+
+/* SUPPORTER: deep red, a beating heart and a pulse ring. */
+.ptag[data-tag=supporter]{color:#ffe4ea;background:linear-gradient(100deg,#55091c,#9a1434 55%,#55091c);animation:tag-beat-glow 1.6s ease-in-out infinite}
+.ptag[data-tag=supporter] .ptag-glyph{animation:tag-beat 1.6s ease-in-out infinite;transform-origin:50% 55%}
+.ptag[data-tag=supporter] .g1{fill:#ff6383}
+.ptag[data-tag=supporter] .ptag-bit{inset:0;border-radius:inherit;border:1px solid #ff6383;box-shadow:0 0 6px rgba(255,99,131,.6);opacity:0;animation:tag-ring 1.6s ease-out infinite}
+
+/* BETA: lime, a sloshing flask and rising bubbles. */
+.ptag[data-tag=beta]{color:#efffd0;background:linear-gradient(100deg,#1a3305,#3c690b 60%,#1a3305);box-shadow:0 0 12px rgba(160,240,40,.3),inset 0 0 0 1px rgba(205,255,130,.5)}
+.ptag[data-tag=beta] .g1{fill:rgba(216,255,122,.28);stroke:#d8ff7a;stroke-width:1.2;stroke-linejoin:round}
+.ptag[data-tag=beta] .g2{fill:#b8ff3c;transform-origin:50% 100%;animation:tag-slosh 2.2s ease-in-out infinite}
+.ptag[data-tag=beta] .ptag-bit{width:4px;height:4px;border-radius:50%;border:1px solid #d8ff7a;opacity:0;top:2px;animation:tag-bubble 2.1s ease-out infinite}
+.ptag[data-tag=beta] .ptag-bit:nth-of-type(1){left:13px}
+.ptag[data-tag=beta] .ptag-bit:nth-of-type(2){left:17px;width:3px;height:3px;animation-delay:.7s}
+.ptag[data-tag=beta] .ptag-bit:nth-of-type(3){left:11px;width:3px;height:3px;animation-delay:1.4s}
+
+/* EARLY: sunrise orange, a sun disc rising behind the label. */
+.ptag[data-tag=early]{color:#3b1200;background:linear-gradient(180deg,#ffc35c,#ff8a3d 55%,#ea5466);box-shadow:0 0 12px rgba(255,140,60,.4),inset 0 0 0 1px rgba(255,225,170,.6);overflow:hidden}
+.ptag[data-tag=early] .ptag-bit{z-index:-1;left:50%;bottom:0;width:70%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(255,250,215,.95) 0 34%,rgba(255,236,150,.55) 52%,transparent 70%);transform:translate(-50%,38%);animation:tag-sunrise 6s ease-in-out infinite}
+.ptag[data-tag=early] .g1{fill:#fff6cf;animation:tag-sun 6s ease-in-out infinite}
+.ptag[data-tag=early] .g2{fill:#5a1d00}
+
+/* VETERAN: bronze with a slow metallic sheen and a swaying laurel. */
+.ptag[data-tag=veteran]{color:#fff3e2;text-shadow:0 1px 0 rgba(60,25,0,.45);background:linear-gradient(100deg,#4d2b12,#a5662d 38%,#f0b77a 50%,#a5662d 62%,#4d2b12);background-size:260% 100%;animation:tag-sheen 5.5s ease-in-out infinite;box-shadow:0 0 10px rgba(210,140,70,.35),inset 0 0 0 1px rgba(255,215,170,.5)}
+.ptag[data-tag=veteran] .ptag-fx::after{animation-duration:5.5s}
+.ptag[data-tag=veteran] .g1,.ptag[data-tag=veteran] .g2{fill:#ffdcae;transform-origin:50% 100%}
+.ptag[data-tag=veteran] .g1{animation:tag-sway-l 4s ease-in-out infinite}
+.ptag[data-tag=veteran] .g2{animation:tag-sway-r 4s ease-in-out infinite}
+
+/* RISING STAR: pink, a star that turns a point and twinkles around it. */
+.ptag[data-tag=rising]{color:#fff;text-shadow:0 0 6px rgba(255,90,170,.8);background:linear-gradient(100deg,#ff3f9b,#ff86cb 50%,#ff3f9b);background-size:200% 100%;animation:tag-gradient 4.5s linear infinite;box-shadow:0 0 14px rgba(255,80,165,.5),inset 0 0 0 1px rgba(255,210,235,.7)}
+.ptag[data-tag=rising] .ptag-glyph{animation:tag-star 3s ease-in-out infinite;transform-origin:50% 55%;filter:drop-shadow(0 0 3px rgba(255,255,255,.8))}
+.ptag[data-tag=rising] .g1{fill:#fff}
+.ptag[data-tag=rising] .ptag-bit{width:5px;height:5px;background:#fff;clip-path:var(--tag-star);opacity:0;animation:tag-twinkle 2.4s ease-in-out infinite}
+.ptag[data-tag=rising] .ptag-bit:nth-of-type(1){top:-4px;left:22%}
+.ptag[data-tag=rising] .ptag-bit:nth-of-type(2){top:-3px;right:10%;width:4px;height:4px;animation-delay:.8s}
+.ptag[data-tag=rising] .ptag-bit:nth-of-type(3){bottom:-3px;left:48%;width:4px;height:4px;animation-delay:1.6s}
+
+/* CURATOR: emerald, a stack of cards that fans out. */
+.ptag[data-tag=curator]{color:#dcfff0;background:linear-gradient(100deg,#053a2b,#0c7856 55%,#053a2b);box-shadow:0 0 12px rgba(40,210,150,.3),inset 0 0 0 1px rgba(150,240,200,.5)}
+.ptag[data-tag=curator] .ptag-glyph path{transform-origin:50% 100%}
+.ptag[data-tag=curator] .g1{fill:#2bbd86;animation:tag-fan-l 3.4s ease-in-out infinite}
+.ptag[data-tag=curator] .g2{fill:#6ee7b7;animation:tag-fan-r 3.4s ease-in-out infinite}
+.ptag[data-tag=curator] .g3{fill:#e2fdf1}
+
+/* ON REPEAT: violet with bouncing equalizer bars. */
+.ptag[data-tag=repeat]{color:#f1e9ff;background:linear-gradient(100deg,#27105a,#5a2bcf 55%,#27105a);box-shadow:0 0 12px rgba(130,80,255,.4),inset 0 0 0 1px rgba(200,180,255,.5)}
+.ptag[data-tag=repeat] .ptag-glyph path{fill:#c9b8ff;transform-origin:50% 100%;animation:tag-eq .9s ease-in-out infinite}
+.ptag[data-tag=repeat] .g2{animation-duration:1.15s;animation-delay:-.4s}
+.ptag[data-tag=repeat] .g3{animation-duration:.8s;animation-delay:-.2s}
+.ptag[data-tag=repeat] .g4{animation-duration:1.3s;animation-delay:-.7s}
+
+/* Light pages: the pale VIP pill needs an edge. */
+:root[data-theme-tone=light] .ptag[data-tag=vip]{box-shadow:0 0 12px rgba(150,120,240,.35),inset 0 0 0 1px rgba(110,85,210,.35)}
+
+/* Still: a designed rest pose. Bits that only make sense moving go away; the sun stays up. */
+.ptag[data-still],.ptag[data-still]::before,.ptag[data-still] *{animation:none!important}
+.ptag[data-still] .ptag-bit,.ptag[data-still] .ptag-fx{display:none}
+.ptag[data-still][data-tag=early] .ptag-bit{display:block;transform:translate(-50%,24%)}
+.ptag[data-still][data-tag=admin]::before{display:none}
+.ptag[data-still][data-tag=repeat] .g1{transform:scaleY(.55)}
+.ptag[data-still][data-tag=repeat] .g3{transform:scaleY(.75)}
+.ptag[data-still][data-tag=curator] .g1{transform:rotate(-16deg)}
+.ptag[data-still][data-tag=curator] .g2{transform:rotate(16deg)}
+@media (prefers-reduced-motion: reduce){
+  .ptag,.ptag::before,.ptag *,.ptag-fx::after{animation:none!important}
+  .ptag .ptag-bit,.ptag .ptag-fx{display:none}
+  .ptag[data-tag=early] .ptag-bit{display:block;transform:translate(-50%,24%)}
+  .ptag[data-tag=admin]::before{display:none}
+  .ptag[data-tag=repeat] .g1{transform:scaleY(.55)}
+  .ptag[data-tag=repeat] .g3{transform:scaleY(.75)}
+  .ptag[data-tag=curator] .g1{transform:rotate(-16deg)}
+  .ptag[data-tag=curator] .g2{transform:rotate(16deg)}
 }

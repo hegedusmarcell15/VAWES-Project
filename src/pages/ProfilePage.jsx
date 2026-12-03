@@ -10,13 +10,14 @@ import { useLanguage } from '../LanguageContext.jsx'
 import { usePlayerActions, usePlayerState } from '../PlayerContext.jsx'
 import Cover, { resolveCoverSrc } from '../components/Cover.jsx'
 import Icon from '../components/Icon.jsx'
-import OwnerTag from '../components/OwnerTag.jsx'
 import ProfileCustomizer from '../components/ProfileCustomizer.jsx'
 import ProfileAvatar from '../profile/ProfileAvatar.jsx'
 import ProfileBackdrop from '../profile/ProfileBackdrop.jsx'
 import ProfileBanner from '../profile/ProfileBanner.jsx'
 import ProfileName from '../profile/ProfileName.jsx'
+import ProfileTag from '../profile/ProfileTag.jsx'
 import { DEFAULT_STYLE, normalizeStyle, styleEquals, uiText } from '../profile/catalog.js'
+import { shownTags } from '../profile/tags.js'
 import '../profile/profile.css'
 import ListeningNowCard from '../components/ListeningNowCard.jsx'
 
@@ -124,7 +125,7 @@ export default function ProfilePage() {
   const initial = (profile.username ?? '?').trim().charAt(0).toUpperCase() || '?'
   const savedStyle = normalizeStyle(profile.style, profile.isOwner)
   const style = styleDraft ?? savedStyle
-  const showOwnerTag = Boolean(profile.isOwner && style.showOwnerTag)
+  const tags = shownTags(profile.tags ?? [], style)
   const picture = <SafeImage src={avatarSrc} fallback={<span className="pf-initial" aria-hidden="true">{initial}</span>} />
 
   const openCustomizer = () => { setEditingBio(false); setStyleDraft(savedStyle) }
@@ -271,7 +272,7 @@ export default function ProfilePage() {
           <p className="profile-eyebrow">{t('profile')}</p>
           <div className="pf-name-row">
             <ProfileName name={profile.username} effect={style.nameEffect} />
-            {showOwnerTag && <OwnerTag />}
+            {tags.map((id) => <ProfileTag key={id} id={id} />)}
             {!isSelf && profile.followsYou && !profile.isFriend && <span className="follows-you-tag">{friendText('followsYou', language)}</span>}
           </div>
           <div className="profile-stats">

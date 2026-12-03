@@ -5,6 +5,8 @@ import ProfileAvatar from '../profile/ProfileAvatar.jsx'
 import ProfileBanner from '../profile/ProfileBanner.jsx'
 import ProfileName from '../profile/ProfileName.jsx'
 import ProfileBackdrop from '../profile/ProfileBackdrop.jsx'
+import ProfileTag from '../profile/ProfileTag.jsx'
+import { TAGS } from '../profile/tags.js'
 import { DEFAULT_STYLE, GROUPS } from '../profile/catalog.js'
 import '../profile/profile.css'
 
@@ -49,6 +51,10 @@ const css = `
 .pgal-names{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:28px 32px;border-radius:14px;background:rgba(127,127,127,.06);font-weight:800;letter-spacing:-.02em;line-height:1.05}
 .pgal-page{position:relative;isolation:isolate;height:560px;overflow:hidden;border-radius:14px;padding:42px 36px;background:rgba(127,127,127,.04)}
 .pgal-page h2{margin:0 0 8px;font-size:40px;font-weight:800;letter-spacing:-.02em}
+/* tags */
+.pgal-tags{display:grid;gap:18px}
+.pgal-tagrow{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px;padding:26px 28px;border-radius:14px;background:rgba(127,127,127,.06)}
+.pgal-tagrow h2{margin:0 8px 0 0;font-size:28px;font-weight:800;letter-spacing:-.02em}
 .pgal-page p{margin:0;max-width:520px;line-height:1.5;opacity:.85}
 `
 
@@ -73,6 +79,7 @@ export default function ProfileGallery() {
     return () => { root.dataset.themeTone = before }
   }, [tone])
 
+  if (tab === 'tags') return <TagGallery tab={tab} setTab={setTab} tone={tone} setTone={setTone} still={still} setStill={setStill} />
   const options = group(tab).options.filter((option) => !only || option.id.includes(only))
   const styleFor = (id) => ({
     ...DEFAULT_STYLE,
@@ -90,6 +97,7 @@ export default function ProfileGallery() {
         {['avatarShape', 'avatarFrame', 'aura', 'bannerFrame', 'bannerEffect', 'nameEffect', 'backdrop', 'accent'].map((key) => (
           <button key={key} type="button" className={tab === key ? 'on' : ''} onClick={() => setTab(key)}>{group(key).title.en}</button>
         ))}
+        <button type="button" onClick={() => setTab('tags')}>Tags</button>
         <span>|</span>
         {ACCENTS.map((value) => (
           <button key={value} type="button" aria-label={value} className={`pgal-dot ${accent === value ? 'on' : ''}`} style={{ background: value }} onClick={() => setAccent(value)} />
@@ -141,6 +149,26 @@ export default function ProfileGallery() {
               {option.id} {option.music ? '♪' : ''}{option.round ? ' ◯' : ''}{option.owner ? ' ♛' : ''}</figcaption>
           </figure>
         ))}
+      </div>
+    </div>
+  )
+}
+
+/** Every profile tag: moving, still, three in a name row, on both page tones. */
+function TagGallery({ setTab, tone, setTone, still, setStill }) {
+  return (
+    <div className="pgal" data-tone={tone}>
+      <style>{css}</style>
+      <div className="pgal-bar">
+        <button type="button" onClick={() => setTab('avatarFrame')}>Back</button>
+        <button type="button" className={still ? 'on' : ''} onClick={() => setStill(!still)}>Still</button>
+        <button type="button" className={tone === 'light' ? 'on' : ''} onClick={() => setTone(tone === 'light' ? 'dark' : 'light')}>Light page</button>
+      </div>
+      <div className="pgal-tags">
+        <div className="pgal-tagrow">{TAGS.map(({ id }) => <ProfileTag key={id} id={id} still={still} />)}</div>
+        <div className="pgal-tagrow">{TAGS.map(({ id }) => <ProfileTag key={id} id={id} still />)}</div>
+        <div className="pgal-tagrow"><h2><ProfileName as="span" name="Nova Vale" effect="gradient" still={still} /></h2><ProfileTag id="owner" still={still} /><ProfileTag id="vip" still={still} /><ProfileTag id="repeat" still={still} /></div>
+        <div className="pgal-tagrow"><h2>Nova Vale</h2><ProfileTag id="rising" still={still} /><ProfileTag id="veteran" still={still} /><ProfileTag id="early" still={still} /></div>
       </div>
     </div>
   )

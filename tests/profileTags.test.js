@@ -58,3 +58,10 @@ test('normalizeStyle keeps the tag pick', () => {
   assert.deepEqual(normalizeStyle({ tags: ['vip'] }, false).tags, ['vip'])
   assert.equal(normalizeStyle({}, false).tags, null)
 })
+
+test('profile.css styles every tag and stills them for reduced motion', async () => {
+  const css = await readFile(new URL('../src/profile/profile.css', import.meta.url), 'utf8')
+  for (const { id } of TAGS) assert.ok(css.includes(`.ptag[data-tag=${id}]`), `tag ${id} has no CSS`)
+  const reduced = css.split('@media (prefers-reduced-motion: reduce)').slice(1).join('')
+  assert.ok(reduced.includes('.ptag'), 'reduced motion does not still the tags')
+})
