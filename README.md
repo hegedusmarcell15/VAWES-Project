@@ -89,3 +89,23 @@ CI runs all three before deploying the static frontend to GitHub Pages.
 ## Deployment
 
 `.github/workflows/static.yml` builds the frontend with `VITE_BASE_PATH` and `VITE_API_BASE_URL` repository variables, copies `dist/index.html` to `dist/404.html` for SPA route fallback, and publishes `dist/` to GitHub Pages. The API is deployed separately with `backend/docker-compose.yml`.
+
+## Branches
+
+| Branch | What changes there | Main paths |
+| --- | --- | --- |
+| `main` | Released versions only; every push deploys the frontend. | everything |
+| `dev` | Integration branch; the work areas merge here before a release. | everything |
+| `backend` | ASP.NET Core API, its tests and Docker setup. | `backend/Vawes`, `backend/Vawes.Tests`, `backend/docker-compose*.yml`, `backend/*.sh` |
+| `frontend` | React app, styles and frontend tests. | `src/`, `public/`, `tests/`, `index.html`, `vite.config.js`, `package.json` |
+| `adatbazis` | Database schema and migrations. | `backend/*.sql`, `backend/migrations/` |
+| `dokumentacio` | Documentation, designs and presentations. | `README.md`, `docs/`, `design-previews/`, `*.pptx`, `*.docx` |
+
+Each work-area branch holds the whole project so it always builds and runs. Change only your area's paths there, then merge into `dev`:
+
+```bash
+git switch backend        # or frontend / adatbazis / dokumentacio
+git merge dev             # catch up first
+# ...work and commit...
+git switch dev && git merge backend
+```
