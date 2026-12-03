@@ -86,6 +86,16 @@ public sealed class ProfileController(
             await context.Follows.AnyAsync(f => f.FollowerId == viewerId.Value && f.FolloweeId == user.Id, cancellationToken);
         var followsYou = viewerId.HasValue && viewerId.Value != user.Id &&
             await context.Follows.AnyAsync(f => f.FollowerId == user.Id && f.FolloweeId == viewerId.Value, cancellationToken);
+        var earlierAccounts = await context.Users.CountAsync(u => u.Id < user.Id, cancellationToken);
+        var tags = ProfileTags.For(new ProfileTags.Facts(
+            user.IsOwner,
+            user.IsAdmin,
+            ProfileTags.ParseGiven(user.GivenTags),
+            earlierAccounts,
+            user.CreatedAt,
+            followers,
+            publicPlaylists.Count,
+            user.PlayCount), DateTime.UtcNow);
 
         return Ok(new UserProfile(
             user.Id,
@@ -103,7 +113,8 @@ public sealed class ProfileController(
             user.IsOwner,
             ProfileStyleCatalog.Read(user.ProfileStyle, user.IsOwner),
             FollowsYou: followsYou,
-            IsFriend: isFollowing && followsYou));
+            IsFriend: isFollowing && followsYou,
+            Tags: tags));
     }
 
     /// <summary>People you follow who follow you back.</summary>
@@ -390,7 +401,8 @@ public sealed record UserProfile(
     bool IsOwner = false,
     ProfileStyleDto? Style = null,
     bool FollowsYou = false,
-    bool IsFriend = false);
+    bool IsFriend = false,
+    IReadOnlyList<string>? Tags = null);
 
 public sealed class UpdateProfileRequest
 {

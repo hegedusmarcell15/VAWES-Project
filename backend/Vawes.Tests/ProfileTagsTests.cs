@@ -140,4 +140,31 @@ public class ProfileTagsTests
         });
         Assert.Equal(1, await WithContext(factory, async c => (await c.Users.AsNoTracking().SingleAsync(u => u.Id == userId)).PlayCount));
     }
+
+    [Fact]
+    public async Task ProfileListsTagsInRankOrder()
+    {
+        using var factory = new VawesApplicationFactory();
+        var userId = await WithContext(factory, async c =>
+        {
+            var user = new User
+            {
+                Username = "tagged",
+                Email = "tagged@example.com",
+                PasswordHash = "x",
+                IsAdmin = true,
+                GivenTags = "beta,vip",
+                PlayCount = 1000,
+                CreatedAt = DateTime.UtcNow,
+            };
+            c.Users.Add(user);
+            await c.SaveChangesAsync();
+            return user.Id;
+        });
+
+        var profile = await factory.CreateClient().GetFromJsonAsync<JsonElement>($"/api/profiles/{userId}");
+
+        var tags = profile.GetProperty("tags").EnumerateArray().Select(tag => tag.GetString()).ToArray();
+        Assert.Equal(["admin", "vip", "beta", "early", "repeat"], tags);
+    }
 }
