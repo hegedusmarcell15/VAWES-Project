@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { apiGet, apiList } from '../api/client.js'
 import { fmt } from '../catalogUtils.js'
 import { useAuth } from '../AuthContext.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import Icon from '../components/Icon.jsx'
+import { labelFor } from '../profile/catalog.js'
+import { GIVEN_TAGS, tagOf } from '../profile/tags.js'
 import '../auth.css'
 
 const tabs = [
@@ -29,6 +31,32 @@ function formatDate(value) {
   if (!value) return '—'
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString()
+}
+
+/** The four tags an admin gives out, as toggles. Admins can't tag themselves; the owner can. */
+function TagChips({ item, self, busy, language, t, onSave }) {
+  const tags = item.tags ?? []
+  const locked = self && !item.isOwner
+  return (
+    <div className="admin-tag-editor" title={locked ? t('adminTagsSelf') : undefined}>
+      {GIVEN_TAGS.map((id) => {
+        const on = tags.includes(id)
+        return (
+          <button
+            key={id}
+            type="button"
+            className={`admin-tag-toggle ${on ? 'on' : ''}`}
+            aria-pressed={on}
+            disabled={busy || locked}
+            onClick={() => onSave(item, on ? tags.filter((tag) => tag !== id) : [...tags, id])}
+          >
+            {labelFor(tagOf(id).label, language)}
+          </button>
+        )
+      })}
+      {locked && <small>{t('adminTagsSelf')}</small>}
+    </div>
+  )
 }
 
 function Badge({ ok, trueLabel, falseLabel }) {
@@ -61,7 +89,7 @@ export default function AdminDashboard() {
   const requestedTab = searchParams.get('tab')
   const tab = isTab(requestedTab) ? requestedTab : 'overview'
   const { user, logout } = useAuth()
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
 
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
@@ -74,6 +102,8 @@ export default function AdminDashboard() {
   const [editing, setEditing] = useState(null)
   const [draft, setDraft] = useState({})
   const [resetLinks, setResetLinks] = useState({})
+  const [tagsOpen, setTagsOpen] = useState(null) // id of the user whose tag chips are open
+  const savingTags = useRef(false)
 
   const setTab = (next) => {
     setSearchParams(next === 'overview' ? {} : { tab: next })
@@ -342,6 +372,33 @@ export default function AdminDashboard() {
     }
   }
 
+  // Saves the whole list, then puts the answer straight into the row, so a quick second click
+  // builds on the first one instead of on a stale list.
+  const saveTags = async (item, tags) => {
+    if (savingTags.current) return
+    savingTags.current = true
+    setBusy(true)
+    setError('')
+    setMessage('')
+    try {
+      const updated = await apiGet(`admin/users/${item.id}/tags`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tags }),
+      })
+      setData((current) => current && {
+        ...current,
+        items: current.items.map((row) => (row.id === item.id ? { ...row, ...updated } : row)),
+      })
+      setMessage(t('adminSaved'))
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      savingTags.current = false
+      setBusy(false)
+    }
+  }
+
   const issueReset = async (item) => {
     setBusy(true)
     setError('')
@@ -481,15 +538,26 @@ export default function AdminDashboard() {
         <tr key={item.id}>
           <td>{item.username}</td>
           <td>{item.email}</td>
-          <td><Badge ok={item.isAdmin} trueLabel={<Icon name="check" size={13} />} falseLabel="—" /></td>
+          <td>
+            <span className="admin-user-status">
+              <Badge ok={item.isAdmin} trueLabel={<Icon name="check" size={13} />} falseLabel="—" />
+              {(item.tags ?? []).map((id) => <span key={id} className="admin-tag" data-tag={id}>{labelFor(tagOf(id)?.label, language)}</span>)}
+            </span>
+          </td>
           <td>{formatDate(item.lastLoginAt)}</td>
           <td className="admin-actions">
             <button type="button" onClick={() => toggleAdmin(item)} disabled={busy}>
               {item.isAdmin ? t('adminDemote') : t('adminPromote')}
             </button>
+            <button type="button" aria-expanded={tagsOpen === item.id} onClick={() => setTagsOpen((current) => (current === item.id ? null : item.id))}>{t('adminTags')}</button>
             <button type="button" onClick={() => issueReset(item)} disabled={busy}>{t('adminIssueReset')}</button>
             <button type="button" onClick={() => remove('user', item)} disabled={busy}>{t('adminDelete')}</button>
           </td>
+          {tagsOpen === item.id && (
+            <td className="admin-editor-cell" colSpan={5}>
+              <TagChips item={item} self={String(item.id) === String(user?.id)} busy={busy} language={language} t={t} onSave={saveTags} />
+            </td>
+          )}
           {resetLinks[item.id] && (
             <td className="admin-editor-cell" colSpan={5}>
               <div className="admin-reset-link">

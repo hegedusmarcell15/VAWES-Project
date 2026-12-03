@@ -187,3 +187,10 @@
   .admin-actions button{font-size:.7rem}
 }
 @media(prefers-reduced-motion:reduce){.auth-page *{scroll-behavior:auto;transition:none}}
+.admin-user-status{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.3rem}
+.admin-tag{padding:.15rem .45rem;border-radius:999px;font-size:.64rem;font-weight:800;letter-spacing:.08em;color:#efeaff;background:rgba(139,116,255,.22)}
+.admin-tag-editor{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;padding:.75rem .85rem}
+.admin-tag-toggle{padding:.35rem .7rem;border:1px solid var(--glass-border);border-radius:999px;background:transparent;color:var(--text-dim);font:inherit;font-size:.72rem;font-weight:700;letter-spacing:.06em;cursor:pointer}
+.admin-tag-toggle.on{color:#fff;border-color:rgba(139,116,255,.8);background:rgba(139,116,255,.25)}
+.admin-tag-toggle:disabled{opacity:.45;cursor:not-allowed}
+.admin-tag-editor small{color:var(--text-dim);font-size:.72rem}
