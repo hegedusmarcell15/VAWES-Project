@@ -26,6 +26,8 @@ const ResetPassword = lazy(() => import('./pages/ResetPassword.jsx'))
 const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'))
 const FollowListPage = lazy(() => import('./pages/FollowListPage.jsx'))
 const AllSongs = lazy(() => import('./pages/AllSongs.jsx'))
+// Development-only page with every profile option at every size.
+const ProfileGallery = import.meta.env.DEV ? lazy(() => import('./pages/ProfileGallery.jsx')) : null
 
 function RouteFallback() {
   return <main className="auth-page" aria-busy="true" />
@@ -64,6 +66,7 @@ export default function App() {
                   <Route path="/forgot-password" element={<ForgotPassword />} />
                   <Route path="/reset-password" element={<ResetPassword />} />
                   <Route path="/admin/login" element={<AdminLogin />} />
+                  {ProfileGallery && <Route path="/dev/profile-gallery" element={<ProfileGallery />} />}
                   <Route element={<RequireAdmin />}>
                     <Route path="/admin" element={<AdminDashboard />} />
                   </Route>

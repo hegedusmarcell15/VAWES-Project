@@ -64,7 +64,7 @@ export const GROUPS = [
       o('goldleaf', 'Gold leaf', 'Aranyfüst', '金箔', { layers: 3 }),
       o('frost', 'Frosted glass', 'Dérüveg', '磨砂玻璃', { layers: 3 }),
       o('neon', 'Neon', 'Neon', '霓虹', { ...M, layers: 3 }),
-      o('plasma', 'Plasma', 'Plazma', '等离子', { ...M, layers: 3 }),
+      o('plasma', 'Plasma', 'Plazma', '等离子', { ...M, canvas: 'frame-plasma', layers: 1 }),
       o('duotone', 'Duotone', 'Kéttónusú', '双色', { layers: 2 }),
       o('starlight', 'Starlight', 'Csillagfény', '星光', { ...R, layers: 3 }),
       o('ember', 'Ember', 'Parázs', '余烬', { ...R, layers: 4 }),

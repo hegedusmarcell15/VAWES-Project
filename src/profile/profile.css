@@ -1,0 +1,680 @@
+/* ==========================================================================
+   Profile avatar (src/profile/ProfileAvatar.jsx)
+   Everything is sized in em: 1em is the avatar's diameter, so one definition
+   works at every size. Layers: .pa-aura > i.pa-a1..a5 (auras), .pa-body >
+   i.pa-f1..f5 (frames); each layer holds one <b> for paint. A frame layer's <b>
+   is masked to the avatar shape, or to a ring of width --rw when one is set.
+   ========================================================================== */
+@property --pa-a { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+@property --pa-b { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+
+.pa {
+  --c: var(--pf-accent, #7c5cff);
+  --cy: #2dd4ff;
+  --pk: #ff4fd8;
+  --mint: #58ffc2;
+  --lvl: 0;
+  --kick: 0;
+  --pi: 0em;
+  --pa-field: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 190 190' preserveAspectRatio='none'%3E%3Cpath d='M95 94.6Q95 93.5 95.1 92.6Q95.2 91.7 95.4 90.5Q95.7 89.3 96.2 87.9Q96.7 86.4 97.5 84.8Q98.3 83.2 99.4 81.5Q100.5 79.8 102 78Q103.4 76.3 105.2 74.6Q106.9 73 109 71.4Q111.1 69.9 113.4 68.7Q115.8 67.4 118.3 66.4Q120.9 65.5 123.6 64.9Q126.3 64.3 129 64.1Q131.7 63.9 134.4 64.2Q137.1 64.5 139.7 65.2Q142.2 65.9 144.6 67Q146.9 68.1 148.9 69.6Q151 71.1 152.6 72.9Q154.2 74.8 155.4 76.9Q156.6 79 157.3 81.3Q158 83.5 158.1 85.9Q158.3 88.3 157.9 90.7Q157.6 93.1 156.7 95.4Q155.8 97.7 154.4 99.8Q153.1 101.9 151.3 103.8Q149.5 105.6 147.3 107.2Q145.2 108.7 142.8 109.9Q140.3 111.1 137.7 111.9Q135.1 112.7 132.4 113.1Q129.6 113.5 126.9 113.5Q124.2 113.5 121.5 113.2Q118.9 112.8 116.4 112.1Q113.9 111.4 111.7 110.5Q109.5 109.6 107.5 108.4Q105.5 107.3 103.9 106.1Q102.2 104.9 100.9 103.6Q99.6 102.4 98.6 101.2Q97.7 100.1 97 99Q96.3 98 95.9 97.2Q95.5 96.4 95.3 95.9L95.1 95.4M94.9 94.6Q94.5 93.6 94.1 92.8Q93.7 92 93 91Q92.3 89.9 91.4 88.8Q90.4 87.6 89.1 86.4Q87.8 85.1 86.1 83.9Q84.5 82.7 82.5 81.6Q80.5 80.4 78.3 79.5Q76.1 78.6 73.6 77.9Q71.1 77.2 68.5 76.8Q65.8 76.5 63.1 76.5Q60.4 76.5 57.6 76.9Q54.9 77.3 52.3 78.1Q49.7 78.9 47.2 80.1Q44.8 81.3 42.7 82.8Q40.5 84.4 38.7 86.2Q36.9 88.1 35.6 90.2Q34.2 92.3 33.3 94.6Q32.4 96.9 32.1 99.3Q31.7 101.7 31.9 104.1Q32 106.5 32.7 108.7Q33.4 111 34.6 113.1Q35.8 115.2 37.4 117.1Q39 118.9 41.1 120.4Q43.1 121.9 45.4 123Q47.8 124.1 50.3 124.8Q52.9 125.5 55.6 125.8Q58.3 126.1 61 125.9Q63.7 125.7 66.4 125.1Q69.1 124.5 71.7 123.6Q74.2 122.6 76.6 121.3Q78.9 120.1 81 118.6Q83.1 117 84.8 115.4Q86.6 113.7 88 112Q89.5 110.2 90.6 108.5Q91.7 106.8 92.5 105.2Q93.3 103.6 93.8 102.1Q94.3 100.7 94.6 99.5Q94.8 98.3 94.9 97.4Q95 96.5 95 96L95 95.4M95 94.5Q95 93.2 95.1 92.1Q95.2 91.1 95.5 89.7Q95.8 88.3 96.4 86.6Q97 84.8 98 82.9Q98.9 81 100.2 79Q101.5 76.9 103.3 74.8Q105 72.8 107.1 70.8Q109.2 68.8 111.6 67Q114.1 65.2 116.9 63.7Q119.7 62.2 122.7 61.1Q125.7 59.9 128.9 59.2Q132.1 58.5 135.4 58.3Q138.6 58.1 141.8 58.4Q145 58.7 148.1 59.6Q151.1 60.4 153.9 61.7Q156.7 63 159.1 64.8Q161.5 66.6 163.4 68.8Q165.3 71 166.7 73.5Q168.1 76 169 78.7Q169.8 81.4 170 84.2Q170.2 87 169.7 89.9Q169.3 92.7 168.2 95.4Q167.2 98.2 165.6 100.7Q164 103.2 161.8 105.4Q159.7 107.6 157.1 109.5Q154.6 111.3 151.7 112.7Q148.8 114.1 145.7 115.1Q142.6 116 139.4 116.5Q136.1 117 132.9 117Q129.7 117 126.5 116.6Q123.4 116.1 120.4 115.3Q117.5 114.5 114.8 113.4Q112.2 112.3 109.8 111Q107.5 109.6 105.5 108.2Q103.6 106.7 102 105.3Q100.5 103.8 99.3 102.4Q98.2 101 97.4 99.8Q96.6 98.6 96.1 97.6Q95.6 96.7 95.4 96.1L95.1 95.5M94.9 94.5Q94.4 93.3 93.9 92.4Q93.4 91.4 92.6 90.2Q91.8 89 90.7 87.6Q89.5 86.2 88 84.7Q86.4 83.3 84.5 81.8Q82.5 80.4 80.2 79Q77.8 77.7 75.2 76.6Q72.5 75.5 69.6 74.7Q66.6 73.9 63.5 73.4Q60.3 73 57.1 73Q53.9 73 50.6 73.5Q47.4 74 44.3 74.9Q41.2 75.9 38.3 77.3Q35.4 78.7 32.9 80.5Q30.3 82.4 28.2 84.6Q26 86.8 24.4 89.3Q22.8 91.8 21.8 94.6Q20.7 97.3 20.3 100.1Q19.8 103 20 105.8Q20.2 108.6 21 111.3Q21.9 114 23.3 116.5Q24.7 119 26.6 121.2Q28.5 123.4 30.9 125.2Q33.3 127 36.1 128.3Q38.9 129.6 41.9 130.4Q45 131.3 48.2 131.6Q51.4 131.9 54.6 131.7Q57.9 131.5 61.1 130.8Q64.3 130.1 67.3 128.9Q70.3 127.8 73.1 126.3Q75.9 124.8 78.4 123Q80.8 121.2 82.9 119.2Q85 117.2 86.7 115.2Q88.5 113.1 89.8 111Q91.1 109 92 107.1Q93 105.2 93.6 103.4Q94.2 101.7 94.5 100.3Q94.8 98.9 94.9 97.9Q95 96.8 95 96.1L95 95.5M94.9 94.4Q94.9 92.9 95.1 91.7Q95.2 90.4 95.6 88.8Q96 87.1 96.7 85.1Q97.4 83.1 98.5 80.9Q99.6 78.6 101.1 76.2Q102.7 73.8 104.7 71.4Q106.7 69 109.1 66.7Q111.6 64.3 114.5 62.2Q117.4 60.1 120.6 58.4Q123.9 56.6 127.5 55.3Q131 53.9 134.7 53.1Q138.5 52.3 142.3 52.1Q146.1 51.8 149.8 52.2Q153.6 52.5 157.1 53.5Q160.7 54.5 164 56Q167.2 57.6 170 59.7Q172.8 61.8 175.1 64.3Q177.4 66.9 179 69.8Q180.7 72.7 181.6 75.9Q182.6 79.1 182.8 82.4Q183 85.7 182.5 89Q182 92.3 180.8 95.5Q179.5 98.7 177.6 101.6Q175.8 104.6 173.3 107.2Q170.8 109.8 167.8 111.9Q164.8 114.1 161.4 115.8Q158 117.4 154.4 118.5Q150.7 119.6 146.9 120.2Q143.2 120.7 139.4 120.7Q135.6 120.7 131.9 120.2Q128.2 119.7 124.8 118.8Q121.3 117.8 118.2 116.5Q115.1 115.2 112.4 113.7Q109.6 112.1 107.4 110.4Q105.1 108.7 103.2 107Q101.4 105.3 100.1 103.7Q98.7 102 97.8 100.6Q96.8 99.2 96.3 98.1Q95.7 97 95.4 96.3L95.1 95.5M94.9 94.5Q94.3 93 93.7 91.9Q93.2 90.8 92.2 89.4Q91.3 88 89.9 86.3Q88.6 84.7 86.8 83Q84.9 81.3 82.6 79.6Q80.4 77.9 77.6 76.3Q74.9 74.8 71.8 73.5Q68.7 72.2 65.2 71.2Q61.8 70.3 58.1 69.8Q54.4 69.3 50.6 69.3Q46.8 69.3 43.1 69.8Q39.3 70.4 35.6 71.5Q32 72.6 28.6 74.2Q25.2 75.9 22.2 78.1Q19.2 80.2 16.7 82.8Q14.2 85.4 12.4 88.4Q10.5 91.3 9.2 94.5Q8 97.7 7.5 101Q7 104.3 7.2 107.6Q7.4 110.9 8.4 114.1Q9.3 117.3 11 120.2Q12.6 123.1 14.9 125.7Q17.2 128.2 20 130.3Q22.8 132.4 26 134Q29.3 135.5 32.9 136.5Q36.4 137.5 40.2 137.8Q43.9 138.2 47.7 137.9Q51.5 137.7 55.3 136.9Q59 136.1 62.5 134.7Q66.1 133.4 69.4 131.6Q72.6 129.9 75.5 127.8Q78.4 125.7 80.9 123.3Q83.3 121 85.3 118.6Q87.3 116.2 88.9 113.8Q90.4 111.4 91.5 109.1Q92.6 106.9 93.3 104.9Q94 102.9 94.4 101.2Q94.8 99.6 94.9 98.3Q95.1 97.1 95.1 96.3L95.1 95.6' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E");
+  --pa-spiral: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 190 190' preserveAspectRatio='none'%3E%3Cpath d='M123 95Q123.5 98.2 123.6 99.8Q123.7 101.5 123.6 103.2Q123.5 104.9 123.2 106.6Q123 108.3 122.5 110.1Q122 111.8 121.3 113.5Q120.6 115.2 119.7 116.8Q118.8 118.5 117.7 120Q116.6 121.6 115.3 123.1Q113.9 124.6 112.4 126Q110.9 127.3 109.3 128.5Q107.6 129.8 105.7 130.8Q103.8 131.9 101.8 132.7Q99.8 133.6 97.7 134.2Q95.5 134.9 93.3 135.3Q91 135.7 88.6 135.8Q86.3 136 83.9 135.9Q81.4 135.8 79 135.4Q76.5 135 74.1 134.4Q71.6 133.7 69.2 132.8Q66.8 131.8 64.4 130.5Q62 129.3 59.8 127.7Q57.5 126.2 55.4 124.4Q53.2 122.5 51.3 120.4Q49.3 118.3 47.5 115.9Q45.8 113.5 44.2 110.9Q42.7 108.3 41.4 105.4Q40.2 102.6 39.2 99.5Q38.3 96.5 37.6 93.3Q37 90.1 36.7 86.7Q36.5 83.4 36.6 79.9Q36.7 76.5 37.2 73Q37.6 69.5 38.6 66Q39.5 62.4 40.8 59Q42.1 55.5 43.8 52.1Q45.6 48.7 47.7 45.5Q49.9 42.2 52.5 39.1Q55 36 58 33.2Q61 30.4 64.3 27.8Q67.7 25.2 71.4 23Q75.1 20.8 79.2 19Q83.2 17.1 87.5 15.7Q91.8 14.3 96.4 13.3Q101 12.4 105.7 11.9Q110.5 11.4 115.4 11.5Q120.3 11.6 125.3 12.2Q130.3 12.9 135.3 14.1Q140.3 15.3 145.3 17.1L150.3 19M81 119.2Q78 118.1 76.5 117.4Q75 116.6 73.6 115.7Q72.2 114.8 70.8 113.7Q69.5 112.5 68.2 111.3Q67 110 65.9 108.5Q64.7 107.1 63.8 105.5Q62.8 103.9 62 102.1Q61.2 100.4 60.5 98.5Q59.9 96.6 59.5 94.6Q59 92.6 58.8 90.6Q58.6 88.5 58.6 86.4Q58.7 84.2 58.9 82.1Q59.2 79.9 59.7 77.7Q60.2 75.5 61 73.4Q61.8 71.2 62.8 69.1Q63.8 66.9 65.1 64.9Q66.4 62.9 68 60.9Q69.6 59 71.4 57.2Q73.2 55.4 75.2 53.8Q77.3 52.2 79.5 50.7Q81.8 49.3 84.3 48.1Q86.7 46.9 89.4 46Q92.1 45.1 94.9 44.4Q97.7 43.8 100.6 43.4Q103.6 43.1 106.6 43.1Q109.6 43.1 112.7 43.4Q115.8 43.7 119 44.4Q122.1 45.1 125.2 46.2Q128.3 47.3 131.3 48.7Q134.4 50.1 137.3 51.9Q140.2 53.7 143 55.9Q145.8 58.1 148.4 60.6Q151 63.2 153.3 66.1Q155.7 68.9 157.7 72.1Q159.8 75.3 161.5 78.8Q163.3 82.3 164.7 86.1Q166 89.9 167 93.9Q168 97.9 168.5 102.1Q169.1 106.2 169.1 110.6Q169.2 114.9 168.8 119.3Q168.4 123.7 167.4 128.2Q166.5 132.6 165 137.1Q163.6 141.5 161.6 145.8Q159.6 150.2 157.1 154.4Q154.6 158.6 151.5 162.6Q148.5 166.6 144.9 170.3Q141.3 174.1 137.3 177.5L133.2 180.9M81 70.8Q83.5 68.7 84.9 67.8Q86.3 66.9 87.8 66.1Q89.3 65.3 90.9 64.7Q92.6 64.1 94.3 63.7Q96 63.3 97.9 63Q99.7 62.8 101.6 62.7Q103.4 62.7 105.4 62.8Q107.3 63 109.2 63.4Q111.2 63.8 113.1 64.4Q115 65 116.9 65.9Q118.8 66.7 120.7 67.8Q122.5 68.9 124.2 70.2Q126 71.5 127.6 73.1Q129.3 74.6 130.7 76.4Q132.2 78.1 133.6 80.1Q134.9 82 136 84.2Q137.1 86.3 138 88.7Q138.9 91 139.6 93.4Q140.2 95.9 140.6 98.5Q141 101.1 141.1 103.7Q141.2 106.4 141 109.1Q140.8 111.9 140.2 114.7Q139.7 117.4 138.9 120.2Q138 122.9 136.8 125.7Q135.7 128.4 134.2 131Q132.7 133.7 130.8 136.2Q129 138.7 126.8 141Q124.7 143.4 122.2 145.5Q119.7 147.7 116.9 149.6Q114.2 151.5 111.2 153.2Q108.1 154.8 104.8 156.1Q101.6 157.4 98.1 158.4Q94.6 159.4 90.9 160Q87.2 160.6 83.4 160.8Q79.6 160.9 75.7 160.7Q71.8 160.5 67.9 159.8Q63.9 159.1 60 157.9Q56 156.8 52.1 155.1Q48.2 153.5 44.5 151.4Q40.7 149.3 37.1 146.7Q33.5 144.2 30.1 141.1Q26.7 138.1 23.6 134.6Q20.4 131.2 17.7 127.3Q14.9 123.4 12.5 119.1Q10.1 114.8 8.2 110.1Q6.2 105.5 4.8 100.6Q3.3 95.6 2.4 90.4L1.5 85.2' fill='none' stroke='%23000' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E");
+  --pa-spiral-thin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 190 190' preserveAspectRatio='none'%3E%3Cpath d='M123 95Q123.5 98.2 123.6 99.8Q123.7 101.5 123.6 103.2Q123.5 104.9 123.2 106.6Q123 108.3 122.5 110.1Q122 111.8 121.3 113.5Q120.6 115.2 119.7 116.8Q118.8 118.5 117.7 120Q116.6 121.6 115.3 123.1Q113.9 124.6 112.4 126Q110.9 127.3 109.3 128.5Q107.6 129.8 105.7 130.8Q103.8 131.9 101.8 132.7Q99.8 133.6 97.7 134.2Q95.5 134.9 93.3 135.3Q91 135.7 88.6 135.8Q86.3 136 83.9 135.9Q81.4 135.8 79 135.4Q76.5 135 74.1 134.4Q71.6 133.7 69.2 132.8Q66.8 131.8 64.4 130.5Q62 129.3 59.8 127.7Q57.5 126.2 55.4 124.4Q53.2 122.5 51.3 120.4Q49.3 118.3 47.5 115.9Q45.8 113.5 44.2 110.9Q42.7 108.3 41.4 105.4Q40.2 102.6 39.2 99.5Q38.3 96.5 37.6 93.3Q37 90.1 36.7 86.7Q36.5 83.4 36.6 79.9Q36.7 76.5 37.2 73Q37.6 69.5 38.6 66Q39.5 62.4 40.8 59Q42.1 55.5 43.8 52.1Q45.6 48.7 47.7 45.5Q49.9 42.2 52.5 39.1Q55 36 58 33.2Q61 30.4 64.3 27.8Q67.7 25.2 71.4 23Q75.1 20.8 79.2 19Q83.2 17.1 87.5 15.7Q91.8 14.3 96.4 13.3Q101 12.4 105.7 11.9Q110.5 11.4 115.4 11.5Q120.3 11.6 125.3 12.2Q130.3 12.9 135.3 14.1Q140.3 15.3 145.3 17.1L150.3 19M81 119.2Q78 118.1 76.5 117.4Q75 116.6 73.6 115.7Q72.2 114.8 70.8 113.7Q69.5 112.5 68.2 111.3Q67 110 65.9 108.5Q64.7 107.1 63.8 105.5Q62.8 103.9 62 102.1Q61.2 100.4 60.5 98.5Q59.9 96.6 59.5 94.6Q59 92.6 58.8 90.6Q58.6 88.5 58.6 86.4Q58.7 84.2 58.9 82.1Q59.2 79.9 59.7 77.7Q60.2 75.5 61 73.4Q61.8 71.2 62.8 69.1Q63.8 66.9 65.1 64.9Q66.4 62.9 68 60.9Q69.6 59 71.4 57.2Q73.2 55.4 75.2 53.8Q77.3 52.2 79.5 50.7Q81.8 49.3 84.3 48.1Q86.7 46.9 89.4 46Q92.1 45.1 94.9 44.4Q97.7 43.8 100.6 43.4Q103.6 43.1 106.6 43.1Q109.6 43.1 112.7 43.4Q115.8 43.7 119 44.4Q122.1 45.1 125.2 46.2Q128.3 47.3 131.3 48.7Q134.4 50.1 137.3 51.9Q140.2 53.7 143 55.9Q145.8 58.1 148.4 60.6Q151 63.2 153.3 66.1Q155.7 68.9 157.7 72.1Q159.8 75.3 161.5 78.8Q163.3 82.3 164.7 86.1Q166 89.9 167 93.9Q168 97.9 168.5 102.1Q169.1 106.2 169.1 110.6Q169.2 114.9 168.8 119.3Q168.4 123.7 167.4 128.2Q166.5 132.6 165 137.1Q163.6 141.5 161.6 145.8Q159.6 150.2 157.1 154.4Q154.6 158.6 151.5 162.6Q148.5 166.6 144.9 170.3Q141.3 174.1 137.3 177.5L133.2 180.9M81 70.8Q83.5 68.7 84.9 67.8Q86.3 66.9 87.8 66.1Q89.3 65.3 90.9 64.7Q92.6 64.1 94.3 63.7Q96 63.3 97.9 63Q99.7 62.8 101.6 62.7Q103.4 62.7 105.4 62.8Q107.3 63 109.2 63.4Q111.2 63.8 113.1 64.4Q115 65 116.9 65.9Q118.8 66.7 120.7 67.8Q122.5 68.9 124.2 70.2Q126 71.5 127.6 73.1Q129.3 74.6 130.7 76.4Q132.2 78.1 133.6 80.1Q134.9 82 136 84.2Q137.1 86.3 138 88.7Q138.9 91 139.6 93.4Q140.2 95.9 140.6 98.5Q141 101.1 141.1 103.7Q141.2 106.4 141 109.1Q140.8 111.9 140.2 114.7Q139.7 117.4 138.9 120.2Q138 122.9 136.8 125.7Q135.7 128.4 134.2 131Q132.7 133.7 130.8 136.2Q129 138.7 126.8 141Q124.7 143.4 122.2 145.5Q119.7 147.7 116.9 149.6Q114.2 151.5 111.2 153.2Q108.1 154.8 104.8 156.1Q101.6 157.4 98.1 158.4Q94.6 159.4 90.9 160Q87.2 160.6 83.4 160.8Q79.6 160.9 75.7 160.7Q71.8 160.5 67.9 159.8Q63.9 159.1 60 157.9Q56 156.8 52.1 155.1Q48.2 153.5 44.5 151.4Q40.7 149.3 37.1 146.7Q33.5 144.2 30.1 141.1Q26.7 138.1 23.6 134.6Q20.4 131.2 17.7 127.3Q14.9 123.4 12.5 119.1Q10.1 114.8 8.2 110.1Q6.2 105.5 4.8 100.6Q3.3 95.6 2.4 90.4L1.5 85.2' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+  --pa-wing-l: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 190 190' preserveAspectRatio='none'%3E%3Cpath d='M57.2 105.2Q19.6 98.2 -11.3 127.5M57.1 104.7Q19 92.7 -16.8 118.1M57 104.2Q19.4 87.2 -20.5 107.7M57 103.6Q20.8 81.7 -22.2 96.5M57.1 103.1Q23.2 76.5 -21.8 85.1M57.3 102.6Q26.5 71.8 -19.3 73.9M57.5 102.1Q30.6 67.8 -14.7 63.3M57.8 101.6Q35.4 64.5 -8.2 53.7M58.1 101.2Q40.6 62.2 -0.1 45.6M58.5 100.9Q46.1 60.9 9.3 39.1M58.9 100.6Q51.8 60.5 19.6 34.6M59.4 100.3Q57.3 61.2 30.3 32.2M59.9 100.1Q62.4 62.8 41.1 31.8M60.5 100Q67.1 65.2 51.4 33.3M61 100Q71.2 68.3 61 36.6' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E");
+  --pa-wing-r: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 190 190' preserveAspectRatio='none'%3E%3Cpath d='M132.8 105.2Q170.4 98.2 201.3 127.5M132.9 104.7Q171 92.7 206.8 118.1M133 104.2Q170.6 87.2 210.5 107.7M133 103.6Q169.2 81.7 212.2 96.5M132.9 103.1Q166.8 76.5 211.8 85.1M132.7 102.6Q163.5 71.8 209.3 73.9M132.5 102.1Q159.4 67.8 204.7 63.3M132.2 101.6Q154.6 64.5 198.2 53.7M131.9 101.2Q149.4 62.2 190.1 45.6M131.5 100.9Q143.9 60.9 180.7 39.1M131.1 100.6Q138.2 60.5 170.4 34.6M130.6 100.3Q132.7 61.2 159.7 32.2M130.1 100.1Q127.6 62.8 148.9 31.8M129.5 100Q122.9 65.2 138.6 33.3M129 100Q118.8 68.3 129 36.6' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E");
+  --pa-crown: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 100' preserveAspectRatio='none'%3E%3Cpath d='M14 78L18 30L38 56L59 22L79 50L100 8L121 50L141 22L162 56L182 30L186 78M14 78Q100 70 186 78M16 90Q100 82 184 90M14 78L16 90M186 78L184 90M100 74L105 80L100 86L95 80Z' fill='none' stroke='%23000' stroke-width='2.6' stroke-linejoin='round' stroke-linecap='round'/%3E%3Cpath d='M14 30a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M55 22a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M96 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M137 22a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M178 30a4 4 0 1 0 8 0a4 4 0 1 0 -8 0' fill='none' stroke='%23000' stroke-width='2.2'/%3E%3C/svg%3E");
+  position: relative;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  font-size: var(--pf-size, 88px);
+  isolation: isolate;
+  overflow: visible;
+}
+.pa i, .pa b { position: absolute; display: block; pointer-events: none; }
+.pa-aura { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.pa-aura > i, .pa-aura > i > b { inset: 0; }
+.pa-body { position: absolute; inset: 0; z-index: 2; }
+.pa-gap, .pa-pic {
+  position: absolute;
+  -webkit-mask: var(--pa-fill) center / 100% 100% no-repeat;
+  mask: var(--pa-fill) center / 100% 100% no-repeat;
+}
+.pa-gap { inset: var(--gi, var(--pi)); z-index: 2; background: #07090f; }
+.pa-pic {
+  inset: var(--pi);
+  z-index: 2;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--cy) 35%, #1b2030), color-mix(in srgb, var(--c) 40%, #1b2030));
+}
+.pa-pic::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(farthest-side at 50% 38%, transparent 72%, rgba(0, 0, 0, .22)); }
+.pa-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pa-body > i { inset: 0; z-index: 3; }
+.pa-body > i > b,
+.pa[data-aura=backlight] .pa-a2 > b,
+.pa[data-aura=chroma] .pa-aura > i > b {
+  inset: 0;
+  -webkit-mask: var(--pa-fill) center / 100% 100% no-repeat, var(--pa-fill) center / max(0px, calc(100% - var(--rw, 1em) * 2)) max(0px, calc(100% - var(--rw, 1em) * 2)) no-repeat;
+  -webkit-mask-composite: xor;
+  mask: var(--pa-fill) center / 100% 100% no-repeat, var(--pa-fill) center / max(0px, calc(100% - var(--rw, 1em) * 2)) max(0px, calc(100% - var(--rw, 1em) * 2)) no-repeat;
+  mask-composite: exclude;
+}
+.pa-cv { position: absolute; pointer-events: none; }
+.pa-cv-frame { z-index: 1; width: 1.75em; height: 1.75em; left: -.375em; top: -.375em; }
+.pa-cv-aura {
+  z-index: 1; width: 1.9em; height: 1.9em; left: -.45em; top: -.45em;
+  -webkit-mask: radial-gradient(closest-side, #000 72%, transparent);
+  mask: radial-gradient(closest-side, #000 72%, transparent);
+}
+
+/* Blob shape: the shape slowly turns while the picture inside turns back, so it seems to morph. */
+.pa[data-shape=blob] .pa-body { animation: pa-turn 36s linear infinite; }
+.pa[data-shape=blob] .pa-pic > * { animation: pa-turn 36s linear infinite reverse; }
+
+@keyframes pa-spin-a { to { --pa-a: 360deg; } }
+@keyframes pa-spin-b { from { --pa-b: 0deg; } to { --pa-b: -360deg; } }
+@keyframes pa-turn { to { transform: rotate(360deg); } }
+@keyframes pa-wobble { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
+@keyframes pa-breathe { 0%, 100% { transform: scale(.95); } 50% { transform: scale(1.04); } }
+@keyframes pa-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-.03em); } }
+@keyframes pa-flicker { 0%, 41%, 43.5%, 45%, 78%, 79.5%, 100% { opacity: 1; } 42%, 44.5%, 79% { opacity: .3; } }
+@keyframes pa-crackle { 0%, 100% { opacity: 1; } 25% { opacity: .45; } 50% { opacity: .9; } 75% { opacity: .3; } }
+@keyframes pa-twinkle { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+
+/* ---- Frame: Prism (iridescent glass ring, jewel gap, two glints, breathing bloom) ---- */
+.pa[data-frame=prism] { --pi: .07em; --gi: .042em; }
+.pa[data-frame=prism] :is(.pa-f1, .pa-f3) > b {
+  background: conic-gradient(from var(--pa-a),
+    color-mix(in srgb, #ff9ee6 70%, var(--c)), color-mix(in srgb, #a79bff 60%, var(--c)),
+    #74e8ff, #b8ffd9, #ffe7a3, color-mix(in srgb, #ff9ee6 70%, var(--c)));
+  animation: pa-spin-a 9s linear infinite;
+}
+.pa[data-frame=prism] .pa-f1 { inset: -.04em; z-index: 1; filter: blur(.09em) saturate(1.4); opacity: calc(.55 + var(--lvl) * .4); transform: scale(calc(1.02 + var(--lvl) * .06)); }
+.pa[data-frame=prism] .pa-f1 > b { --rw: .19em; }
+.pa[data-frame=prism] .pa-f2 { display: none; }
+.pa[data-frame=prism] .pa-f3 > b { inset: .003em; --rw: .041em; }
+.pa[data-frame=prism] .pa-f4 { z-index: 4; mix-blend-mode: plus-lighter; }
+.pa[data-frame=prism] .pa-f4 > b {
+  inset: .005em; --rw: .035em;
+  background: conic-gradient(from var(--pa-b), transparent 0 8%, rgba(255, 255, 255, .95) 11%, transparent 15% 58%, rgba(255, 255, 255, .6) 60%, transparent 63%);
+  animation: pa-spin-b 5.5s cubic-bezier(.45, .05, .55, .95) infinite;
+}
+
+/* ---- Frame: Vinyl (round: the avatar is the record label) ---- */
+.pa[data-frame=vinyl] { --pi: .15em; }
+.pa[data-frame=vinyl] .pa-f1 {
+  z-index: 1; border-radius: 50%;
+  background:
+    radial-gradient(farthest-side, transparent calc(100% - .006em), rgba(255, 255, 255, .22) calc(100% - .004em), transparent 100%),
+    repeating-radial-gradient(circle, #0d0e12 0 .7px, #1d1f26 .7px 1.6px, #121318 1.6px 2.4px),
+    #111;
+  box-shadow: 0 .04em .12em rgba(0, 0, 0, .6), 0 0 calc(.04em + var(--kick) * .12em) color-mix(in srgb, var(--c) 55%, transparent);
+}
+.pa[data-frame=vinyl] .pa-f2 {
+  inset: .125em; z-index: 1; border-radius: 50%;
+  background: conic-gradient(from 0deg, var(--c), color-mix(in srgb, var(--c) 50%, #fff), var(--c), color-mix(in srgb, var(--c) 60%, #000), var(--c));
+}
+.pa[data-frame=vinyl] .pa-f3 {
+  z-index: 3; border-radius: 50%;
+  background: conic-gradient(from -35deg, transparent 0 4%, rgba(255, 255, 255, .34) 9%, transparent 16% 46%, rgba(255, 255, 255, .26) 54%, transparent 61% 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent 69%, #000 71%);
+  mask: radial-gradient(farthest-side, transparent 69%, #000 71%);
+  opacity: calc(.55 + var(--kick) * .45);
+  mix-blend-mode: plus-lighter;
+  animation: pa-wobble 7s ease-in-out infinite;
+}
+
+/* ---- Frame: Pulse (round: live spectrum ring, canvas) ---- */
+.pa[data-frame=pulse] { --pi: .05em; }
+
+/* ---- Frame: Aurora (round: aurora colours flowing along the rim, canvas) ---- */
+.pa[data-frame=aurora] { --pi: .06em; --gi: .036em; }
+.pa[data-frame=aurora] .pa-f1 { opacity: .9; }
+.pa[data-frame=aurora] .pa-f1 > b {
+  inset: .027em; --rw: .009em;
+  background: conic-gradient(from var(--pa-a), var(--mint), var(--c), var(--pk), var(--cy), var(--mint));
+  animation: pa-spin-a 14s linear infinite;
+}
+
+/* ---- Frame: Chrome (polished liquid metal with sharp moving reflections) ---- */
+.pa[data-frame=chrome] { --pi: .072em; --gi: .058em; }
+.pa[data-frame=chrome] .pa-f1 { inset: -.025em; z-index: 1; filter: blur(.035em); opacity: .5; }
+.pa[data-frame=chrome] .pa-f1 > b {
+  --rw: .08em;
+  background: conic-gradient(from var(--pa-a), #fff, color-mix(in srgb, var(--c) 60%, #445), #fff 25%, #223 40%, #fff 55%, color-mix(in srgb, var(--c) 40%, #223) 75%, #fff);
+  animation: pa-spin-a 11s cubic-bezier(.5, 0, .5, 1) infinite alternate;
+}
+.pa[data-frame=chrome] .pa-f2 { filter: drop-shadow(0 .012em .02em rgba(0, 0, 0, .55)); }
+.pa[data-frame=chrome] .pa-f2 > b {
+  --rw: .058em;
+  background: conic-gradient(from var(--pa-a),
+    #f5f7fa, #8a93a3 6%, #eef1f5 11%, #20242e 19%, #c6ccd6 26%, #fff 31%, #4a5160 40%, #dfe3ea 50%,
+    #1b1f28 58%, #aeb6c3 67%, #fff 73%, color-mix(in srgb, var(--c) 45%, #3a4150) 84%, #e9ecf1 93%, #f5f7fa);
+  animation: pa-spin-a 11s cubic-bezier(.5, 0, .5, 1) infinite alternate;
+}
+.pa[data-frame=chrome] .pa-f3 { z-index: 4; mix-blend-mode: plus-lighter; }
+.pa[data-frame=chrome] .pa-f3 > b {
+  inset: .012em; --rw: .03em;
+  background: conic-gradient(from var(--pa-b), transparent 0 18%, rgba(255, 255, 255, .9) 20%, transparent 22% 63%, rgba(255, 255, 255, .75) 64.5%, transparent 66%);
+  animation: pa-spin-b 6.5s linear infinite;
+}
+
+/* ---- Frame: Lumen (thin white light ring, one bright arc travelling round) ---- */
+.pa[data-frame=lumen] { --pi: .065em; --gi: .046em; }
+.pa[data-frame=lumen] :is(.pa-f1, .pa-f3) > b { animation: pa-spin-a 4.8s linear infinite; }
+.pa[data-frame=lumen] .pa-f1 { z-index: 1; inset: -.02em; filter: blur(.05em); }
+.pa[data-frame=lumen] .pa-f1 > b { --rw: .07em; background: conic-gradient(from var(--pa-a), transparent 0 50%, color-mix(in srgb, var(--c) 75%, transparent) 86%, #fff 99%, transparent 100%); }
+.pa[data-frame=lumen] .pa-f2 > b { inset: .017em; --rw: .011em; background: color-mix(in srgb, #fff 40%, color-mix(in srgb, var(--c) 30%, transparent)); }
+.pa[data-frame=lumen] .pa-f3 { z-index: 4; filter: drop-shadow(0 0 .012em #fff) drop-shadow(0 0 .04em var(--c)); }
+.pa[data-frame=lumen] .pa-f3 > b { inset: .011em; --rw: .023em; background: conic-gradient(from var(--pa-a), transparent 0 60%, color-mix(in srgb, var(--c) 60%, transparent) 84%, #fff 99.2%, transparent 99.6%); }
+
+/* ---- Frame: Gold leaf (brushed gold, engraved ticks, a slow glint) ---- */
+.pa[data-frame=goldleaf] { --pi: .075em; --gi: .06em; }
+.pa[data-frame=goldleaf] .pa-gap { background: color-mix(in srgb, var(--c) 18%, #07090f); }
+.pa[data-frame=goldleaf] .pa-f1 { filter: drop-shadow(0 .012em .018em rgba(0, 0, 0, .5)); }
+.pa[data-frame=goldleaf] .pa-f1 > b {
+  --rw: .06em;
+  background:
+    repeating-conic-gradient(rgba(255, 255, 255, .07) 0 .7deg, rgba(0, 0, 0, .08) .7deg 1.4deg),
+    conic-gradient(from 25deg, #6f5016, #f6dd86 9%, #b4862b 19%, #fff1bd 27%, #a37620 38%, #e8c768 50%, #6a4c15 61%, #f1d47a 72%, #9a6e1f 85%, #6f5016);
+}
+.pa[data-frame=goldleaf] .pa-f2 { opacity: .75; }
+.pa[data-frame=goldleaf] .pa-f2 > b {
+  inset: .021em; --rw: .018em;
+  background: repeating-conic-gradient(from var(--pa-a), rgba(70, 45, 8, .85) 0 .55deg, rgba(255, 240, 190, .5) .55deg 1deg, transparent 1deg 6deg);
+  animation: pa-spin-a 160s linear infinite;
+}
+.pa[data-frame=goldleaf] .pa-f3 { z-index: 4; mix-blend-mode: plus-lighter; }
+.pa[data-frame=goldleaf] .pa-f3 > b {
+  --rw: .06em;
+  background: conic-gradient(from var(--pa-b), transparent 0 42%, rgba(255, 246, 210, .9) 48%, transparent 54%);
+  animation: pa-spin-b 8s cubic-bezier(.6, 0, .4, 1) infinite;
+}
+
+/* ---- Frame: Frosted glass (thick bezel blurring what's behind, white edge light) ---- */
+.pa[data-frame=frost] { --pi: .1em; }
+.pa[data-frame=frost] .pa-f1 { z-index: 1; }
+.pa[data-frame=frost] .pa-f1 > b {
+  --rw: .1em;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .7 -.22'/%3E%3C/filter%3E%3Crect width='64' height='64' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 64px 64px,
+    linear-gradient(160deg, rgba(255, 255, 255, .36), rgba(255, 255, 255, .1) 45%, color-mix(in srgb, var(--c) 26%, rgba(255, 255, 255, .1))),
+    color-mix(in srgb, var(--c) 10%, rgba(20, 24, 34, .25));
+  -webkit-backdrop-filter: blur(.04em) saturate(1.7);
+  backdrop-filter: blur(.04em) saturate(1.7);
+}
+.pa[data-frame=frost] .pa-f2 > b { --rw: .012em; background: linear-gradient(160deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .2) 35%, transparent 55%, rgba(255, 255, 255, .4) 92%); }
+.pa[data-frame=frost] .pa-f3 > b { inset: .089em; --rw: .009em; background: linear-gradient(-20deg, rgba(255, 255, 255, .8), transparent 48%, rgba(255, 255, 255, .25)); }
+
+/* ---- Frame: Neon (two-colour tube, real glow, the odd flicker) ---- */
+.pa[data-frame=neon] { --pi: .085em; --gi: .07em; --tube: linear-gradient(135deg, var(--pk), var(--c) 48%, var(--cy)); }
+.pa[data-frame=neon] .pa-body > i > b { animation: pa-flicker 9s linear infinite; }
+.pa[data-frame=neon] .pa-f1 { z-index: 1; filter: blur(.05em) saturate(1.3); opacity: calc(.5 + var(--lvl) * .5); }
+.pa[data-frame=neon] .pa-f1 > b { inset: -.015em; --rw: .075em; background: var(--tube); }
+.pa[data-frame=neon] .pa-f2 { filter: drop-shadow(0 0 .012em var(--c)); }
+.pa[data-frame=neon] .pa-f2 > b { inset: .014em; --rw: .032em; background: var(--tube); }
+.pa[data-frame=neon] .pa-f3 { z-index: 4; mix-blend-mode: plus-lighter; }
+.pa[data-frame=neon] .pa-f3 > b { inset: .025em; --rw: .01em; background: rgba(255, 255, 255, .85); }
+
+/* ---- Frame: Plasma (electric arcs crawling along the rim) ---- */
+.pa[data-frame=plasma] { --pi: .075em; --gi: .056em; }
+.pa[data-frame=plasma] .pa-f1 { z-index: 1; filter: blur(.04em); opacity: calc(.45 + var(--lvl) * .55); }
+.pa[data-frame=plasma] .pa-f1 > b {
+  inset: -.01em; --rw: .065em;
+  background: conic-gradient(from var(--pa-a), var(--c), var(--cy), var(--pk), var(--c), var(--cy), var(--c));
+  animation: pa-spin-a 6s linear infinite;
+}
+.pa[data-frame=plasma] .pa-cv-frame { z-index: 4; }
+
+/* ---- Frame: Duotone (hard-split accent and white rim, slowly turning) ---- */
+.pa[data-frame=duotone] { --pi: .07em; --gi: .052em; }
+.pa[data-frame=duotone] .pa-body > i > b { --rw: .05em; animation: pa-spin-a 16s linear infinite; }
+.pa[data-frame=duotone] .pa-f1 > b { background: conic-gradient(from var(--pa-a), var(--c) 0 50%, #f3f5f9 0 100%); }
+.pa[data-frame=duotone] .pa-f2 { z-index: 4; mix-blend-mode: plus-lighter; opacity: .8; }
+.pa[data-frame=duotone] .pa-f2 > b { background: conic-gradient(from var(--pa-a), rgba(255, 255, 255, .7) 0 .5%, transparent 2.5% 49.5%, rgba(255, 255, 255, .55) 50% 50.5%, transparent 52.5%); }
+
+/* ---- Frame: Starlight (round: a dark ring full of slowly turning stars) ---- */
+.pa[data-frame=starlight] { --pi: .12em; }
+.pa[data-frame=starlight] .pa-f1 {
+  z-index: 1; border-radius: 50%;
+  background: radial-gradient(farthest-side, transparent calc(100% - .125em), #070a16 calc(100% - .12em), color-mix(in srgb, var(--c) 32%, #0a0f22) calc(100% - .06em), #060913 calc(100% - .008em), color-mix(in srgb, var(--c) 50%, #fff) calc(100% - .004em), transparent);
+  box-shadow: 0 0 .07em color-mix(in srgb, var(--c) 35%, transparent);
+}
+.pa[data-frame=starlight] :is(.pa-f2, .pa-f3) {
+  z-index: 1; border-radius: 50%;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - .118em), #000 calc(100% - .11em) calc(100% - .012em), transparent);
+  mask: radial-gradient(farthest-side, transparent calc(100% - .118em), #000 calc(100% - .11em) calc(100% - .012em), transparent);
+}
+.pa[data-frame=starlight] .pa-f2 { background: radial-gradient(max(1px,.009em) max(1px,.009em) at 93.9% 50%,#fff,transparent),radial-gradient(max(1px,.009em) max(1px,.009em) at 94.5% 65.1%,#fff,transparent),radial-gradient(max(1px,.009em) max(1px,.009em) at 81.2% 81.1%,#fff,transparent),radial-gradient(max(1px,.009em) max(1px,.009em) at 71.8% 86.1%,#fff,transparent),radial-gradient(max(1px,.009em) max(1px,.009em) at 61.6% 91.8%,#fff,transparent),radial-gradient(max(1px,.016em) max(1px,.016em) at 39.4% 92%,#fff,transparent),radial-gradient(max(1px,.009em) max(1px,.009em) at 33% 92.7%,#fff,transparent),radial-gradient(max(1px,.016em) max(1px,.016em) at 18.5% 80.9%,#fff,transparent),radial-gradient(max(1px,.016em) max(1px,.016em) at 10% 73.7%,#fff,transparent),radial-gradient(max(1px,.009em) max(1px,.009em) at 6.6% 61.4%,#fff,transparent),radial-gradient(max(1px,.009em) max(1px,.009em) at 6.6% 49.8%,#fff,transparent),radial-gradient(max(1px,.009em) max(1px,.009em) at 13.3% 31.3%,#fff,transparent),radial-gradient(max(1px,.009em) max(1px,.009em) at 23.9% 16%,#fff,transparent),radial-gradient(max(1px,.009em) max(1px,.009em) at 23.2% 12.7%,#fff,transparent),radial-gradient(max(1px,.016em) max(1px,.016em) at 48.7% 7.4%,#fff,transparent),radial-gradient(max(1px,.009em) max(1px,.009em) at 61.3% 3.8%,#fff,transparent),radial-gradient(max(1px,.009em) max(1px,.009em) at 76.8% 12%,#fff,transparent),radial-gradient(max(1px,.016em) max(1px,.016em) at 79.2% 15.6%,#fff,transparent),radial-gradient(max(1px,.009em) max(1px,.009em) at 94% 34.3%,#fff,transparent),radial-gradient(max(1px,.009em) max(1px,.009em) at 90.5% 47.9%,#fff,transparent); animation: pa-turn 90s linear infinite; }
+.pa[data-frame=starlight] .pa-f3 { background: radial-gradient(max(1px,.009em) max(1px,.009em) at 96.6% 50%,#fff,transparent),radial-gradient(max(1px,.009em) max(1px,.009em) at 88.9% 70.4%,#fff,transparent),radial-gradient(max(1px,.009em) max(1px,.009em) at 78.6% 85.6%,#fff,transparent),radial-gradient(max(1px,.016em) max(1px,.016em) at 64.6% 88.7%,#fff,transparent),radial-gradient(max(1px,.009em) max(1px,.009em) at 48.8% 90.5%,#fff,transparent),radial-gradient(max(1px,.016em) max(1px,.016em) at 28.9% 88.6%,#fff,transparent),radial-gradient(max(1px,.016em) max(1px,.016em) at 15.2% 82.4%,#fff,transparent),radial-gradient(max(1px,.009em) max(1px,.009em) at 9.2% 54.8%,#fff,transparent),radial-gradient(max(1px,.009em) max(1px,.009em) at 7.9% 43.1%,#fff,transparent),radial-gradient(max(1px,.009em) max(1px,.009em) at 18.2% 24.2%,#fff,transparent),radial-gradient(max(1px,.009em) max(1px,.009em) at 24.5% 17.5%,#fff,transparent),radial-gradient(max(1px,.009em) max(1px,.009em) at 38.1% 8.6%,#fff,transparent),radial-gradient(max(1px,.009em) max(1px,.009em) at 54.9% 2.7%,#fff,transparent),radial-gradient(max(1px,.009em) max(1px,.009em) at 72.6% 14.9%,#fff,transparent),radial-gradient(max(1px,.009em) max(1px,.009em) at 91.2% 27.6%,#fff,transparent),radial-gradient(max(1px,.009em) max(1px,.009em) at 90.1% 34.9%,#fff,transparent); animation: pa-turn 140s linear infinite reverse; }
+.pa[data-frame=starlight] .pa-f3 > b { inset: 0; border-radius: 50%; background: inherit; animation: pa-twinkle 3.4s ease-in-out infinite; mix-blend-mode: plus-lighter; -webkit-mask: none; mask: none; }
+
+/* ---- Frame: Ember (round: molten edge, heat glow, embers drifting off the top) ---- */
+.pa[data-frame=ember] { --pi: .07em; --gi: .05em; }
+.pa[data-frame=ember] .pa-f1 {
+  z-index: 1; inset: -.07em; border-radius: 50%;
+  background: radial-gradient(farthest-side, transparent 70%, color-mix(in srgb, #ff6a2a 75%, var(--c)) 83%, transparent);
+  filter: blur(.03em);
+  animation: pa-breathe 3.2s ease-in-out infinite;
+}
+.pa[data-frame=ember] .pa-f2 { filter: drop-shadow(0 0 .02em #ff6a2a); }
+.pa[data-frame=ember] .pa-f2 > b {
+  inset: .004em; --rw: .046em;
+  background: conic-gradient(from var(--pa-a), #ff4d1f, #ffb347, #fff1c4 8%, #ff7a2a 16%, #c2240c 27%, #ff9a3c 38%, #ffd27a 46%, #e0441a 58%, #ffb347 70%, #b81f0a 82%, #ff6a2a 91%, #ff4d1f);
+  animation: pa-spin-a 10s linear infinite;
+}
+.pa[data-frame=ember] :is(.pa-f3, .pa-f4) {
+  z-index: 4; left: .2em; right: .2em; top: -.42em; height: .62em;
+  filter: drop-shadow(0 0 .012em #ff7a2a);
+  -webkit-mask: linear-gradient(to top, transparent, #000 25% 55%, transparent);
+  mask: linear-gradient(to top, transparent, #000 25% 55%, transparent);
+}
+.pa[data-frame=ember] :is(.pa-f3, .pa-f4) > b { inset: 0; -webkit-mask: none; mask: none; background-size: 100% .62em; }
+.pa[data-frame=ember] .pa-f3 > b {
+  background-image:
+    radial-gradient(max(1.2px, .016em) max(1.2px, .016em) at 18% 70%, #ffe2a0, transparent),
+    radial-gradient(max(1px, .011em) max(1px, .011em) at 42% 30%, #ffb35c, transparent),
+    radial-gradient(max(1.2px, .017em) max(1.2px, .017em) at 63% 82%, #fff1c4, transparent),
+    radial-gradient(max(1px, .011em) max(1px, .011em) at 84% 45%, #ff9a3c, transparent),
+    radial-gradient(max(1px, .012em) max(1px, .012em) at 34% 8%, #ffd27a, transparent);
+  animation: pa-rise 2.8s linear infinite;
+}
+.pa[data-frame=ember] .pa-f4 > b {
+  background-image:
+    radial-gradient(max(1px, .012em) max(1px, .012em) at 30% 55%, #ffd27a, transparent),
+    radial-gradient(max(1.2px, .015em) max(1.2px, .015em) at 55% 12%, #ffe2a0, transparent),
+    radial-gradient(max(1px, .01em) max(1px, .01em) at 74% 64%, #ff8a3c, transparent),
+    radial-gradient(max(1px, .011em) max(1px, .011em) at 10% 36%, #ffb35c, transparent);
+  animation: pa-rise 4.1s linear infinite, pa-sway-x 3s ease-in-out infinite alternate;
+}
+@keyframes pa-rise { from { background-position: 0 .62em; } to { background-position: 0 0; } }
+@keyframes pa-sway-x { from { transform: translateX(-.015em); } to { transform: translateX(.015em); } }
+
+/* ---- Frame: HUD (round: segmented rings at different speeds, ticks, a scanning arc) ---- */
+.pa[data-frame=hud] { --pi: .1em; --gi: .088em; --hc: color-mix(in srgb, var(--c) 55%, var(--cy)); }
+.pa[data-frame=hud] .pa-f1 { filter: drop-shadow(0 0 .015em var(--hc)); }
+.pa[data-frame=hud] .pa-f1 > b {
+  inset: .004em; --rw: .013em;
+  background: conic-gradient(from var(--pa-a), var(--hc) 0 18%, transparent 0 21%, var(--hc) 0 46%, transparent 0 50%, var(--hc) 0 52%, transparent 0 55%, var(--hc) 0 80%, transparent 0 84%, var(--hc) 0 96%, transparent 0);
+  animation: pa-spin-a 24s linear infinite;
+}
+.pa[data-frame=hud] .pa-f2 { opacity: .75; }
+.pa[data-frame=hud] .pa-f2 > b {
+  inset: .026em; --rw: .026em;
+  background:
+    repeating-conic-gradient(from var(--pa-b), color-mix(in srgb, var(--cy) 90%, #fff) 0 .8deg, transparent .8deg 45deg),
+    repeating-conic-gradient(from var(--pa-b), color-mix(in srgb, var(--cy) 70%, transparent) 0 .45deg, transparent .45deg 5deg);
+  animation: pa-spin-b 60s linear infinite;
+}
+.pa[data-frame=hud] .pa-f3 > b {
+  inset: .068em; --rw: .006em;
+  background: repeating-conic-gradient(from var(--pa-a), var(--hc) 0 14deg, transparent 14deg 20deg);
+  animation: pa-spin-a 12s linear infinite reverse;
+}
+.pa[data-frame=hud] .pa-f4 { z-index: 4; mix-blend-mode: plus-lighter; opacity: .6; }
+.pa[data-frame=hud] .pa-f4 > b {
+  inset: .004em; --rw: .084em;
+  background: conic-gradient(from var(--pa-a), transparent 0 76%, color-mix(in srgb, var(--cy) 40%, transparent) 97%, color-mix(in srgb, var(--cy) 85%, #fff) 99.4%, transparent 99.6%);
+  animation: pa-spin-a 3.6s linear infinite;
+}
+
+/* ---- Frame: Silk (round: two ribbons of light twisting round, one behind, one in front) ---- */
+.pa[data-frame=silk] { --pi: .09em; --gi: .072em; }
+.pa[data-frame=silk] :is(.pa-f1, .pa-f2) { inset: -.035em; }
+.pa[data-frame=silk] :is(.pa-f1, .pa-f2) > b {
+  border-radius: 50%;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - .05em), #000 calc(100% - .03em) calc(100% - .02em), transparent calc(100% - .002em));
+  mask: radial-gradient(farthest-side, transparent calc(100% - .05em), #000 calc(100% - .03em) calc(100% - .02em), transparent calc(100% - .002em));
+}
+.pa[data-frame=silk] .pa-f1 { z-index: 1; animation: pa-silk-a 10s linear infinite; }
+.pa[data-frame=silk] .pa-f1 > b { background: conic-gradient(from 0deg, transparent 0 6%, color-mix(in srgb, var(--c) 85%, #fff) 22%, #fff 30%, color-mix(in srgb, var(--c) 60%, transparent) 42%, transparent 50% 56%, color-mix(in srgb, var(--pk) 70%, #fff) 72%, transparent 92%); }
+.pa[data-frame=silk] .pa-f2 { z-index: 4; animation: pa-silk-b 14s linear infinite; }
+.pa[data-frame=silk] .pa-f2 > b { background: conic-gradient(from 90deg, transparent 0 10%, color-mix(in srgb, var(--cy) 80%, #fff) 26%, #fff 32%, transparent 48% 60%, color-mix(in srgb, var(--c) 80%, #fff) 76%, transparent 90%); }
+.pa[data-frame=silk] .pa-f3 { opacity: .6; }
+.pa[data-frame=silk] .pa-f3 > b { inset: .084em; --rw: .006em; background: color-mix(in srgb, var(--c) 60%, #fff); }
+@keyframes pa-silk-a { from { transform: rotate(0deg) scale(1.1, .76); } to { transform: rotate(360deg) scale(1.1, .76); } }
+@keyframes pa-silk-b { from { transform: rotate(140deg) scale(.78, 1.08); } to { transform: rotate(-220deg) scale(.78, 1.08); } }
+
+/* ---- Frame: Facet (round: a cut-gem rim catching light as it turns) ----
+   Each facet runs light to dark (a sawtooth), the inner row is offset half a facet and reversed,
+   and a slow light source sweeps the other way so the facets brighten and dim as the gem turns. */
+.pa[data-frame=facet] {
+  --pi: .09em; --gi: .078em;
+  --fl: color-mix(in srgb, var(--c) 28%, #fff); --fm: var(--c); --fd: color-mix(in srgb, var(--c) 55%, #07080f);
+  --light: conic-gradient(from var(--pa-b), rgba(255, 255, 255, .38), transparent 22%, rgba(0, 0, 0, .35) 50%, transparent 78%, rgba(255, 255, 255, .38));
+}
+.pa[data-frame=facet] :is(.pa-f1, .pa-f2) > b { animation: pa-spin-a 48s linear infinite, pa-spin-b 9s linear infinite; }
+.pa[data-frame=facet] .pa-f1 > b {
+  --rw: .045em;
+  background:
+    radial-gradient(farthest-side, transparent calc(100% - .005em), rgba(255, 255, 255, .7) calc(100% - .002em), transparent),
+    var(--light),
+    repeating-conic-gradient(from var(--pa-a), var(--fl) 0deg, var(--fm) 6deg, var(--fd) 15deg);
+}
+.pa[data-frame=facet] .pa-f2 > b {
+  inset: .045em; --rw: .033em;
+  background:
+    radial-gradient(farthest-side, transparent calc(100% - .004em), rgba(255, 255, 255, .55) calc(100% - .002em), transparent),
+    var(--light),
+    repeating-conic-gradient(from calc(var(--pa-a) + 7.5deg), var(--fd) 0deg, var(--fm) 9deg, var(--fl) 15deg);
+}
+.pa[data-frame=facet] .pa-f3 { z-index: 4; mix-blend-mode: plus-lighter; }
+.pa[data-frame=facet] .pa-f3 > b {
+  --rw: .078em;
+  background: conic-gradient(from var(--pa-a), transparent 0 20%, rgba(255, 255, 255, .8) 21% 21.8%, transparent 23% 70%, rgba(255, 255, 255, .55) 71% 71.5%, transparent 72.5%);
+  animation: pa-spin-a 7s linear infinite;
+}
+
+/* ---- Frames: Heartbeat and Waveform (round, canvas) ---- */
+.pa:is([data-frame=heartbeat], [data-frame=waveform]) { --pi: .06em; --gi: .04em; }
+
+/* ---- Frame: Sovereign (owner, round: gold and deep-violet rims, engraved ticks, diamond glints) ---- */
+.pa[data-frame=owner-sovereign] {
+  --pi: .13em; --gi: .108em;
+  --gold: conic-gradient(from 25deg, #6f5016, #f6dd86 9%, #b4862b 19%, #fff1bd 27%, #a37620 38%, #e8c768 50%, #6a4c15 61%, #f1d47a 72%, #9a6e1f 85%, #6f5016);
+}
+.pa[data-frame=owner-sovereign] .pa-f1 { z-index: 1; filter: blur(.05em); opacity: .5; }
+.pa[data-frame=owner-sovereign] .pa-f1 > b { inset: -.02em; --rw: .07em; background: var(--gold); }
+.pa[data-frame=owner-sovereign] .pa-f2 { filter: drop-shadow(0 .01em .015em rgba(0, 0, 0, .5)); }
+.pa[data-frame=owner-sovereign] .pa-f2 > b {
+  --rw: .042em;
+  background: conic-gradient(from var(--pa-a), #2a1250, color-mix(in srgb, var(--c) 45%, #3b1d6e) 25%, #1d0b3a 50%, color-mix(in srgb, var(--c) 55%, #4a2390) 75%, #2a1250);
+  animation: pa-spin-a 20s linear infinite;
+}
+.pa[data-frame=owner-sovereign] .pa-f3 > b {
+  inset: .045em; --rw: .063em;
+  background: repeating-conic-gradient(rgba(255, 255, 255, .07) 0 .7deg, rgba(0, 0, 0, .08) .7deg 1.4deg), var(--gold);
+}
+.pa[data-frame=owner-sovereign] .pa-f4 { opacity: .85; }
+.pa[data-frame=owner-sovereign] .pa-f4 > b {
+  inset: .066em; --rw: .021em;
+  background: repeating-conic-gradient(from var(--pa-a), rgba(60, 38, 6, .9) 0 .6deg, rgba(255, 240, 190, .55) .6deg 1.1deg, transparent 1.1deg 7.5deg);
+  animation: pa-spin-a 60s linear infinite;
+}
+.pa[data-frame=owner-sovereign] .pa-f5 { z-index: 4; animation: pa-turn 24s linear infinite; }
+.pa[data-frame=owner-sovereign] .pa-f5 > b { inset: 0; -webkit-mask: none; mask: none; }
+.pa[data-frame=owner-sovereign] .pa-f5::before,
+.pa[data-frame=owner-sovereign] .pa-f5::after,
+.pa[data-frame=owner-sovereign] .pa-f5 > b::before,
+.pa[data-frame=owner-sovereign] .pa-f5 > b::after {
+  content: ''; position: absolute; width: .07em; height: .07em; margin: -.035em;
+  background: radial-gradient(closest-side, #fff, color-mix(in srgb, var(--cy) 50%, #fff) 45%, transparent);
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  filter: drop-shadow(0 0 .01em #fff);
+  animation: pa-glint 3.2s ease-in-out infinite;
+}
+.pa[data-frame=owner-sovereign] .pa-f5::before { left: 50%; top: .021em; }
+.pa[data-frame=owner-sovereign] .pa-f5::after { left: 50%; top: calc(100% - .021em); animation-delay: -1.6s; }
+.pa[data-frame=owner-sovereign] .pa-f5 > b::before { left: .021em; top: 50%; animation-delay: -.8s; }
+.pa[data-frame=owner-sovereign] .pa-f5 > b::after { left: calc(100% - .021em); top: 50%; animation-delay: -2.4s; }
+@keyframes pa-glint { 0%, 100% { transform: scale(.55); opacity: .55; } 50% { transform: scale(1.15); opacity: 1; } }
+
+/* ---- Frame: Corona (owner, round: solar corona of flowing light, flares on the beat) ---- */
+.pa[data-frame=owner-corona] { --pi: .045em; --gi: .02em; --sun: color-mix(in srgb, #ffb340 75%, var(--c)); }
+.pa[data-frame=owner-corona] .pa-f1 {
+  z-index: 1; inset: -.34em; border-radius: 50%;
+  background: radial-gradient(closest-side, transparent 58%, color-mix(in srgb, #fff6d8 85%, transparent) 61%, color-mix(in srgb, var(--sun) 70%, transparent) 66%, color-mix(in srgb, var(--sun) 22%, transparent) 82%, transparent);
+  -webkit-mask: repeating-conic-gradient(#000 0 2deg, rgba(0, 0, 0, .5) 3.5deg 5deg, #000 7deg);
+  mask: repeating-conic-gradient(#000 0 2deg, rgba(0, 0, 0, .5) 3.5deg 5deg, #000 7deg);
+  scale: calc(.94 + var(--lvl) * .1);
+  animation: pa-rot 60s linear infinite;
+}
+.pa[data-frame=owner-corona] .pa-f2 { z-index: 1; inset: -.22em; mix-blend-mode: plus-lighter; filter: blur(.012em); }
+.pa[data-frame=owner-corona] .pa-f2 > b {
+  border-radius: 50%;
+  background: conic-gradient(from var(--pa-a), transparent, color-mix(in srgb, var(--sun) 80%, transparent) 8%, transparent 17%, color-mix(in srgb, #fff3c0 70%, transparent) 29%, transparent 38%, color-mix(in srgb, var(--sun) 80%, transparent) 52%, transparent 63%, color-mix(in srgb, var(--c) 60%, transparent) 76%, transparent 86%);
+  -webkit-mask: radial-gradient(closest-side, transparent 66%, #000 70%, transparent);
+  mask: radial-gradient(closest-side, transparent 66%, #000 70%, transparent);
+  animation: pa-spin-a 11s linear infinite;
+}
+.pa[data-frame=owner-corona] .pa-f3 { filter: drop-shadow(0 0 .02em #fff3c0) drop-shadow(0 0 .06em var(--sun)); }
+.pa[data-frame=owner-corona] .pa-f3 > b { --rw: .02em; background: conic-gradient(from var(--pa-b), #fff7dc, var(--sun), #fff, var(--sun), #fff7dc); animation: pa-spin-b 8s linear infinite; }
+.pa[data-frame=owner-corona] .pa-f4 { z-index: 1; inset: -.3em; mix-blend-mode: plus-lighter; opacity: calc(var(--kick) * .9 + var(--lvl) * .25); }
+.pa[data-frame=owner-corona] .pa-f4 > b {
+  border-radius: 50%;
+  background: conic-gradient(from var(--pa-a), transparent 0 10%, color-mix(in srgb, #fff3c0 90%, transparent) 12%, transparent 15% 43%, color-mix(in srgb, var(--sun) 90%, transparent) 46%, transparent 49% 76%, #fff3c0 78%, transparent 81%);
+  -webkit-mask: radial-gradient(closest-side, transparent 60%, #000 64%, transparent 95%);
+  mask: radial-gradient(closest-side, transparent 60%, #000 64%, transparent 95%);
+  animation: pa-spin-a 19s linear infinite;
+}
+@keyframes pa-rot { to { rotate: 360deg; } }
+
+/* ==== Auras ============================================================== */
+
+/* ---- Aura: Nebula (coloured gas swirling behind, a few stars). Ported from the look test. ---- */
+.pa[data-aura=nebula] .pa-aura {
+  inset: -.42em; filter: blur(.075em) saturate(1.5) brightness(1.25);
+  transform: scale(calc(.94 + var(--lvl) * .14)); transition: transform .12s linear;
+  -webkit-mask: radial-gradient(closest-side, #000 55%, transparent 98%);
+  mask: radial-gradient(closest-side, #000 55%, transparent 98%);
+}
+.pa[data-aura=nebula] .pa-aura > i { inset: 4%; border-radius: 50%; mix-blend-mode: plus-lighter; }
+.pa[data-aura=nebula] .pa-a1 { background: radial-gradient(closest-side at 32% 38%, var(--c), color-mix(in srgb, var(--c) 55%, transparent) 45%, transparent 85%); animation: pa-drift 13s ease-in-out infinite; }
+.pa[data-aura=nebula] .pa-a2 { background: radial-gradient(closest-side at 68% 58%, var(--pk), color-mix(in srgb, var(--pk) 45%, transparent) 45%, transparent 85%); animation: pa-drift 17s ease-in-out infinite reverse; opacity: .85; }
+.pa[data-aura=nebula] .pa-a3 { background: radial-gradient(closest-side at 48% 74%, var(--cy), color-mix(in srgb, var(--cy) 40%, transparent) 40%, transparent 80%); animation: pa-drift 21s ease-in-out -6s infinite; opacity: .8; }
+.pa[data-aura=nebula] .pa-a4 {
+  inset: 0;
+  background: radial-gradient(1.5px 1.5px at 22% 30%, #fff, transparent), radial-gradient(1px 1px at 76% 22%, #fff, transparent),
+    radial-gradient(1.2px 1.2px at 84% 70%, #fff, transparent), radial-gradient(1px 1px at 18% 76%, #fff, transparent),
+    radial-gradient(1.4px 1.4px at 60% 88%, #fff, transparent);
+  animation: pa-twinkle 3.2s ease-in-out infinite;
+}
+.pa[data-aura=nebula] .pa-a5 { inset: 14%; background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 80%, #fff) 55%, color-mix(in srgb, var(--c) 50%, transparent) 75%, transparent); opacity: .75; }
+@keyframes pa-drift { 0%, 100% { transform: rotate(0deg) translate(4%, 0) scale(1); } 33% { transform: rotate(120deg) translate(6%, 3%) scale(1.08); } 66% { transform: rotate(240deg) translate(3%, -4%) scale(.95); } }
+
+/* ---- Aura: Orbit (two comets on tilted orbits). Ported from the look test. ---- */
+.pa[data-aura=orbit] .pa-aura { inset: -.3em; z-index: 3; perspective: 4em; transform-style: preserve-3d; transform: translateY(.16em); }
+.pa[data-aura=orbit] .pa-aura > i { transform-style: preserve-3d; }
+.pa[data-aura=orbit] .pa-a1 { transform: rotateZ(-12deg) rotateX(78deg); }
+.pa[data-aura=orbit] .pa-a2 { transform: rotateZ(16deg) rotateX(80deg) scale(.9); }
+.pa[data-aura=orbit] .pa-aura > i::before { content: ''; position: absolute; inset: 0; border-radius: 50%; border: max(.5px, .003em) solid color-mix(in srgb, #fff 6%, transparent); }
+.pa[data-aura=orbit] .pa-aura > i > b {
+  border-radius: 50%; animation: pa-turn 5.2s linear infinite;
+  background: conic-gradient(from 0deg, transparent 0 62%, color-mix(in srgb, var(--c) 30%, transparent) 82%, color-mix(in srgb, var(--c) 70%, #fff) 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - .05em), #000 calc(100% - .03em) calc(100% - .012em), transparent);
+  mask: radial-gradient(farthest-side, transparent calc(100% - .05em), #000 calc(100% - .03em) calc(100% - .012em), transparent);
+  filter: brightness(calc(1.1 + var(--lvl) * .9)) drop-shadow(0 0 .02em var(--c));
+}
+.pa[data-aura=orbit] .pa-a2 > b {
+  animation-duration: 7.8s; animation-direction: reverse;
+  background: conic-gradient(from 0deg, color-mix(in srgb, var(--cy) 70%, #fff) 0, color-mix(in srgb, var(--cy) 30%, transparent) 18%, transparent 38% 100%);
+}
+.pa[data-aura=orbit] .pa-aura > i > b::after {
+  content: ''; position: absolute; left: 50%; top: .021em; width: .075em; height: .075em; margin: -.0375em; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 .03em #fff, 0 0 .08em .02em var(--c);
+}
+.pa[data-aura=orbit] .pa-a2 > b::after { box-shadow: 0 0 .03em #fff, 0 0 .08em .02em var(--cy); }
+
+/* ---- Aura: Glow (a soft accent glow that breathes) ---- */
+.pa[data-aura=glow] .pa-a1 {
+  inset: -.32em; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 70%, transparent) 50%, color-mix(in srgb, var(--c) 25%, transparent) 72%, transparent);
+  opacity: calc(.55 + var(--lvl) * .45);
+  animation: pa-breathe 5s ease-in-out infinite;
+}
+.pa[data-aura=glow] .pa-a2 {
+  inset: -.07em; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 45%, #fff) 72%, transparent);
+  filter: blur(.04em); opacity: calc(.3 + var(--lvl) * .5);
+}
+
+/* ---- Aura: Halo (a thin floating ellipse of light above the head) ---- */
+.pa[data-aura=halo] .pa-aura { z-index: 3; animation: pa-float 5s ease-in-out infinite; }
+.pa[data-aura=halo] .pa-a1 {
+  left: .17em; right: .17em; top: -.2em; bottom: auto; height: .17em; border-radius: 50%;
+  box-shadow: inset 0 0 0 max(1px, .011em) rgba(255, 255, 255, .95), inset 0 0 .05em color-mix(in srgb, var(--c) 70%, transparent);
+  -webkit-mask: linear-gradient(to bottom, rgba(0, 0, 0, .5), #000 70%);
+  mask: linear-gradient(to bottom, rgba(0, 0, 0, .5), #000 70%);
+}
+.pa[data-aura=halo] .pa-a2 {
+  left: .1em; right: .1em; top: -.26em; bottom: auto; height: .29em; border-radius: 50%;
+  background: radial-gradient(closest-side, transparent 52%, color-mix(in srgb, var(--c) 60%, #fff) 78%, transparent);
+  filter: blur(.03em); opacity: .8;
+}
+.pa[data-aura=halo] .pa-a3 {
+  left: .2em; right: .2em; top: -.1em; bottom: auto; height: .42em;
+  background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, .55), transparent 70%);
+  mix-blend-mode: plus-lighter; opacity: .35;
+}
+
+/* ---- Aura: Rays (soft light beams fanning out from behind, slowly turning) ---- */
+.pa[data-aura=rays] .pa-aura {
+  inset: -.45em;
+  -webkit-mask: radial-gradient(closest-side, transparent 30%, #000 52%, transparent 100%);
+  mask: radial-gradient(closest-side, transparent 30%, #000 52%, transparent 100%);
+}
+.pa[data-aura=rays] .pa-aura > i { border-radius: 50%; }
+.pa[data-aura=rays] .pa-a1 {
+  background: repeating-conic-gradient(from var(--pa-a), transparent 0deg, color-mix(in srgb, var(--c) 60%, transparent) 5deg, transparent 10deg 22.5deg);
+  filter: blur(.02em); animation: pa-spin-a 50s linear infinite;
+}
+.pa[data-aura=rays] .pa-a2 {
+  background: repeating-conic-gradient(from var(--pa-b), transparent 0deg, color-mix(in srgb, color-mix(in srgb, var(--cy) 40%, #fff) 45%, transparent) 3deg, transparent 6deg 30deg);
+  filter: blur(.015em); animation: pa-spin-b 70s linear infinite;
+}
+
+/* ---- Aura: Ripple (rings of light expanding outward, brighter on the beat) ---- */
+.pa[data-aura=ripple] .pa-aura { filter: brightness(calc(1.05 + var(--kick) * 1.3 + var(--lvl) * .4)); }
+.pa[data-aura=ripple] .pa-aura > i {
+  border-radius: 50%;
+  box-shadow: 0 0 0 max(1.5px, .012em) color-mix(in srgb, var(--c) 55%, #fff), 0 0 .06em .012em color-mix(in srgb, var(--c) 75%, transparent), inset 0 0 .05em .004em color-mix(in srgb, var(--c) 60%, transparent);
+  transform: scale(1.2); opacity: .55;
+  animation: pa-ripple 3.6s cubic-bezier(.2, .6, .35, 1) infinite;
+}
+.pa[data-aura=ripple] .pa-a2 { transform: scale(1.45); opacity: .3; animation-delay: -1.2s; }
+.pa[data-aura=ripple] .pa-a3 { transform: scale(1.65); opacity: .12; animation-delay: -2.4s; }
+@keyframes pa-ripple { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(1.78); opacity: 0; } }
+
+/* ---- Aura: Smoke (soft wisps curling up behind) ---- */
+.pa[data-aura=smoke] .pa-aura {
+  inset: -.45em; filter: blur(.035em);
+  -webkit-mask: radial-gradient(closest-side, #000 64%, transparent 98%);
+  mask: radial-gradient(closest-side, #000 64%, transparent 98%);
+  --smoke: color-mix(in srgb, #eef2fa 72%, var(--c));
+}
+.pa[data-aura=smoke] .pa-aura > i,
+.pa[data-aura=smoke] .pa-aura > i > b {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--smoke), color-mix(in srgb, var(--smoke) 45%, transparent) 50%, transparent 78%);
+  animation: pa-smoke 8s cubic-bezier(.3, .1, .6, 1) infinite;
+}
+.pa[data-aura=smoke] .pa-aura > i { left: 33%; width: 34%; top: 16%; height: 46%; opacity: .55; transform: translate(var(--sx), -25%) rotate(calc(var(--sr) / 2)) scale(1.1, 1.3); }
+.pa[data-aura=smoke] .pa-aura > i > b { inset: 10% -30% 20% 40%; animation-delay: -4s; opacity: .4; }
+.pa[data-aura=smoke] .pa-a1 { --sx: -38%; --sr: -50deg; }
+.pa[data-aura=smoke] .pa-a2 { --sx: 34%; --sr: 46deg; animation-delay: -2.7s; }
+.pa[data-aura=smoke] .pa-a3 { --sx: -6%; --sr: 22deg; animation-delay: -5.3s; }
+:root[data-theme-tone=light] .pa[data-aura=smoke] .pa-aura { --smoke: color-mix(in srgb, #7d8598 70%, var(--c)); }
+@keyframes pa-smoke {
+  0% { transform: translate(0, 10%) rotate(0deg) scale(.6, .9); opacity: 0; }
+  25% { opacity: .8; }
+  100% { transform: translate(var(--sx), -78%) rotate(var(--sr)) scale(1.4, 1.8); opacity: 0; }
+}
+
+/* ---- Aura: Backlight (strong studio rim light from one side) ---- */
+.pa[data-aura=backlight] .pa-aura { animation: pa-sway 12s ease-in-out infinite alternate; }
+.pa[data-aura=backlight] .pa-a1 {
+  inset: -.4em; border-radius: 50%;
+  background: radial-gradient(closest-side at 66% 34%, color-mix(in srgb, var(--c) 45%, #fff), color-mix(in srgb, var(--c) 50%, transparent) 30%, transparent 70%);
+  opacity: .75;
+}
+.pa[data-aura=backlight] .pa-a2 { inset: -.032em; filter: blur(.008em) drop-shadow(0 0 .03em #fff) drop-shadow(0 0 .06em var(--c)); }
+.pa[data-aura=backlight] .pa-a2 > b { --rw: .05em; background: conic-gradient(from 0deg, transparent 0 1%, #fff 9%, color-mix(in srgb, var(--c) 40%, #fff) 18%, transparent 31% 100%); }
+@keyframes pa-sway { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
+
+/* ---- Aura: Bokeh (large soft out-of-focus circles behind) ---- */
+.pa[data-aura=bokeh] .pa-aura {
+  inset: -.45em;
+  -webkit-mask: radial-gradient(closest-side, #000 60%, transparent);
+  mask: radial-gradient(closest-side, #000 60%, transparent);
+}
+.pa[data-aura=bokeh] .pa-aura > i { mix-blend-mode: plus-lighter; }
+.pa[data-aura=bokeh] .pa-a1 {
+  background:
+    radial-gradient(circle .11em at 14% 34%, color-mix(in srgb, var(--c) 35%, transparent) 78%, color-mix(in srgb, var(--c) 60%, transparent) 92%, transparent),
+    radial-gradient(circle .07em at 82% 22%, color-mix(in srgb, var(--cy) 35%, transparent) 78%, color-mix(in srgb, var(--cy) 60%, transparent) 92%, transparent),
+    radial-gradient(circle .09em at 80% 78%, color-mix(in srgb, var(--pk) 30%, transparent) 78%, color-mix(in srgb, var(--pk) 55%, transparent) 92%, transparent),
+    radial-gradient(circle .06em at 24% 84%, color-mix(in srgb, var(--c) 35%, transparent) 78%, color-mix(in srgb, var(--c) 60%, transparent) 92%, transparent);
+  animation: pa-bokeh 16s ease-in-out infinite alternate;
+}
+.pa[data-aura=bokeh] .pa-a2 {
+  background:
+    radial-gradient(circle .05em at 30% 12%, color-mix(in srgb, #fff 30%, transparent) 75%, transparent),
+    radial-gradient(circle .085em at 92% 50%, color-mix(in srgb, var(--c) 30%, transparent) 78%, color-mix(in srgb, var(--c) 50%, transparent) 92%, transparent),
+    radial-gradient(circle .045em at 8% 60%, color-mix(in srgb, var(--cy) 35%, transparent) 75%, transparent),
+    radial-gradient(circle .065em at 58% 92%, color-mix(in srgb, #fff 22%, transparent) 78%, transparent);
+  animation: pa-bokeh 22s ease-in-out -7s infinite alternate-reverse;
+}
+@keyframes pa-bokeh { from { transform: translate(-.03em, .02em) scale(1); } to { transform: translate(.03em, -.03em) scale(1.05); } }
+
+/* ---- Aura: Chroma (red, green and blue copies of the glow that split on the beat) ---- */
+.pa[data-aura=chroma] .pa-aura { animation: pa-turn 14s linear infinite; }
+.pa[data-aura=chroma] .pa-aura > i { inset: -.02em; mix-blend-mode: plus-lighter; filter: blur(.025em); opacity: .85; }
+.pa[data-aura=chroma] .pa-a1 { translate: calc(-.022em - var(--kick) * .06em) .008em; }
+.pa[data-aura=chroma] .pa-a2 { translate: calc(.022em + var(--kick) * .06em) .008em; }
+.pa[data-aura=chroma] .pa-a3 { translate: 0 calc(-.024em - var(--kick) * .06em); }
+.pa[data-aura=chroma] .pa-a1 > b { background: #ff2d55; }
+.pa[data-aura=chroma] .pa-a2 > b { background: #2dff9a; }
+.pa[data-aura=chroma] .pa-a3 > b { background: #2d7dff; }
+
+/* ---- Aura: Field lines (curved field lines arcing round the avatar, light flowing along them) ---- */
+.pa[data-aura=field] .pa-aura { inset: -.45em; }
+.pa[data-aura=field] .pa-aura > i { -webkit-mask: var(--pa-field) center / 100% 100% no-repeat; mask: var(--pa-field) center / 100% 100% no-repeat; }
+.pa[data-aura=field] .pa-a1 { background: linear-gradient(90deg, var(--c), var(--cy), var(--c)); opacity: .35; }
+.pa[data-aura=field] .pa-a2 {
+  background: conic-gradient(from var(--pa-a), transparent 0 8%, color-mix(in srgb, var(--c) 50%, #fff) 16%, transparent 22% 58%, color-mix(in srgb, var(--cy) 50%, #fff) 66%, transparent 72%);
+  filter: drop-shadow(0 0 .01em var(--c));
+  animation: pa-spin-a 7s linear infinite;
+}
+
+/* ---- Aura: Vortex (a spiral of light turning behind) ---- */
+.pa[data-aura=vortex] .pa-aura {
+  inset: -.45em;
+  -webkit-mask: radial-gradient(closest-side, #000 60%, transparent);
+  mask: radial-gradient(closest-side, #000 60%, transparent);
+  scale: calc(.96 + var(--lvl) * .1);
+}
+.pa[data-aura=vortex] .pa-aura > i { animation: pa-turn 16s linear infinite; }
+.pa[data-aura=vortex] .pa-a1 { filter: blur(.03em); opacity: calc(.6 + var(--lvl) * .4); }
+.pa[data-aura=vortex] .pa-a1 > b { background: conic-gradient(var(--c), var(--pk), var(--cy), var(--c)); -webkit-mask: var(--pa-spiral) center / 100% 100% no-repeat; mask: var(--pa-spiral) center / 100% 100% no-repeat; }
+.pa[data-aura=vortex] .pa-a2 > b { background: conic-gradient(from 90deg, #fff, color-mix(in srgb, var(--c) 50%, #fff), #fff); -webkit-mask: var(--pa-spiral-thin) center / 100% 100% no-repeat; mask: var(--pa-spiral-thin) center / 100% 100% no-repeat; opacity: .85; }
+
+/* ---- Aura: Seraph (owner: two wings made of fine light strands) ---- */
+.pa[data-aura=owner-seraph] .pa-aura { inset: -.45em; }
+.pa[data-aura=owner-seraph] :is(.pa-a1, .pa-a2) { filter: drop-shadow(0 0 .012em #fff) drop-shadow(0 0 .04em var(--c)); }
+.pa[data-aura=owner-seraph] .pa-a1 { transform-origin: 32% 55%; animation: pa-wing-l 5s ease-in-out infinite; }
+.pa[data-aura=owner-seraph] .pa-a2 { transform-origin: 68% 55%; animation: pa-wing-r 5s ease-in-out infinite; }
+.pa[data-aura=owner-seraph] .pa-a1 > b { background: linear-gradient(to left, #fff 20%, color-mix(in srgb, var(--c) 70%, #fff) 45%, color-mix(in srgb, var(--c) 60%, transparent) 80%, transparent); -webkit-mask: var(--pa-wing-l) center / 100% 100% no-repeat; mask: var(--pa-wing-l) center / 100% 100% no-repeat; }
+.pa[data-aura=owner-seraph] .pa-a2 > b { background: linear-gradient(to right, #fff 20%, color-mix(in srgb, var(--c) 70%, #fff) 45%, color-mix(in srgb, var(--c) 60%, transparent) 80%, transparent); -webkit-mask: var(--pa-wing-r) center / 100% 100% no-repeat; mask: var(--pa-wing-r) center / 100% 100% no-repeat; }
+.pa[data-aura=owner-seraph] .pa-a3 { inset: 18% 22% 30%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 45%, #fff), transparent); filter: blur(.05em); opacity: .45; }
+@keyframes pa-wing-l { 0%, 100% { transform: rotate(3deg); } 50% { transform: rotate(-4deg); } }
+@keyframes pa-wing-r { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
+
+/* ---- Aura: Crown of light (owner: a crown drawn only in glowing lines, floating above) ---- */
+.pa[data-aura=owner-crownlight] .pa-aura { z-index: 3; animation: pa-float 5.5s ease-in-out infinite; }
+.pa[data-aura=owner-crownlight] .pa-a1 {
+  left: .15em; right: .15em; top: -.4em; bottom: auto; height: .35em;
+  filter: drop-shadow(0 0 .01em #fff) drop-shadow(0 0 .035em var(--c));
+}
+.pa[data-aura=owner-crownlight] .pa-a1 > b {
+  background: linear-gradient(to bottom, #fff 0%, color-mix(in srgb, #ffe7a3 70%, #fff) 40%, color-mix(in srgb, var(--c) 55%, #fff) 100%);
+  -webkit-mask: var(--pa-crown) center / 100% 100% no-repeat;
+  mask: var(--pa-crown) center / 100% 100% no-repeat;
+}
+.pa[data-aura=owner-crownlight] .pa-a2 {
+  left: .22em; right: .22em; top: -.08em; bottom: auto; height: .4em;
+  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--c) 30%, #fff), transparent 70%);
+  mix-blend-mode: plus-lighter; opacity: .3;
+}
+
+/* Light pages: pieces made only of light get a faint dark edge so they still read. */
+:root[data-theme-tone=light] .pa-cv-aura { filter: drop-shadow(0 0 1px rgba(20, 24, 40, .5)); }
+:root[data-theme-tone=light] .pa[data-aura=owner-crownlight] .pa-a1 { filter: drop-shadow(0 0 1px rgba(40, 24, 70, .75)) drop-shadow(0 0 .03em var(--c)); }
+
+/* Still swatches and reduced motion: everything holds its resting pose. */
+.pa[data-still] :is(*, *::before, *::after) { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) {
+  .pa :is(*, *::before, *::after) { animation: none !important; transition: none !important; }
+}

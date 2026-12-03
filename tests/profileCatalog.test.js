@@ -95,3 +95,25 @@ test('the server carries over the same legacy ids', async () => {
     }
   }
 })
+
+// Canvas families are added task by task; each one joins this list when its draws exist.
+const DRAWN_TABS = ['avatar']
+
+test('every canvas option has a draw function', async () => {
+  const { DRAW } = await import('../src/profile/canvas/index.js')
+  for (const { key, tab, options } of GROUPS) {
+    if (!DRAWN_TABS.includes(tab)) continue
+    for (const option of options) {
+      if (option.canvas) assert.equal(typeof DRAW[option.canvas], 'function', `${key}.${option.id} has no draw "${option.canvas}"`)
+    }
+  }
+})
+
+test('every avatar shape has one closed path', async () => {
+  const { SHAPES, shapeMask } = await import('../src/profile/shapes.js')
+  for (const { id } of group('avatarShape').options) {
+    const d = SHAPES[id]
+    assert.ok(typeof d === 'string' && d.startsWith('M') && d.endsWith('Z'), `${id} has no closed path`)
+    assert.ok(shapeMask(id).startsWith('url("data:image/svg+xml,'), `${id} has no mask`)
+  }
+})
