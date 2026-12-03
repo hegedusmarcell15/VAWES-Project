@@ -5,6 +5,7 @@ import ProfileAvatar from '../profile/ProfileAvatar.jsx'
 import ProfileBackdrop from '../profile/ProfileBackdrop.jsx'
 import ProfileBanner from '../profile/ProfileBanner.jsx'
 import ProfileName from '../profile/ProfileName.jsx'
+import TagPicker from './TagPicker.jsx'
 import { GROUPS, TABS, isOwnerOnly, labelFor, uiText } from '../profile/catalog.js'
 
 const AVATAR_GROUPS = new Set(['avatarShape', 'avatarFrame', 'aura'])
@@ -47,7 +48,7 @@ function Badges({ option, language }) {
   )
 }
 
-export default function ProfileCustomizer({ draft, isOwner, initial, busy, dirty, onChange, onSave, onCancel, onReset }) {
+export default function ProfileCustomizer({ draft, isOwner, ownedTags = [], initial, busy, dirty, onChange, onSave, onCancel, onReset }) {
   const { language } = useLanguage()
   const [tab, setTab] = useState('avatar')
   const [live, setLive] = useState('') // "group:id" of the hovered or focused option
@@ -105,12 +106,7 @@ export default function ProfileCustomizer({ draft, isOwner, initial, busy, dirty
           </section>
         ))}
 
-        {isOwner && tab === 'name' && (
-          <label className="pfc-toggle">
-            <input type="checkbox" checked={draft.showOwnerTag} onChange={(event) => onChange({ showOwnerTag: event.target.checked })} />
-            <span>{uiText('ownerTag', language)}</span>
-          </label>
-        )}
+        {tab === 'name' && <TagPicker owned={ownedTags} draft={draft} onChange={onChange} language={language} />}
       </div>
 
       <footer className="pfc-foot">

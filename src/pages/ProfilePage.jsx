@@ -350,6 +350,7 @@ export default function ProfilePage() {
         <ProfileCustomizer
           draft={styleDraft}
           isOwner={Boolean(profile.isOwner)}
+          ownedTags={profile.tags ?? []}
           initial={initial}
           busy={savingStyle}
           dirty={!styleEquals(styleDraft, savedStyle)}

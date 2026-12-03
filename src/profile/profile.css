@@ -1950,7 +1950,17 @@
 .pfc-option.selected{color:#fff;border-color:var(--pf-accent,#7c5cff);background:linear-gradient(135deg,var(--accent-soft),var(--accent-faint))}
 .pfc-option.locked{opacity:.45;cursor:not-allowed}
 .pfc-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pfc-toggle{display:flex;align-items:center;gap:.6rem;margin-top:1.1rem;padding:.65rem .75rem;border:1px solid var(--app-rim-soft,rgba(255,255,255,.1));border-radius:12px;font-size:.8rem;cursor:pointer}
+/* Tag picker (name tab): your tags as toggles, and the earned ones still to get. */
+.pfc-group h3 small{font-weight:600;letter-spacing:.04em;text-transform:none;opacity:.8}
+.pfc-tag-list{display:flex;flex-wrap:wrap;gap:.45rem}
+.pfc-tag{display:inline-flex;padding:5px;border:1px solid var(--app-rim-soft,rgba(255,255,255,.1));border-radius:999px;background:var(--app-surface-2,rgba(255,255,255,.04));font:inherit;cursor:pointer;opacity:.6;transition:opacity .15s,border-color .15s,transform .15s}
+.pfc-tag:hover:not(:disabled),.pfc-tag:focus-visible{opacity:1;transform:translateY(-1px)}
+.pfc-tag.on{opacity:1;border-color:var(--pf-accent,#7c5cff);box-shadow:0 0 0 1px var(--pf-accent,#7c5cff)}
+.pfc-tag:disabled{opacity:.3;cursor:not-allowed}
+.pfc-tag-subhead{margin:1rem 0 .45rem;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-dim)}
+.pfc-tag-locked{display:grid;gap:.4rem;margin:0;padding:0;list-style:none}
+.pfc-tag-locked li{display:flex;align-items:center;gap:.7rem;font-size:.76rem;color:var(--text-dim)}
+.pfc-tag-locked .ptag{flex:none;filter:grayscale(1);opacity:.45}
 .pfc-foot{display:flex;align-items:center;gap:.4rem;padding:.75rem 1rem;border-top:1px solid var(--app-rim-soft,rgba(255,255,255,.1))}.pfc-spacer{flex:1}
 .profile-customize-btn{display:inline-flex;align-items:center;gap:.35rem}
 @media (max-width:640px){.pf-customizer{top:auto;left:.5rem;right:.5rem;bottom:calc(.5rem + env(safe-area-inset-bottom));width:auto;max-height:68dvh}}

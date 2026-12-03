@@ -270,7 +270,6 @@ const UI = {
   title: L('Profil testreszabása', 'Customize profile', '自定义资料'),
   hint: L('Az előnézet élőben látszik a profilodon.', 'Changes preview live on your profile.', '更改会在你的资料页实时预览。'),
   ownerOnly: L('Csak tulajdonosnak', 'Owner only', '仅限所有者'),
-  ownerTag: L('Tulajdonos jelvény megjelenítése', 'Show owner tag', '显示所有者标签'),
   tags: L('Címkék', 'Tags', '标签'),
   tagsHint: L('Legfeljebb 3 látszik', 'Up to 3 show', '最多显示 3 个'),
   tagsLocked: L('Még megszerezhető', 'Still to earn', '待解锁'),
