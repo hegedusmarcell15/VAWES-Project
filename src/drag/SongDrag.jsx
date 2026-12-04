@@ -51,7 +51,8 @@ export function SongDragProvider({ children }) {
     current.hover = key
   }, [])
 
-  const finish = useCallback(() => {
+  // closeAfter keeps the tray up a moment so the playlist's "added" pulse is seen.
+  const finish = useCallback((closeAfter = 0) => {
     const current = drag.current
     if (!current) return
     cancelAnimationFrame(current.frame)
@@ -59,7 +60,8 @@ export function SongDragProvider({ children }) {
     if (current.hover) targets.current.get(current.hover)?.el.removeAttribute('data-drop-hover')
     delete document.body.dataset.songDragging
     drag.current = null
-    setSong(null)
+    if (closeAfter > 0) setTimeout(() => { if (!drag.current) setSong(null) }, closeAfter)
+    else setSong(null)
   }, [])
 
   const add = useCallback(async (dropped, playlistId) => {
@@ -101,7 +103,7 @@ export function SongDragProvider({ children }) {
     if (!target) {
       // Back to where it came from.
       const rect = current.row?.getBoundingClientRect()
-      land(rect ? { x: rect.left + 8, y: rect.top, scale: 0.96 } : { ...current.pos, scale: 0.9 }, finish)
+      land(rect ? { x: rect.left + 8, y: rect.top, scale: 0.96 } : { ...current.pos, scale: 0.9 }, () => finish())
       return
     }
     const rect = target.el.getBoundingClientRect()
@@ -109,7 +111,7 @@ export function SongDragProvider({ children }) {
     land({ x: rect.left + rect.width / 2 - GRAB.x * 0.3, y: rect.top + rect.height / 2 - GRAB.y * 0.3, scale: 0.25 }, () => {
       target.el.setAttribute('data-drop-done', '')
       setTimeout(() => target.el.removeAttribute('data-drop-done'), 650)
-      finish()
+      finish(reducedMotion() ? 0 : 480)
     })
   }, [add, finish, land])
 
@@ -126,13 +128,16 @@ export function SongDragProvider({ children }) {
     const dt = Math.min(0.05, Math.max(0.001, (time - (current.time ?? time)) / 1000 || 1 / 60))
     current.time = time
 
-    // Reads first: what's under the pointer, and whether the list should scroll.
-    const list = []
-    for (const [key, entry] of targets.current) {
-      const rect = entry.el.getBoundingClientRect()
-      if (rect.width && rect.height) list.push({ id: key, rect })
+    // Reads first: what's under the pointer, and whether the list should scroll. Target boxes are
+    // measured while the tray slides in and after a scroll or resize, not on every frame.
+    if (!current.rects || time < current.measureUntil) {
+      current.rects = []
+      for (const [key, entry] of targets.current) {
+        const rect = entry.el.getBoundingClientRect()
+        if (rect.width && rect.height) current.rects.push({ id: key, rect })
+      }
     }
-    setHover(hitTarget(list, current.pointer.x, current.pointer.y))
+    setHover(hitTarget(current.rects, current.pointer.x, current.pointer.y))
     const box = current.scroller === document.scrollingElement
       ? { top: 0, bottom: window.innerHeight }
       : current.scroller.getBoundingClientRect()
@@ -161,6 +166,9 @@ export function SongDragProvider({ children }) {
       still: reducedMotion(),
       hover: null,
       frame: 0,
+      rects: null,
+      // The tray's slide-in lasts about 300 ms; keep measuring until it has settled.
+      measureUntil: performance.now() + 400,
     }
     pending.row.setAttribute('data-dragging', '')
     document.body.dataset.songDragging = ''
@@ -216,7 +224,12 @@ export function SongDragProvider({ children }) {
     window.addEventListener('keydown', onKey)
     window.addEventListener('touchmove', onTouchMove, { passive: false })
     window.addEventListener('contextmenu', onMenu)
+    const remeasure = () => { if (drag.current) drag.current.rects = null }
+    window.addEventListener('scroll', remeasure, { capture: true, passive: true })
+    window.addEventListener('resize', remeasure)
     return () => {
+      window.removeEventListener('scroll', remeasure, { capture: true })
+      window.removeEventListener('resize', remeasure)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('pointercancel', onCancel)
@@ -250,6 +263,7 @@ export function SongDragProvider({ children }) {
     register(key, entry) {
       if (entry) targets.current.set(key, entry)
       else targets.current.delete(key)
+      if (drag.current) drag.current.rects = null
     },
   }), [begin])
 
