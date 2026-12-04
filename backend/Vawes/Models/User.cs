@@ -19,6 +19,12 @@ public partial class User
 
     public string? ProfileStyle { get; set; }
 
+    /// <summary>Profile tags given out by the owner or an admin, comma-separated (see Services/ProfileTags).</summary>
+    public string? GivenTags { get; set; }
+
+    /// <summary>Songs played, ever. Unlike the play history, clearing the history never lowers it.</summary>
+    public int PlayCount { get; set; }
+
     /// <summary>Newest app version whose "What's new" log this user has dismissed.</summary>
     public string? LastSeenVersion { get; set; }
 

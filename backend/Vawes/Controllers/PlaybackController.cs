@@ -47,6 +47,9 @@ public sealed class PlaybackController(
             SongId = song.Id,
             PlayedAt = DateTime.UtcNow,
         });
+        // The lasting count behind the "on repeat" tag; clearing the history above never lowers it.
+        var listener = await context.Users.FirstOrDefaultAsync(u => u.Id == userId.Value, cancellationToken);
+        if (listener is not null) listener.PlayCount++;
         await context.SaveChangesAsync(cancellationToken);
         return Ok(new { recorded = true });
     }

@@ -6,12 +6,78 @@
 //   - MAJOR (1.x -> 2.0): a huge change, like a redesign. Add a release entry at the top.
 // Keep APP_VERSION in sync with "version" in package.json.
 
-export const APP_VERSION = '1.2.1'
+export const APP_VERSION = '1.3.0'
 
 const L = (hu, en, zh) => ({ hu, en, zh })
 
 /** Newest first. Each entry is one feature release; users see the newest one once. */
 export const RELEASES = [
+  {
+    version: '1.3.0',
+    date: '2026-12-04',
+    title: L('Újdonságok a VAWES 1.3-ban', 'What’s new in VAWES 1.3', 'VAWES 1.3 新功能'),
+    intro: L(
+      'Teljesen új profilok és címkék. Íme, mi változott:',
+      'All-new profiles and tags. Here’s what changed:',
+      '全新的个人主页与标签。以下是更新内容：',
+    ),
+    features: [
+      {
+        icon: 'sparkle',
+        title: L('Újrarajzolt profilok', 'Redrawn profiles', '重新设计的个人主页'),
+        text: L(
+          'Minden keret, aura, szegély és effekt új, prémium kinézetet kapott. A korábbi választásaid megmaradnak.',
+          'Every frame, aura, border and effect has a new, premium look. Your earlier picks carry over.',
+          '所有头像框、光环、边框和特效都焕然一新。你之前的选择会保留。',
+        ),
+      },
+      {
+        icon: 'plus',
+        title: L('Sokkal több választék', 'Lots more to choose from', '更多选择'),
+        text: L(
+          'Minden csoport 10 új lehetőséget kapott: alakok, keretek, nevek, hátterek és színek.',
+          'Every group has 10 new options: shapes, frames, names, backgrounds and colours.',
+          '每个分类新增 10 个选项：形状、头像框、名字、背景和颜色。',
+        ),
+      },
+      {
+        icon: 'music',
+        title: L('Zenére mozduló profil', 'Profiles that move to the music', '随音乐律动的主页'),
+        text: L(
+          'Sok effekt a zene ütemére lüktet, amit éppen hallgatsz.',
+          'Many effects pulse with whatever you’re listening to.',
+          '许多特效会随你正在听的音乐律动。',
+        ),
+      },
+      {
+        icon: 'shield',
+        title: L('Profilcímkék', 'Profile tags', '个人主页标签'),
+        text: L(
+          'Tíz új, animált címke a neved mellett, mint a VIP, az ELŐADÓ vagy a TÁMOGATÓ.',
+          'Ten new animated tags beside your name, like VIP, ARTIST and SUPPORTER.',
+          '名字旁新增十个动态标签，如 VIP、艺术家和支持者。',
+        ),
+      },
+      {
+        icon: 'heart',
+        title: L('Kiérdemelhető címkék', 'Tags you can earn', '可解锁的标签'),
+        text: L(
+          'Egy év után VETERÁN, 25 követővel FELTÖRŐ, 1000 lejátszás után ISMÉTLÉSEN, és még több.',
+          'VETERAN after a year, RISING STAR at 25 followers, ON REPEAT after 1000 plays, and more.',
+          '注册满一年获得“资深”，25 位关注者获得“新星”，播放 1000 次获得“循环中”，还有更多。',
+        ),
+      },
+      {
+        icon: 'check',
+        title: L('Te döntöd el, mi látszik', 'You choose what shows', '由你决定显示哪些'),
+        text: L(
+          'Válaszd ki, melyik legfeljebb 3 címke látszódjon, a testreszabás Név lapján.',
+          'Pick up to 3 tags to show, in the Name tab of the customizer.',
+          '在自定义的“名称”页中，最多选择 3 个要显示的标签。',
+        ),
+      },
+    ],
+  },
   {
     version: '1.2.0',
     date: '2026-12-03',

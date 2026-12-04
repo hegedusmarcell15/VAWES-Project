@@ -17,6 +17,7 @@ export function createAudioEngine() {
   let failed = false
   const gains = []
   const filters = {}
+  let analyser = null
   let eq = normalizeEq(null)
   const fadeTimers = new Map()
 
@@ -38,6 +39,13 @@ export function createAudioEngine() {
         if (band.q) filter.Q.value = band.q
         filter.gain.value = eq[band.key]
         filter.connect(input)
+        if (input === context.destination) {
+          // Tap the end of the chain for the profile effects' music signal.
+          analyser = context.createAnalyser()
+          analyser.fftSize = 2048
+          analyser.smoothingTimeConstant = 0.72
+          filter.connect(analyser)
+        }
         filters[band.key] = filter
         input = filter
       }
@@ -110,6 +118,10 @@ export function createAudioEngine() {
       const ctx = build()
       if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {})
       return Boolean(ctx)
+    },
+    /** The AnalyserNode at the end of the chain, or null before the first play. */
+    get analyser() {
+      return analyser
     },
     get canBlend() {
       return Boolean(context)

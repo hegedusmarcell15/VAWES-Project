@@ -4,6 +4,7 @@ import { audioUrlForSong, recordPlay } from './api/client.js'
 import { notifyRecentChanged } from './recentUtils.js'
 import { shuffleSongs } from './catalogUtils.js'
 import { createAudioEngine } from './player/engine.js'
+import { connectAnalyser } from './player/musicLevel.js'
 import { normalizeEq } from './player/eq.js'
 import { pickSimilar } from './player/similar.js'
 
@@ -556,6 +557,7 @@ export function PlayerProvider({ children }) {
   useEffect(() => {
     const engine = createAudioEngine()
     engineRef.current = engine
+    connectAnalyser(() => engine.analyser)
     engine.setEq(readEq())
     const [audio] = engine.decks
     engine.decks.forEach((deck) => {
@@ -656,6 +658,7 @@ export function PlayerProvider({ children }) {
       window.removeEventListener('pagehide', onPageHide)
       audioRef.current = null
       engineRef.current = null
+      connectAnalyser(null)
     }
   }, [rememberPosition])
 

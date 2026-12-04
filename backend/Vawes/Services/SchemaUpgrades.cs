@@ -12,12 +12,19 @@ namespace Vawes.Services;
 /// </summary>
 public static class SchemaUpgrades
 {
-    private static readonly (string Table, string Column, string Ddl)[] Columns =
+    // A column with a Fill is added as NULL, filled where it is still NULL, then made NOT NULL by Finish.
+    // Until Finish has run the column stays nullable, so a restart part way through picks the fill up again.
+    private static readonly (string Table, string Column, string Ddl, string? Fill, string? Finish)[] Columns =
     [
-        ("users", "is_owner", "ALTER TABLE `users` ADD COLUMN `is_owner` TINYINT(1) NOT NULL DEFAULT 0"),
-        ("users", "profile_style", "ALTER TABLE `users` ADD COLUMN `profile_style` VARCHAR(600) NULL"),
-        ("users", "last_seen_version", "ALTER TABLE `users` ADD COLUMN `last_seen_version` VARCHAR(20) NULL"),
-        ("users", "share_listening", "ALTER TABLE `users` ADD COLUMN `share_listening` TINYINT(1) NOT NULL DEFAULT 1"),
+        ("users", "is_owner", "ALTER TABLE `users` ADD COLUMN `is_owner` TINYINT(1) NOT NULL DEFAULT 0", null, null),
+        ("users", "profile_style", "ALTER TABLE `users` ADD COLUMN `profile_style` VARCHAR(600) NULL", null, null),
+        ("users", "last_seen_version", "ALTER TABLE `users` ADD COLUMN `last_seen_version` VARCHAR(20) NULL", null, null),
+        ("users", "share_listening", "ALTER TABLE `users` ADD COLUMN `share_listening` TINYINT(1) NOT NULL DEFAULT 1", null, null),
+        ("users", "given_tags", "ALTER TABLE `users` ADD COLUMN `given_tags` VARCHAR(200) NULL", null, null),
+        ("users", "play_count", "ALTER TABLE `users` ADD COLUMN `play_count` INT NULL",
+            "UPDATE `users` u SET u.`play_count` = (SELECT COUNT(*) FROM `recently_played` r WHERE r.`user_id` = u.`id`) " +
+            "WHERE u.`play_count` IS NULL",
+            "ALTER TABLE `users` MODIFY COLUMN `play_count` INT NOT NULL DEFAULT 0"),
     ];
 
     public static async Task EnsureAsync(VaweContext context, ILogger logger, CancellationToken cancellationToken = default)
@@ -30,21 +37,28 @@ public static class SchemaUpgrades
             var connection = context.Database.GetDbConnection();
             if (connection.State != ConnectionState.Open) await connection.OpenAsync(cancellationToken);
 
-            foreach (var (table, column, ddl) in Columns)
+            foreach (var (table, column, ddl, fill, finish) in Columns)
             {
                 await using var check = connection.CreateCommand();
                 check.CommandText =
-                    "SELECT COUNT(*) FROM information_schema.COLUMNS " +
+                    "SELECT IS_NULLABLE FROM information_schema.COLUMNS " +
                     "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = @table AND COLUMN_NAME = @column";
                 AddParameter(check, "@table", table);
                 AddParameter(check, "@column", column);
-                var exists = Convert.ToInt64(await check.ExecuteScalarAsync(cancellationToken)) > 0;
-                if (exists) continue;
+                var nullable = await check.ExecuteScalarAsync(cancellationToken) as string;
 
-                await using var alter = connection.CreateCommand();
-                alter.CommandText = ddl;
-                await alter.ExecuteNonQueryAsync(cancellationToken);
-                logger.LogInformation("Schema upgrade: added {Table}.{Column}.", table, column);
+                if (nullable is null)
+                {
+                    await RunAsync(connection, ddl, cancellationToken);
+                    logger.LogInformation("Schema upgrade: added {Table}.{Column}.", table, column);
+                    nullable = "YES";
+                }
+
+                // A still-nullable column with a fill means its fill has not finished yet.
+                if (fill is null || finish is null || nullable != "YES") continue;
+                await RunAsync(connection, fill, cancellationToken);
+                await RunAsync(connection, finish, cancellationToken);
+                logger.LogInformation("Schema upgrade: filled {Table}.{Column}.", table, column);
             }
         }
         catch (Exception exception)
@@ -52,8 +66,16 @@ public static class SchemaUpgrades
             // Keep the API up (songs, playlists still work) but make the cause obvious in the logs.
             logger.LogError(exception,
                 "Schema upgrade failed. Sign-in and profiles need users.is_owner, users.profile_style and " +
-                "users.last_seen_version and users.share_listening; apply the SQL files in backend/migrations manually.");
+                "users.last_seen_version, users.share_listening, users.given_tags and users.play_count; " +
+                "apply the SQL files in backend/migrations manually.");
         }
+    }
+
+    private static async Task RunAsync(System.Data.Common.DbConnection connection, string sql, CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private static void AddParameter(System.Data.Common.DbCommand command, string name, object value)
