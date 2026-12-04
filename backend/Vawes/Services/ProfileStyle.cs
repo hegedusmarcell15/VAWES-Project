@@ -9,6 +9,8 @@ public sealed class ProfileStyleDto
     public string AvatarShape { get; set; } = "circle";
     public string AvatarFrame { get; set; } = "none";
     public string Aura { get; set; } = "none";
+    /// <summary>Something worn on the avatar, on top of any frame and aura (cat ears, ...).</summary>
+    public string AvatarExtra { get; set; } = "none";
     public string Backdrop { get; set; } = "none";
     public string BannerFrame { get; set; } = "none";
     public string BannerEffect { get; set; } = "none";
@@ -37,6 +39,8 @@ public static class ProfileStyleCatalog
     private static readonly HashSet<string> Auras = new()
         { "none", "nebula", "orbit", "glow", "halo", "rays", "ripple", "vortex", "chroma", "backlight", "smoke",
           "bokeh", "field", "fireflies", "dust", "soundstage", "rain", "constellation", "owner-seraph", "owner-crownlight" };
+    private static readonly HashSet<string> AvatarExtras = new()
+        { "none", "cat-ears", "headphones", "santa-hat", "bunny-ears", "angel-halo", "devil-horns" };
     private static readonly HashSet<string> BannerFrames = new()
         { "none", "glass", "glow", "neon", "chrome", "gold", "prism", "lightrun", "ribbon", "holo", "velvet", "corners",
           "double", "deco", "blueprint", "film", "marquee", "dashflow", "pixel", "sunset", "frost", "spectrum", "waveform",
@@ -103,6 +107,7 @@ public static class ProfileStyleCatalog
         AvatarShape = Pick("avatarShape", input?.AvatarShape, AvatarShapes, "circle", isOwner),
         AvatarFrame = Pick("avatarFrame", input?.AvatarFrame, AvatarFrames, "none", isOwner),
         Aura = Pick("aura", input?.AvatarGear is { } gear && (input.Aura is null or "none") ? gear : input?.Aura, Auras, "none", isOwner),
+        AvatarExtra = Pick("avatarExtra", input?.AvatarExtra, AvatarExtras, "none", isOwner),
         Backdrop = Pick("backdrop", input?.Backdrop, Backdrops, "none", isOwner),
         BannerFrame = Pick("bannerFrame", input?.BannerFrame, BannerFrames, "none", isOwner),
         BannerEffect = Pick("bannerEffect", input?.BannerEffect, BannerEffects, "none", isOwner),

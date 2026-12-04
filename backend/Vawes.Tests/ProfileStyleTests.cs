@@ -59,4 +59,14 @@ public class ProfileStyleTests
         var picked = ProfileStyleCatalog.Sanitize(new ProfileStyleDto { Tags = ["curator", "vip"] }, isOwner: false);
         Assert.Equal(["curator", "vip"], ProfileStyleCatalog.Read(ProfileStyleCatalog.Serialize(picked), isOwner: false).Tags!);
     }
+
+    [Fact]
+    public void CatEarsAreKeptAndUnknownExtrasAreDropped()
+    {
+        foreach (var id in new[] { "headphones", "santa-hat", "bunny-ears", "angel-halo", "devil-horns" })
+            Assert.Equal(id, ProfileStyleCatalog.Sanitize(new ProfileStyleDto { AvatarExtra = id }, isOwner: false).AvatarExtra);
+        Assert.Equal("cat-ears", ProfileStyleCatalog.Sanitize(new ProfileStyleDto { AvatarExtra = "cat-ears" }, isOwner: false).AvatarExtra);
+        Assert.Equal("none", ProfileStyleCatalog.Sanitize(new ProfileStyleDto { AvatarExtra = "unicorn-horn" }, isOwner: false).AvatarExtra);
+        Assert.Equal("none", ProfileStyleCatalog.Read("{\"aura\":\"glow\"}", isOwner: false).AvatarExtra);
+    }
 }

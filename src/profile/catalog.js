@@ -20,6 +20,7 @@ export const DEFAULT_STYLE = {
   avatarShape: 'circle',
   avatarFrame: 'none',
   aura: 'none',
+  avatarExtra: 'none',
   backdrop: 'none',
   bannerFrame: 'none',
   bannerEffect: 'none',
@@ -103,6 +104,18 @@ export const GROUPS = [
       o('constellation', 'Constellation', 'Csillagkép', '星座', { canvas: 'aura-constellation' }),
       o('owner-seraph', 'Seraph', 'Szeráf', '炽天使', { ...OW, layers: 3 }),
       o('owner-crownlight', 'Crown of light', 'Fénykorona', '光之冠', { ...OW, layers: 2 }),
+    ],
+  },
+  {
+    key: 'avatarExtra', tab: 'avatar', title: L('Kiegészítők', 'Extras', '装饰'),
+    options: [
+      NONE,
+      o('cat-ears', 'Fluffy cat ears', 'Bolyhos cicafülek', '毛茸茸猫耳', { ...M, layers: 2 }),
+      o('headphones', 'Headphones', 'Fejhallgató', '耳机', { ...M, layers: 3 }),
+      o('santa-hat', 'Santa hat', 'Mikulássapka', '圣诞帽', { layers: 1 }),
+      o('bunny-ears', 'Bunny ears', 'Nyuszifülek', '兔耳朵', { ...M, layers: 2 }),
+      o('angel-halo', 'Angel halo', 'Angyalglória', '天使光环', { ...M, layers: 1 }),
+      o('devil-horns', 'Devil horns', 'Ördögszarvak', '恶魔角', { layers: 2 }),
     ],
   },
   {
