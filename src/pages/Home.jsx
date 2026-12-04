@@ -12,6 +12,7 @@ import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import { useAuth } from '../AuthContext.jsx'
 import Icon from '../components/Icon.jsx'
+import { useSongDragProps } from '../drag/SongDrag.jsx'
 import ChristmasBanner from '../components/ChristmasBanner.jsx'
 import FriendsListening from '../components/FriendsListening.jsx'
 import { clearRecentlyPlayed, fetchRecentlyPlayed } from '../api/client.js'
@@ -37,6 +38,7 @@ function getHeadline(language) {
 
 function DiscoverHome() {
   const { catalog, status } = useCatalog()
+  const dragProps = useSongDragProps()
   const { current, playing, recent } = usePlayerState()
   const { play, toggle, clearRecent } = usePlayerActions()
   const { user } = useAuth()
@@ -136,7 +138,7 @@ function DiscoverHome() {
           {releases.map((song, index) => {
             const playlist = catalog.playlists.find((p) => String(p.id) === String(song.playlist))
             return (
-              <div key={song.id} className={`release ${current.id === song.id ? 'active' : ''}`} draggable onDragStart={(event) => { event.dataTransfer.setData('vawes/song-id', String(song.id)) }}>
+              <div key={song.id} className={`release ${current.id === song.id ? 'active' : ''}`} {...dragProps(song)}>
                 {current.id === song.id
                   ? <PlayingBars active={playing} className="release-bars" />
                   : <span className="release-number">{String(index + 1).padStart(2, '0')}</span>}
@@ -167,7 +169,7 @@ function DiscoverHome() {
             {recentSongs.map((song) => {
               const playlist = catalog.playlists.find((p) => String(p.id) === String(song.playlist))
               return (
-                <button key={song.id} type="button" className={`recent-card ${current.id === song.id ? 'active' : ''}`} onClick={() => play(song, recentSongs)} draggable onDragStart={(event) => { event.dataTransfer.setData('vawes/song-id', String(song.id)) }}>
+                <button key={song.id} type="button" className={`recent-card ${current.id === song.id ? 'active' : ''}`} onClick={() => play(song, recentSongs)} {...dragProps(song)}>
                   <Cover color={playlist?.color ?? 'violet'} size="md" image={song.cover_url} />
                   <strong>{song.title}</strong>
                   <small>{song.artist}</small>

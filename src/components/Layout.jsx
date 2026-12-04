@@ -18,12 +18,13 @@ import { usePlayerActions, usePlayerState } from '../PlayerContext.jsx'
 import { fmtClock } from '../catalogUtils.js'
 import { toast } from '../toast.js'
 import { clearProfileImage, imageProblem, shrinkImage, uploadProfileImage } from '../api/profile.js'
+import { SongDragProvider, useDropTarget } from '../drag/SongDrag.jsx'
 
 const SLEEP_OPTIONS = [0, 15, 30, 60]
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5]
 
 export default function Layout() {
-  const { catalog, status, error, addToPlaylist } = useCatalog()
+  const { catalog, status, error } = useCatalog()
   const { user, logout, refreshUser } = useAuth()
   const { language, setLanguage, t, playlistName } = useLanguage()
   const { theme, setTheme, customTheme, updateCustomColor, themes, christmas, setChristmas } = useTheme()
@@ -45,7 +46,6 @@ export default function Layout() {
   const [appearanceOpen, setAppearanceOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [playStyle, setPlayStyle] = useState(() => localStorage.getItem('vawes-play-style') ?? 'prism')
-  const [dragOverPlaylist, setDragOverPlaylist] = useState(null)
   const [online, setOnline] = useState(() => navigator.onLine !== false)
   const languageRef = useRef(null)
   const profileRef = useRef(null)
@@ -249,19 +249,8 @@ export default function Layout() {
     toast(minutes ? t('sleepSet', minutes) : t('sleepCleared'))
   }
 
-  const handleSidebarDrop = async (event, playlistId) => {
-    setDragOverPlaylist(null)
-    try {
-      const songId = event.dataTransfer.getData('vawes/song-id')
-      if (!songId) return
-      await addToPlaylist(playlistId, songId)
-      toast(t('playlistUpdated'))
-    } catch (error) {
-      toast(error.message, 'error')
-    }
-  }
-
   return (
+    <SongDragProvider>
     <div className="app">
       <div className="blob b1" /><div className="blob b2" /><div className="blob b3" />
       <CoverBackdrop />
@@ -277,16 +266,7 @@ export default function Layout() {
           </nav>
           <p className="label">{t('playlists')}</p>
           {catalog.playlists.slice(0, 4).map((p) => (
-            <Link
-              key={p.id}
-              className={`pl-item ${dragOverPlaylist === p.id ? 'is-drag-over' : ''}`}
-              to={`/lista/${p.id}`}
-              onDragOver={(event) => { event.preventDefault(); setDragOverPlaylist(p.id) }}
-              onDragLeave={() => setDragOverPlaylist(null)}
-              onDrop={(event) => handleSidebarDrop(event, p.id)}
-            >
-              <Cover color={p.color} size="xs" image={p.cover_url} />{playlistName(p.id)}
-            </Link>
+            <SidebarPlaylist key={p.id} playlist={p} name={playlistName(p.id)} />
           ))}
           <div className={`language-picker ${languageOpen ? 'open' : ''}`} ref={languageRef}>
             <span className="language-label"><span className="language-icon"><Icon name="globe" size={15} /></span>{t('language')}</span>
@@ -561,5 +541,16 @@ export default function Layout() {
       )}
       <Toaster />
     </div>
+    </SongDragProvider>
+  )
+}
+
+/** A sidebar playlist link; your own playlists also take dropped songs. */
+function SidebarPlaylist({ playlist, name }) {
+  const dropRef = useDropTarget(playlist.type === 'mine' ? playlist.id : null)
+  return (
+    <Link ref={dropRef} className="pl-item" to={`/lista/${playlist.id}`}>
+      <Cover color={playlist.color} size="xs" image={playlist.cover_url} />{name}
+    </Link>
   )
 }

@@ -13,6 +13,7 @@ import TrackTitle, { AlbumCell } from '../components/TrackTitle.jsx'
 import { AlbumLink, ArtistLink } from '../components/TrackLinks.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import Icon from '../components/Icon.jsx'
+import { useSongDragProps } from '../drag/SongDrag.jsx'
 
 const RECENT_KEY = 'vawes-recent-searches'
 const PEOPLE = 'people'
@@ -40,6 +41,7 @@ function matches(value, query) {
 
 export default function Search() {
   const { catalog, status } = useCatalog()
+  const dragProps = useSongDragProps()
   const [q, setQ] = useState('')
   const [debouncedQuery, setDebouncedQuery] = useState('')
   const [searchParams] = useSearchParams()
@@ -193,11 +195,7 @@ export default function Search() {
                       <tr
                         key={song.id}
                         className={`row ${current.id === song.id ? 'playing' : ''}`}
-                        draggable
-                        onDragStart={(event) => {
-                          event.dataTransfer.setData('vawes/song-id', String(song.id))
-                          event.dataTransfer.effectAllowed = 'move'
-                        }}
+                        {...dragProps(song)}
                         onClick={() => play(song)}
                       >
                         <td><TrackTitle song={song} active={current.id === song.id} playing={playing} /></td>

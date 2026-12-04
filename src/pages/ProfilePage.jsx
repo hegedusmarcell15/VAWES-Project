@@ -31,6 +31,7 @@ const FRIEND_TEXT = {
 const friendText = (key, language) => FRIEND_TEXT[key]?.[language] ?? FRIEND_TEXT[key].en
 import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
 import { toast } from '../toast.js'
+import { useSongDragProps } from '../drag/SongDrag.jsx'
 
 const BIO_LIMIT = 500
 const IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif'
@@ -48,6 +49,7 @@ export default function ProfilePage() {
   const { user, refreshUser } = useAuth()
   const { t, language } = useLanguage()
   const { catalog } = useCatalog()
+  const dragProps = useSongDragProps()
   const { current } = usePlayerState()
   const { play } = usePlayerActions()
   const [profile, setProfile] = useState(null)
@@ -387,7 +389,7 @@ export default function ProfilePage() {
             {recentSongs.map((song) => {
               const playlist = catalog.playlists.find((p) => String(p.id) === String(song.playlist))
               return (
-                <button key={song.id} type="button" className={`recent-card ${current.id === song.id ? 'active' : ''}`} onClick={() => play(song, recentSongs)}>
+                <button key={song.id} type="button" className={`recent-card ${current.id === song.id ? 'active' : ''}`} onClick={() => play(song, recentSongs)} {...dragProps(song)}>
                   <Cover color={playlist?.color ?? 'violet'} size="md" image={song.cover_url} />
                   <strong>{song.title}</strong>
                   <small>{song.artist}</small>
