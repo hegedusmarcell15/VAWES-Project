@@ -6,12 +6,69 @@
 //   - MAJOR (1.x -> 2.0): a huge change, like a redesign. Add a release entry at the top.
 // Keep APP_VERSION in sync with "version" in package.json.
 
-export const APP_VERSION = '1.3.1'
+export const APP_VERSION = '1.4.0'
 
 const L = (hu, en, zh) => ({ hu, en, zh })
 
 /** Newest first. Each entry is one feature release; users see the newest one once. */
 export const RELEASES = [
+  {
+    version: '1.4.0',
+    date: '2026-12-04',
+    title: L('Újdonságok a VAWES 1.4-ben', 'What’s new in VAWES 1.4', 'VAWES 1.4 新功能'),
+    intro: L(
+      'A számok mostantól bárhonnan áthúzhatók, simán és gördülékenyen. Íme, mi változott:',
+      'Songs now drag from anywhere, smoothly and fluidly. Here’s what changed:',
+      '现在可以从任何地方流畅地拖动歌曲。以下是更新内容：',
+    ),
+    features: [
+      {
+        icon: 'music',
+        title: L('Húzd bárhonnan', 'Drag from anywhere', '随处拖动'),
+        text: L(
+          'Az Összes szám, a Keresés, az albumok, előadók, kedvencek, listák, a Főoldal és a profilok számai mind áthúzhatók egy listába.',
+          'Songs in All tracks, Search, albums, artists, favourites, playlists, Home and profiles all drag straight into a playlist.',
+          '“全部歌曲”、搜索、专辑、艺人、收藏、播放列表、首页和个人主页中的歌曲都可以直接拖入播放列表。',
+        ),
+      },
+      {
+        icon: 'library',
+        title: L('Minden listád kéznél', 'Every playlist in reach', '所有播放列表触手可及'),
+        text: L(
+          'Húzás közben kicsúszik egy sáv az összes saját listáddal, nem csak az első néggyel.',
+          'While you drag, a tray slides out with all your playlists, not just the first four.',
+          '拖动时会滑出一个面板，显示你的所有播放列表，而不只是前四个。',
+        ),
+      },
+      {
+        icon: 'sparkle',
+        title: L('Sima, folyékony mozgás', 'Smooth, fluid motion', '流畅自然的动画'),
+        text: L(
+          'A kártya lágyan követi a mozdulatot, berepül a listába, és a lista felvillan. Telefonon tartsd egy pillanatig az ujjad a számon.',
+          'The card glides after you, flies into the playlist and the playlist lights up. On a phone, hold a song for a moment to pick it up.',
+          '卡片会轻柔地跟随你，飞入播放列表并让它亮起。在手机上，按住歌曲片刻即可拿起。',
+        ),
+      },
+      {
+        icon: 'edit',
+        title: L('Rendezés húzással', 'Sort by dragging', '拖动排序'),
+        text: L(
+          'Szerkesztéskor a sorok szétnyílnak, hogy lásd, hová kerül a szám, és az új sorrend azonnal megjelenik.',
+          'In edit mode the rows slide apart to show where the song will land, and the new order shows up instantly.',
+          '编辑时，各行会向两侧滑开，显示歌曲将放置的位置，新顺序会立即显示。',
+        ),
+      },
+      {
+        icon: 'queue',
+        title: L('Okosabb lejátszási sor', 'A smarter queue', '更智能的播放队列'),
+        text: L(
+          'A sor ugyanígy rendezhető, és ha egy számot balra húzol, listához is adhatod.',
+          'Reorder the queue the same way, and drag a song to the left to add it to a playlist.',
+          '播放队列也能这样排序，把歌曲向左拖即可加入播放列表。',
+        ),
+      },
+    ],
+  },
   {
     version: '1.3.0',
     date: '2026-12-04',
