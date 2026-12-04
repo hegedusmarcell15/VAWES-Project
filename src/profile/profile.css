@@ -727,6 +727,131 @@
   96% { transform: none; }
 }
 
+/* Headphones: a band over the head and two cups over the ears, worn in front. The accent cushions
+   glow and the cups pump with the beat. */
+.pa[data-extra=headphones] .pa-extra { z-index: 3; }
+.pa[data-extra=headphones] .pa-x1 {
+  top: -.1em; left: -.01em; right: -.01em; height: .6em; box-sizing: border-box;
+  border: .07em solid #20242f; border-bottom: 0;
+  border-radius: .5em .5em 0 0 / .56em .56em 0 0;
+  box-shadow: inset 0 .012em 0 rgba(255, 255, 255, .16);
+}
+.pa[data-extra=headphones] .pa-x1 > b {
+  top: -.048em; left: -.048em; right: -.048em; height: .56em; box-sizing: border-box;
+  border: .022em solid var(--c); border-bottom: 0;
+  border-radius: .5em .5em 0 0 / .56em .56em 0 0;
+  opacity: .85;
+}
+.pa[data-extra=headphones] :is(.pa-x2, .pa-x3) {
+  top: .33em; left: -.08em; width: .2em; height: .37em; border-radius: .09em;
+  background: linear-gradient(90deg, #14171f, #30364a 55%, #1a1e28);
+  box-shadow: inset 0 0 0 .012em rgba(255, 255, 255, .08), 0 .01em .03em rgba(0, 0, 0, .4);
+  scale: calc(1 + var(--kick) * .07);
+}
+.pa[data-extra=headphones] .pa-x3 { left: auto; right: -.08em; }
+.pa[data-extra=headphones] :is(.pa-x2, .pa-x3) > b {
+  inset: .065em .05em; border-radius: .06em;
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--c) 45%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 55%, #000));
+  box-shadow: 0 0 calc(.015em + var(--kick) * .09em) var(--c);
+  opacity: calc(.75 + var(--lvl) * .25);
+}
+
+/* Santa hat: a red hat with a drooping tip, a fluffy white brim (<b>) and a pom-pom (::after),
+   worn in front and swaying gently. */
+.pa[data-extra=santa-hat] .pa-extra { z-index: 3; }
+.pa[data-extra=santa-hat] .pa-x1 {
+  top: -.42em; left: .05em; width: .9em; height: .62em;
+  rotate: 6deg; transform-origin: 50% 100%;
+  animation: pa-hat-sway 6s ease-in-out infinite;
+}
+.pa[data-extra=santa-hat] .pa-x1::before {
+  content: ''; position: absolute; inset: 0;
+  background:
+    radial-gradient(40% 50% at 38% 40%, rgba(255, 255, 255, .22), transparent 70%),
+    linear-gradient(160deg, #ff4b4b 0%, #d81f2c 45%, #8e0f1c 100%);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 72' preserveAspectRatio='none'%3E%3Cpath d='M6 70C10 40 26 10 52 6C72 3 90 14 97 38C88 26 76 22 70 30C78 44 88 56 94 70Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 72' preserveAspectRatio='none'%3E%3Cpath d='M6 70C10 40 26 10 52 6C72 3 90 14 97 38C88 26 76 22 70 30C78 44 88 56 94 70Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+.pa[data-extra=santa-hat] .pa-x1 > b {
+  left: -.03em; right: -.03em; bottom: -.02em; height: .17em; border-radius: .09em;
+  background:
+    radial-gradient(circle at 18% 38%, #fff 0 16%, transparent 42%),
+    radial-gradient(circle at 42% 30%, #fff 0 14%, transparent 40%),
+    radial-gradient(circle at 66% 36%, #fff 0 16%, transparent 42%),
+    radial-gradient(circle at 88% 42%, #fff 0 14%, transparent 40%),
+    linear-gradient(180deg, #fbf7f4, #e2dadb);
+  box-shadow: inset 0 -.016em .03em rgba(0, 0, 0, .18), 0 .01em .02em rgba(0, 0, 0, .25);
+}
+.pa[data-extra=santa-hat] .pa-x1::after {
+  content: ''; position: absolute; left: .785em; top: .24em; width: .17em; height: .17em; border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, #fff 0 30%, #f1ecec 55%, #cfc6c8 100%);
+  box-shadow: 0 .01em .02em rgba(0, 0, 0, .3);
+}
+@keyframes pa-hat-sway {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-3deg); }
+}
+
+/* Bunny ears: tall soft ears in a pale accent tint with pink insides, tucked behind the head.
+   They bounce on the beat, and the right one flops over now and then. */
+.pa[data-extra=bunny-ears] .pa-extra > i {
+  top: -.56em; left: .19em; width: .25em; height: .68em;
+  border-radius: 50% 50% 46% 46% / 62% 62% 38% 38%;
+  transform-origin: 50% 96%; rotate: -12deg;
+  translate: 0 calc(var(--kick) * -.04em);
+  background:
+    radial-gradient(50% 40% at 38% 30%, rgba(255, 255, 255, .7), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--c) 14%, #fff), color-mix(in srgb, var(--c) 32%, #f4eef6));
+  box-shadow: inset -.012em -.02em .03em color-mix(in srgb, var(--c) 30%, transparent);
+}
+.pa[data-extra=bunny-ears] .pa-extra > .pa-x2 {
+  left: auto; right: .19em; rotate: 14deg;
+  animation: pa-bunny-flop 9s ease-in-out infinite;
+}
+.pa[data-extra=bunny-ears] .pa-extra > i > b {
+  inset: .06em .065em .1em; border-radius: inherit;
+  background: linear-gradient(180deg, #ffc3dc, #ff9cc8 60%, color-mix(in srgb, #ff8fc0 75%, var(--c)));
+  opacity: .9;
+}
+@keyframes pa-bunny-flop {
+  0%, 70%, 100% { transform: none; }
+  76%, 88% { transform: rotate(38deg) scaleY(.9); }
+  92% { transform: rotate(-4deg); }
+}
+
+/* Angel halo: a golden ring floating above the head, bobbing slowly and shining brighter on the kick. */
+.pa[data-extra=angel-halo] .pa-x1 {
+  top: -.22em; left: .2em; right: .2em; height: .16em; box-sizing: border-box; border-radius: 50%;
+  border: .034em solid #ffe6a0;
+  box-shadow:
+    0 0 .02em #fff6d6,
+    0 0 calc(.06em + var(--kick) * .12em) #ffcf5a,
+    inset 0 0 .025em #fff6d6;
+  animation: pa-halo-bob 3.6s ease-in-out infinite;
+}
+@keyframes pa-halo-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-.025em); }
+}
+
+/* Devil horns: two small curved red horns tucked behind the head, with a slow ember glow. */
+.pa[data-extra=devil-horns] .pa-extra > i {
+  top: -.25em; left: .14em; width: .27em; height: .4em;
+  background: linear-gradient(0deg, #4f0a13 0%, #b51a28 45%, #ff5643 90%, #ff9a6a 100%);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 56' preserveAspectRatio='none'%3E%3Cpath d='M8 56C4 40 6 20 2 1C24 10 36 30 36 56Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 56' preserveAspectRatio='none'%3E%3Cpath d='M7 56C5 38 10 18 3 0C22 10 35 30 35 56Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+.pa[data-extra=devil-horns] .pa-extra { animation: pa-horn-ember 4s ease-in-out infinite; }
+.pa[data-extra=devil-horns] .pa-extra > .pa-x2 { left: auto; right: .14em; scale: -1 1; }
+.pa[data-extra=devil-horns] .pa-extra > i > b {
+  inset: 0;
+  background: repeating-linear-gradient(165deg, transparent 0 .045em, rgba(60, 0, 10, .18) .055em, transparent .065em);
+}
+@keyframes pa-horn-ember {
+  0%, 100% { filter: drop-shadow(0 0 .01em rgba(255, 90, 50, .4)); }
+  50% { filter: drop-shadow(0 0 .045em rgba(255, 90, 50, .85)); }
+}
+
 /* Light pages: pieces made only of light get a faint dark edge so they still read. */
 :root[data-theme-tone=light] .pa-cv-aura { filter: drop-shadow(0 0 1px rgba(20, 24, 40, .5)); }
 :root[data-theme-tone=light] .pa[data-aura=owner-crownlight] .pa-a1 { filter: drop-shadow(0 0 1px rgba(40, 24, 70, .75)) drop-shadow(0 0 .03em var(--c)); }

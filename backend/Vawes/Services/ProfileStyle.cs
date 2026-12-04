@@ -40,7 +40,7 @@ public static class ProfileStyleCatalog
         { "none", "nebula", "orbit", "glow", "halo", "rays", "ripple", "vortex", "chroma", "backlight", "smoke",
           "bokeh", "field", "fireflies", "dust", "soundstage", "rain", "constellation", "owner-seraph", "owner-crownlight" };
     private static readonly HashSet<string> AvatarExtras = new()
-        { "none", "cat-ears" };
+        { "none", "cat-ears", "headphones", "santa-hat", "bunny-ears", "angel-halo", "devil-horns" };
     private static readonly HashSet<string> BannerFrames = new()
         { "none", "glass", "glow", "neon", "chrome", "gold", "prism", "lightrun", "ribbon", "holo", "velvet", "corners",
           "double", "deco", "blueprint", "film", "marquee", "dashflow", "pixel", "sunset", "frost", "spectrum", "waveform",

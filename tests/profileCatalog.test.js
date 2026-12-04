@@ -143,9 +143,14 @@ test('profile.css styles every name effect, background and accent', async () => 
   }
 })
 
-test('avatar extras start with fluffy cat ears, off by default', () => {
+test('avatar extras are the six dress-up pieces, off by default', () => {
   assert.equal(group('avatarExtra').tab, 'avatar')
-  assert.deepEqual(group('avatarExtra').options.map((option) => option.id), ['none', 'cat-ears'])
+  assert.deepEqual(group('avatarExtra').options.map((option) => option.id),
+    ['none', 'cat-ears', 'headphones', 'santa-hat', 'bunny-ears', 'angel-halo', 'devil-horns'])
+  for (const id of ['headphones', 'santa-hat', 'bunny-ears', 'angel-halo', 'devil-horns']) {
+    assert.equal(normalizeStyle({ avatarExtra: id }, false).avatarExtra, id)
+  }
+  assert.ok(group('avatarExtra').options.find((option) => option.id === 'headphones').music, 'headphones pulse with the music')
   assert.equal(DEFAULT_STYLE.avatarExtra, 'none')
   assert.equal(normalizeStyle({ avatarExtra: 'cat-ears' }, false).avatarExtra, 'cat-ears')
   assert.equal(normalizeStyle({ avatarExtra: 'unicorn-horn' }, false).avatarExtra, 'none')
