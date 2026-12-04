@@ -201,6 +201,56 @@ public sealed class AdminConsoleTests
     }
 
     [Fact]
+    public async Task AdminCannotDemoteThemselves()
+    {
+        using var factory = new VawesApplicationFactory();
+        using var client = await CreateAdminClient(factory);
+        var myId = await MyId(client);
+
+        var refused = await client.PutAsJsonAsync($"/api/admin/users/{myId}", new { isAdmin = false });
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.True((await LoadUser(factory, myId)).IsAdmin);
+    }
+
+    [Fact]
+    public async Task AdminCannotDeleteThemselves()
+    {
+        using var factory = new VawesApplicationFactory();
+        using var client = await CreateAdminClient(factory);
+        var myId = await MyId(client);
+
+        var refused = await client.DeleteAsync($"/api/admin/users/{myId}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.NotNull(await LoadUserOrNull(factory, myId));
+    }
+
+    [Fact]
+    public async Task AuditEntriesRecordTheAdminsEmail()
+    {
+        using var factory = new VawesApplicationFactory();
+        using var client = await CreateAdminClient(factory);
+        var listenerId = await SeedListener(factory);
+
+        var response = await client.PutAsJsonAsync($"/api/admin/users/{listenerId}/tags", new { tags = new[] { "vip" } });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        using var scope = factory.Services.CreateScope();
+        var entry = await scope.ServiceProvider.GetRequiredService<VaweContext>().AdminAuditLog.SingleAsync(item => item.Action == "user.tags");
+        Assert.Equal("fxadamg@vawes.app", entry.ActorEmail);
+    }
+
+    private static async Task<int> MyId(HttpClient client) =>
+        (await client.GetFromJsonAsync<JsonElement>("/api/auth/me")).GetProperty("user").GetProperty("id").GetInt32();
+
+    private static async Task<User?> LoadUserOrNull(VawesApplicationFactory factory, int id)
+    {
+        using var scope = factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<VaweContext>().Users.SingleOrDefaultAsync(user => user.Id == id);
+    }
+
+    [Fact]
     public async Task AdminUsersListShowsTags()
     {
         using var factory = new VawesApplicationFactory();

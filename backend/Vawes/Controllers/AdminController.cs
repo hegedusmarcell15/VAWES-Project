@@ -61,7 +61,7 @@ public sealed class AdminController(
         if (request.IsAdmin == adminEmailAllowlist.IsAllowed(user))
             return Ok(MapUser(user));
 
-        if (!request.IsAdmin && string.Equals(user.Email, ActorEmail, StringComparison.OrdinalIgnoreCase))
+        if (!request.IsAdmin && user.Id == ActorId)
             return BadRequest(new ProblemDetails { Title = "You cannot remove your own administrator access." });
 
         user.IsAdmin = request.IsAdmin;
@@ -91,7 +91,7 @@ public sealed class AdminController(
 
         // Nobody gives themselves a tag; the owner is the one exception. The sign-in cookie carries the
         // user id (not the email), so that's what identifies the acting admin.
-        if (!user.IsOwner && User.FindFirstValue(ClaimTypes.NameIdentifier) == user.Id.ToString())
+        if (!user.IsOwner && user.Id == ActorId)
             return BadRequest(new ProblemDetails { Title = "You cannot change your own tags." });
 
         user.GivenTags = ProfileTags.SerializeGiven(tags);
@@ -146,7 +146,7 @@ public sealed class AdminController(
         var user = await context.Users.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (user is null) return NotFound();
 
-        if (string.Equals(user.Email, ActorEmail, StringComparison.OrdinalIgnoreCase))
+        if (user.Id == ActorId)
             return BadRequest(new ProblemDetails { Title = "You cannot delete your own account." });
 
         var email = user.Email;
@@ -611,10 +611,18 @@ public sealed class AdminController(
         user.LastLoginAt,
     };
 
-    private string ActorEmail =>
-        User.FindFirst(ClaimTypes.Email)?.Value ??
-        User.Identity?.Name ??
-        "unknown";
+    // The sign-in cookie carries the user id and username, not the email.
+    private int? ActorId =>
+        int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
+
+    private async Task<string> ActorEmailAsync(CancellationToken cancellationToken)
+    {
+        var id = ActorId;
+        var email = id is null
+            ? null
+            : await context.Users.Where(item => item.Id == id).Select(item => item.Email).SingleOrDefaultAsync(cancellationToken);
+        return email ?? User.Identity?.Name ?? "unknown";
+    }
 
     private bool HasAudio(string? filePath) =>
         musicStorage.TryResolveUploadedPath(filePath, out var fullPath) && System.IO.File.Exists(fullPath);
@@ -627,7 +635,7 @@ public sealed class AdminController(
     {
         context.AdminAuditLog.Add(new AdminAuditEntry
         {
-            ActorEmail = ActorEmail,
+            ActorEmail = await ActorEmailAsync(cancellationToken),
             Action = action,
             Target = target.Length <= 200 ? target : target[..200],
             Detail = detail is null
