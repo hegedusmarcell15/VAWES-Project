@@ -53,3 +53,29 @@ export function edgeScroll(y, top, bottom) {
   if (y > bottom - EDGE_BAND) return EDGE_SPEED * Math.min(1, 1 - (bottom - y) / EDGE_BAND)
   return 0
 }
+
+/**
+ * Where a row being reordered would land: the number of other rows whose middle is above the
+ * pointer. `rows` are the rows' boxes ({ top, bottom }) as they were before the drag.
+ */
+export function reorderIndex(rows, from, y) {
+  let index = 0
+  rows.forEach((row, at) => { if (at !== from && (row.top + row.bottom) / 2 < y) index++ })
+  return index
+}
+
+/** How far each row slides (px) so that the row at `from` sits at `to` and the rest close up. */
+export function reorderShifts(rows, from, to) {
+  const shifts = rows.map(() => 0)
+  if (from === to) return shifts
+  if (from < to) {
+    const room = rows[from + 1].top - rows[from].top
+    for (let at = from + 1; at <= to; at++) shifts[at] = -room
+    shifts[from] = rows[to].bottom - rows[from].bottom
+  } else {
+    const room = rows[from].bottom - rows[from - 1].bottom
+    for (let at = to; at < from; at++) shifts[at] = room
+    shifts[from] = rows[to].top - rows[from].top
+  }
+  return shifts
+}

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DRAG_DISTANCE, HOLD_MS, dragIntent, edgeScroll, hitTarget, springStep, tiltFor } from '../src/drag/songDrag.js'
+import { DRAG_DISTANCE, HOLD_MS, dragIntent, edgeScroll, hitTarget, reorderIndex, reorderShifts, springStep, tiltFor } from '../src/drag/songDrag.js'
 
 test('the drag rules use the agreed distance and hold time', () => {
   assert.equal(DRAG_DISTANCE, 6)
@@ -55,4 +55,31 @@ test('lists scroll only near their edges, faster closer to the edge', () => {
   assert.ok(Math.abs(edgeScroll(1, 0, 600)) > Math.abs(edgeScroll(40, 0, 600)))
   assert.equal(edgeScroll(0, 0, 600), -18)
   assert.equal(edgeScroll(600, 0, 600), 18)
+})
+
+const rows = (...heights) => {
+  let top = 0
+  return heights.map((height) => { const row = { top, bottom: top + height }; top += height; return row })
+}
+
+test('the reorder slot is where the pointer passes the middle of a row', () => {
+  const list = rows(50, 50, 50)
+  assert.equal(reorderIndex(list, 0, 60), 0)
+  assert.equal(reorderIndex(list, 0, 80), 1)
+  assert.equal(reorderIndex(list, 0, 140), 2)
+  assert.equal(reorderIndex(list, 2, -30), 0)
+  assert.equal(reorderIndex(list, 2, 130), 2)
+})
+
+test('rows make room for the moved row, and the moved row sits in the gap', () => {
+  const list = rows(50, 50, 50)
+  assert.deepEqual(reorderShifts(list, 0, 2), [100, -50, -50])
+  assert.deepEqual(reorderShifts(list, 2, 0), [50, 50, -100])
+  assert.deepEqual(reorderShifts(list, 1, 1), [0, 0, 0])
+})
+
+test('rows of different heights still line up after the move', () => {
+  const list = rows(40, 80, 40)
+  assert.deepEqual(reorderShifts(list, 0, 1), [80, -40, 0])
+  assert.deepEqual(reorderShifts(list, 2, 1), [0, 40, -80])
 })

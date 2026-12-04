@@ -406,9 +406,7 @@ tr.row:hover .col-index .idx-play{display:inline-grid; vertical-align:middle}
 tr.row:hover .track-menu-trigger,tr.row:focus-within .track-menu-trigger,.track-menu-trigger[aria-expanded=true]{opacity:1}
 @media (hover:none){.track-actions .track-menu-trigger{opacity:1}}
 
-tr.row.is-dragging{opacity:0.45; cursor:grabbing; background:transparent !important}
-tr.row.is-dragging td{background:transparent !important}
-tr.row:not(.is-dragging):hover .track-menu-trigger{opacity:1}
+tr.row:not([data-dragging]):hover .track-menu-trigger{opacity:1}
 
 /* ---- now playing: soft rotating ring around the cover + breathing accent bar ----
    Only animates while audio is really playing (the bars get .is-playing); when
@@ -977,7 +975,6 @@ button.track-info:hover .track-info-open{opacity:1; transform:translateY(-2px)}
 .np-queue-list li{display:flex; align-items:center; gap:.3rem; border-radius:14px}
 .np-queue-row{display:flex; flex:1; align-items:center; gap:.75rem; min-width:0; padding:.45rem .6rem; color:inherit; border:0; border-radius:14px; background:transparent; font:inherit; text-align:left; cursor:pointer; transition:background .18s}
 .np-queue-row:hover,.np-queue-row:focus-visible{background:rgba(255,255,255,.08); outline:none}
-.np-queue-row.is-dragging{opacity:0.45; cursor:grabbing; background:transparent !important}
 .np-queue-row .cover{width:2.5rem; height:2.5rem; border-radius:9px}
 .np-queue-index{position:relative; display:grid; place-items:center; flex-shrink:0; width:1.5rem; color:var(--text-dim); font-size:.7rem; font-variant-numeric:tabular-nums}
 .np-queue-index b{font-weight:400}
@@ -1467,3 +1464,7 @@ html[data-theme="christmas"] .eyebrow{color:#f2c14e}
 .playback-settings .appearance-label{margin-inline:0}
 .playback-settings .setting-range{width:100%;margin-inline:0}
 .playback-settings .eq-presets,.playback-settings .eq-band-head{padding-inline:0}
+
+/* reordering with the song drag: rows slide apart to show where the dragged one lands */
+[data-reorder-item],[data-reorder-list]{transition:transform .22s cubic-bezier(.2,.8,.2,1), background .18s}
+@media (prefers-reduced-motion:reduce){[data-reorder-item],[data-reorder-list]{transition:none}}

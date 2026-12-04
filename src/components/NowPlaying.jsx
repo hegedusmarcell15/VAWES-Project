@@ -11,6 +11,7 @@ import Icon from './Icon.jsx'
 import { AlbumLink, ArtistLink } from './TrackLinks.jsx'
 import { toast } from '../toast.js'
 import Dropdown from './Dropdown.jsx'
+import { useSongDragProps } from '../drag/SongDrag.jsx'
 import LyricsPanel from './LyricsPanel.jsx'
 
 const SPEEDS = [0.75, 1, 1.25, 1.5]
@@ -25,7 +26,10 @@ export default function NowPlaying({ open, onClose, playStyle = 'prism' }) {
     setSpeed, jumpTo, removeFromQueue, clearUpcoming, shuffleUpcoming, reorderQueue,
   } = usePlayerActions()
   const closeRef = useRef(null)
-  const [draggedIndex, setDraggedIndex] = useState(null)
+  const dragProps = useSongDragProps()
+  // The queue as it is now, for a reorder that was started a few renders ago.
+  const latestQueue = useRef(null)
+  latestQueue.current = { queue, current }
   const [lyricsOpen, setLyricsOpen] = useState(false)
 
   useEffect(() => {
@@ -76,31 +80,13 @@ export default function NowPlaying({ open, onClose, playStyle = 'prism' }) {
     }
   }
 
-  const handleQueueDragStart = (event, index) => {
-    setDraggedIndex(index)
-    event.dataTransfer.setData('text/plain', String(index))
-    event.dataTransfer.effectAllowed = 'move'
-  }
-
-  const handleQueueDragOver = (event) => {
-    event.preventDefault()
-    event.dataTransfer.dropEffect = 'move'
-  }
-
-  const handleQueueDragEnd = () => {
-    setDraggedIndex(null)
-  }
-
-  const handleQueueDrop = (event, targetIndex) => {
-    const fromIndex = Number(event.dataTransfer.getData('text/plain'))
-    if (fromIndex < 0 || fromIndex === targetIndex) return
-    setDraggedIndex(null)
+  const moveUpcoming = (fromIndex, toIndex) => {
     // upcoming is a slice of queue starting after the current track, so map
     // the relative index back to an absolute queue index.
-    const activeIndex = queue.findIndex((song) => String(song.id) === String(current.id))
-    const absoluteFrom = activeIndex >= 0 ? activeIndex + 1 + fromIndex : fromIndex
-    const absoluteTo = activeIndex >= 0 ? activeIndex + 1 + targetIndex : targetIndex
-    reorderQueue(absoluteFrom, absoluteTo)
+    const { queue: nowQueue, current: nowCurrent } = latestQueue.current
+    const activeIndex = nowCurrent ? nowQueue.findIndex((song) => String(song.id) === String(nowCurrent.id)) : -1
+    const offset = activeIndex >= 0 ? activeIndex + 1 : 0
+    reorderQueue(offset + fromIndex, offset + toIndex)
   }
 
   const coverSrc = current.cover_url ? resolveCoverSrc(current.cover_url) : ''
@@ -231,16 +217,12 @@ export default function NowPlaying({ open, onClose, playStyle = 'prism' }) {
                 {upcoming.map((song, index) => {
                   const songColor = catalog.playlists.find((playlist) => String(playlist.id) === String(song.playlist))?.color ?? 'violet'
                   return (
-                    <li key={`${song.id}-${index}`}>
+                    <li key={`${song.id}-${index}`} data-reorder-item>
                       <button
-                        className={`np-queue-row ${draggedIndex === index ? 'is-dragging' : ''}`}
+                        className="np-queue-row"
                         type="button"
-                        draggable
-                        onDragStart={(event) => handleQueueDragStart(event, index)}
-                        onDragOver={handleQueueDragOver}
-                        onDragEnd={handleQueueDragEnd}
-                        onDrop={(event) => handleQueueDrop(event, index)}
                         onClick={() => jumpTo(song)}
+                        {...dragProps(song, { list: 'queue', index, move: moveUpcoming })}
                       >
                         <span className="np-queue-index"><b>{String(index + 1).padStart(2, '0')}</b><Icon name="play" size={12} /></span>
                         <Cover color={songColor} size="sm" image={song.cover_url} />

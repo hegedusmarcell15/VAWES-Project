@@ -1,16 +1,20 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
 import { useCatalog } from '../CatalogContext.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import Cover from '../components/Cover.jsx'
 import { toast } from '../toast.js'
-import { HOLD_MS, dragIntent, edgeScroll, hitTarget, springStep, tiltFor } from './songDrag.js'
+import { HOLD_MS, dragIntent, edgeScroll, hitTarget, reorderIndex, reorderShifts, springStep, tiltFor } from './songDrag.js'
 
 /*
  * Dragging songs into playlists, the same way on every page. One drag at a time:
  *   press a row → (6 px, or a 350 ms hold on touch) → a card follows the pointer and a tray of your
  *   playlists slides in → drop on a playlist to add the song, anywhere else (or Esc) to cancel.
  * The card moves by transform from requestAnimationFrame, so rows never re-render mid-drag.
+ *
+ * Rows that can be reordered (playlist edit mode, the queue) pass `{ list, index, move }`. Dragging
+ * one slides the other rows apart to show where it will land; dragging it left out of the list
+ * opens the playlist tray instead.
  */
 
 const DragContext = createContext(null)
@@ -18,6 +22,9 @@ const DragContext = createContext(null)
 // Where the pointer holds the card, from its top-left corner.
 const GRAB = { x: 30, y: 26 }
 const INTERACTIVE = 'button, a, input, select, textarea, label, [data-no-drag]'
+
+// How far past a list's sides the pointer can go and still reorder it.
+const REORDER_REACH = 40
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
@@ -33,6 +40,7 @@ export function SongDragProvider({ children }) {
   const { catalog, addToPlaylist } = useCatalog()
   const { t } = useLanguage()
   const [song, setSong] = useState(null)
+  const [trayOpen, setTrayOpen] = useState(false)
   const cardRef = useRef(null)
   const targets = useRef(new Map())
   const press = useRef(null)
@@ -51,11 +59,21 @@ export function SongDragProvider({ children }) {
     current.hover = key
   }, [])
 
+  // Slide the reorder rows to show the row at `to`.
+  const shiftRows = useCallback((reorder, to) => {
+    reorder.to = to
+    reorder.shifts = reorderShifts(reorder.boxes, reorder.from, to)
+    reorder.items.forEach((item, at) => {
+      item.style.transform = reorder.shifts[at] ? `translate3d(0, ${reorder.shifts[at]}px, 0)` : ''
+    })
+  }, [])
+
   // closeAfter keeps the tray up a moment so the playlist's "added" pulse is seen.
   const finish = useCallback((closeAfter = 0) => {
     const current = drag.current
     if (!current) return
     cancelAnimationFrame(current.frame)
+    current.reorder?.items.forEach((item) => { item.style.transform = '' })
     current.row?.removeAttribute('data-dragging')
     if (current.hover) targets.current.get(current.hover)?.el.removeAttribute('data-drop-hover')
     delete document.body.dataset.songDragging
@@ -83,26 +101,48 @@ export function SongDragProvider({ children }) {
   const land = useCallback((to, done) => {
     const card = cardRef.current
     const current = drag.current
+    if (current) current.landing = true
     if (!card || !current || reducedMotion()) { done(); return }
     cancelAnimationFrame(current.frame)
     const from = `translate3d(${current.pos.x}px, ${current.pos.y}px, 0)`
     const end = `translate3d(${to.x}px, ${to.y}px, 0) scale(${to.scale})`
+    const duration = to.scale < 1 ? 340 : 260
     const motion = card.animate(
       [{ transform: from, opacity: 1 }, { transform: end, opacity: 0 }],
-      { duration: to.scale < 1 ? 340 : 260, easing: 'cubic-bezier(.22,.8,.3,1)', fill: 'forwards' },
+      { duration, easing: 'cubic-bezier(.22,.8,.3,1)', fill: 'forwards' },
     )
-    motion.onfinish = done
-    motion.oncancel = done
+    // Animations pause in a hidden tab; the timer makes sure the drop still completes.
+    let landed = false
+    const once = () => { if (!landed) { landed = true; done() } }
+    motion.onfinish = once
+    motion.oncancel = once
+    setTimeout(once, duration + 200)
   }, [])
 
   const drop = useCallback(() => {
     const current = drag.current
-    if (!current) return
+    if (!current || current.landing) return
     const key = current.hover
     const target = key ? targets.current.get(key) : null
+    const reorder = current.reorder
+    if (reorder && !target && reorder.to !== reorder.from) {
+      // Into the gap the rows opened; the list then re-renders in its new order in the same frame.
+      const scrolled = current.scroller.scrollTop - reorder.scroll0
+      const y = reorder.boxes[reorder.from].top + reorder.shifts[reorder.from] - scrolled
+      land({ x: reorder.left + 8, y, scale: 1 }, () => {
+        reorder.items.forEach((item) => { item.style.transition = 'none'; item.style.transform = '' })
+        flushSync(() => reorder.move(reorder.from, reorder.to))
+        requestAnimationFrame(() => reorder.items.forEach((item) => { item.style.transition = '' }))
+        finish()
+      })
+      return
+    }
+    if (reorder) shiftRows(reorder, reorder.from)
     if (!target) {
       // Back to where it came from.
-      const rect = current.row?.getBoundingClientRect()
+      const rect = reorder
+        ? { left: reorder.left, top: reorder.boxes[reorder.from].top - (current.scroller.scrollTop - reorder.scroll0) }
+        : current.row?.getBoundingClientRect()
       land(rect ? { x: rect.left + 8, y: rect.top, scale: 0.96 } : { ...current.pos, scale: 0.9 }, () => finish())
       return
     }
@@ -113,18 +153,19 @@ export function SongDragProvider({ children }) {
       setTimeout(() => target.el.removeAttribute('data-drop-done'), 650)
       finish(reducedMotion() ? 0 : 480)
     })
-  }, [add, finish, land])
+  }, [add, finish, land, shiftRows])
 
   const cancel = useCallback(() => {
-    if (!drag.current) return
+    if (!drag.current || drag.current.landing) return
     setHover(null)
+    if (drag.current.reorder) drag.current.reorder.to = drag.current.reorder.from
     drop()
   }, [drop, setHover])
 
   const frame = useCallback((time) => {
     const current = drag.current
     const card = cardRef.current
-    if (!current) return
+    if (!current || current.landing) return
     const dt = Math.min(0.05, Math.max(0.001, (time - (current.time ?? time)) / 1000 || 1 / 60))
     current.time = time
 
@@ -136,8 +177,26 @@ export function SongDragProvider({ children }) {
         const rect = entry.el.getBoundingClientRect()
         if (rect.width && rect.height) current.rects.push({ id: key, rect })
       }
+      current.trayRight = document.querySelector('.song-drag-tray')?.getBoundingClientRect().right ?? 0
     }
     setHover(hitTarget(current.rects, current.pointer.x, current.pointer.y))
+    const reorder = current.reorder
+    if (reorder) {
+      const { x, y } = current.pointer
+      // Left out of the list opens the tray; back past its right edge closes it.
+      if (!current.tray && reorder.wide && x < reorder.left) {
+        current.tray = true
+        current.measureUntil = time + 400
+        setTrayOpen(true)
+      } else if (current.tray && !current.hover && x > Math.max(current.trayRight, reorder.left) + 16) {
+        current.tray = false
+        setTrayOpen(false)
+      }
+      const inList = !current.hover && x >= reorder.left - REORDER_REACH && x <= reorder.right + REORDER_REACH
+      const scrolled = current.scroller.scrollTop - reorder.scroll0
+      const to = inList ? reorderIndex(reorder.boxes, reorder.from, y + scrolled) : reorder.from
+      if (to !== reorder.to) shiftRows(reorder, to)
+    }
     const box = current.scroller === document.scrollingElement
       ? { top: 0, bottom: window.innerHeight }
       : current.scroller.getBoundingClientRect()
@@ -152,11 +211,12 @@ export function SongDragProvider({ children }) {
       card.style.setProperty('--tilt', `${current.still ? 0 : tiltFor(current.pos.vx)}deg`)
     }
     current.frame = requestAnimationFrame(frame)
-  }, [setHover])
+  }, [setHover, shiftRows])
 
   const begin = useCallback((pending, x, y) => {
     const rect = pending.row.getBoundingClientRect()
     const start = { x: Math.min(x - GRAB.x, rect.left + 8), y: rect.top + (rect.height - 52) / 2 }
+    const reorder = pending.reorder ? reorderState(pending.reorder, pending.row) : null
     drag.current = {
       song: pending.song,
       row: pending.row,
@@ -169,11 +229,14 @@ export function SongDragProvider({ children }) {
       rects: null,
       // The tray's slide-in lasts about 300 ms; keep measuring until it has settled.
       measureUntil: performance.now() + 400,
+      reorder,
+      tray: !reorder,
     }
     pending.row.setAttribute('data-dragging', '')
     document.body.dataset.songDragging = ''
     // The release after a drag must not also count as a click on the row.
     pending.swallowClick = true
+    setTrayOpen(drag.current.tray)
     setSong(pending.song)
     drag.current.frame = requestAnimationFrame(frame)
   }, [frame])
@@ -240,12 +303,13 @@ export function SongDragProvider({ children }) {
   }, [begin, cancel, drop])
 
   const controller = useMemo(() => ({
-    press(event, pressed) {
+    press(event, pressed, reorder) {
       if (event.button !== 0 || drag.current) return
       const inner = event.target.closest?.(INTERACTIVE)
       if (inner && inner !== event.currentTarget && event.currentTarget.contains(inner)) return
       const pending = {
         song: pressed,
+        reorder,
         row: event.currentTarget,
         pointerId: event.pointerId,
         pointerType: event.pointerType,
@@ -272,7 +336,7 @@ export function SongDragProvider({ children }) {
       {children}
       {song && createPortal(
         <>
-          <PlaylistTray playlists={own} />
+          {trayOpen && <PlaylistTray playlists={own} />}
           <div
             className="song-drag-card"
             ref={cardRef}
@@ -294,14 +358,41 @@ export function SongDragProvider({ children }) {
   )
 }
 
-/** For lists: one hook call per page, then spread `dragProps(song)` on each row inside a map. */
+/**
+ * For lists: one hook call per page, then spread `dragProps(song)` on each row inside a map.
+ * Reorderable rows add `{ list, index, move(from, to) }`; if the row sits inside a wrapper that
+ * should slide with it, mark the wrapper `data-reorder-item`.
+ */
 export function useSongDragProps() {
   const controller = useContext(DragContext)
-  return useCallback((song) => (controller ? {
-    onPointerDown: (event) => controller.press(event, song),
+  return useCallback((song, reorder) => (controller ? {
+    onPointerDown: (event) => controller.press(event, song, reorder),
     onDragStart: (event) => event.preventDefault(),
     'data-song-drag': '',
+    ...(reorder ? { 'data-reorder-list': reorder.list, 'data-reorder-index': reorder.index } : {}),
   } : {}), [controller])
+}
+
+// The rows of the list being reordered, measured once as they stand when the drag starts.
+function reorderState({ list, move }, row) {
+  const rows = [...document.querySelectorAll(`[data-reorder-list="${CSS.escape(list)}"]`)]
+    .sort((a, b) => Number(a.dataset.reorderIndex) - Number(b.dataset.reorderIndex))
+  const items = rows.map((element) => element.closest('[data-reorder-item]') ?? element)
+  const rects = items.map((item) => item.getBoundingClientRect())
+  const from = rows.indexOf(row)
+  if (from < 0) return null
+  return {
+    items,
+    boxes: rects.map(({ top, bottom }) => ({ top, bottom })),
+    left: Math.min(...rects.map((rect) => rect.left)),
+    right: Math.max(...rects.map((rect) => rect.right)),
+    from,
+    to: from,
+    shifts: rects.map(() => 0),
+    scroll0: scrollParent(row).scrollTop,
+    move,
+    wide: window.matchMedia('(min-width: 721px)').matches,
+  }
 }
 
 /** A ref callback that makes an element a drop target for one playlist. */
