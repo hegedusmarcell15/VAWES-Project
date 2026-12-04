@@ -8,7 +8,7 @@ import ProfileName from '../profile/ProfileName.jsx'
 import TagPicker from './TagPicker.jsx'
 import { GROUPS, TABS, isOwnerOnly, labelFor, uiText } from '../profile/catalog.js'
 
-const AVATAR_GROUPS = new Set(['avatarShape', 'avatarFrame', 'aura'])
+const AVATAR_GROUPS = new Set(['avatarShape', 'avatarFrame', 'aura', 'avatarExtra'])
 const BANNER_GROUPS = new Set(['bannerFrame', 'bannerEffect'])
 
 // A small live sample of each option, so people choose by looking. Samples stay still (one rest

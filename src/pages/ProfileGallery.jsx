@@ -86,6 +86,7 @@ export default function ProfileGallery() {
     avatarShape: tab === 'avatarShape' ? id : shape,
     avatarFrame: tab === 'avatarFrame' ? id : tab === 'avatarShape' ? 'prism' : 'none',
     aura: tab === 'aura' ? id : 'none',
+    avatarExtra: tab === 'avatarExtra' ? id : 'none',
     bannerFrame: tab === 'bannerFrame' ? id : 'none',
     bannerEffect: tab === 'bannerEffect' ? id : 'none',
   })
@@ -94,7 +95,7 @@ export default function ProfileGallery() {
     <div className="pgal" data-tone={tone} data-xl={xl ? '' : undefined} data-banners={banners || names || pages ? '' : undefined} style={{ '--pf-accent': accent }}>
       <style>{css}</style>
       <div className="pgal-bar">
-        {['avatarShape', 'avatarFrame', 'aura', 'bannerFrame', 'bannerEffect', 'nameEffect', 'backdrop', 'accent'].map((key) => (
+        {['avatarShape', 'avatarFrame', 'aura', 'avatarExtra', 'bannerFrame', 'bannerEffect', 'nameEffect', 'backdrop', 'accent'].map((key) => (
           <button key={key} type="button" className={tab === key ? 'on' : ''} onClick={() => setTab(key)}>{group(key).title.en}</button>
         ))}
         <button type="button" onClick={() => setTab('tags')}>Tags</button>

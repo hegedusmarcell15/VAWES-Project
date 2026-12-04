@@ -76,6 +76,7 @@ test('the server whitelist has exactly the same ids as the catalog', async () =>
   const fields = {
     avatarShape: 'AvatarShapes', avatarFrame: 'AvatarFrames', aura: 'Auras', bannerFrame: 'BannerFrames',
     bannerEffect: 'BannerEffects', nameEffect: 'NameEffects', accent: 'Accents', backdrop: 'Backdrops',
+    avatarExtra: 'AvatarExtras',
   }
   for (const [key, field] of Object.entries(fields)) {
     const match = new RegExp(String.raw`HashSet<string> ${field} = new\(\)\s*\{([^}]*)\}`).exec(source)
@@ -139,5 +140,22 @@ test('profile.css styles every name effect, background and accent', async () => 
   }
   for (const { id, color } of group('accent').options) {
     assert.ok(css.includes(`[data-accent=${id}] { --pf-accent: ${color}; }`), `accent ${id} is not ${color} in profile.css`)
+  }
+})
+
+test('avatar extras start with fluffy cat ears, off by default', () => {
+  assert.equal(group('avatarExtra').tab, 'avatar')
+  assert.deepEqual(group('avatarExtra').options.map((option) => option.id), ['none', 'cat-ears'])
+  assert.equal(DEFAULT_STYLE.avatarExtra, 'none')
+  assert.equal(normalizeStyle({ avatarExtra: 'cat-ears' }, false).avatarExtra, 'cat-ears')
+  assert.equal(normalizeStyle({ avatarExtra: 'unicorn-horn' }, false).avatarExtra, 'none')
+  assert.equal(normalizeStyle({}, false).avatarExtra, 'none')
+})
+
+test('profile.css draws every avatar extra', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const css = await readFile(new URL('../src/profile/profile.css', import.meta.url), 'utf8')
+  for (const { id } of group('avatarExtra').options) {
+    if (id !== 'none') assert.ok(css.includes(`.pa[data-extra=${id}]`), `avatar extra ${id} has no CSS`)
   }
 })
