@@ -280,16 +280,14 @@ export function SongDragProvider({ children }) {
   )
 }
 
-/** Pointer handlers that make an element a draggable song. Spread the result on the row. */
-export function useSongDrag(song) {
+/** For lists: one hook call per page, then spread `dragProps(song)` on each row inside a map. */
+export function useSongDragProps() {
   const controller = useContext(DragContext)
-  const onPointerDown = useCallback((event) => controller?.press(event, song), [controller, song])
-  return useMemo(() => (controller ? {
-    onPointerDown,
-    // The browser's own drag (of a cover image or a link) would take over the gesture.
+  return useCallback((song) => (controller ? {
+    onPointerDown: (event) => controller.press(event, song),
     onDragStart: (event) => event.preventDefault(),
     'data-song-drag': '',
-  } : {}), [controller, onPointerDown])
+  } : {}), [controller])
 }
 
 /** A ref callback that makes an element a drop target for one playlist. */

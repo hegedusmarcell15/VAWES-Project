@@ -11,10 +11,12 @@ import TrackTitle, { AlbumCell } from '../components/TrackTitle.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import { useAuth } from '../AuthContext.jsx'
 import Icon from '../components/Icon.jsx'
+import { useSongDragProps } from '../drag/SongDrag.jsx'
 
 export default function Favorites() {
   const { user } = useAuth()
   const { catalog, favorites, favoriteError, status } = useCatalog()
+  const dragProps = useSongDragProps()
   const { current, playing } = usePlayerState()
   const { play, playQueue } = usePlayerActions()
   const { t } = useLanguage()
@@ -85,7 +87,7 @@ export default function Favorites() {
             <table>
               <thead><tr><th>{t('title')}</th><th>{t('album')}</th><th>{t('duration')}</th><th /></tr></thead>
               <tbody>{songs.map((song) => (
-                <tr key={song.id} className={`row ${current.id === song.id ? 'playing' : ''}`} onClick={() => play(song, songs)}>
+                <tr key={song.id} {...dragProps(song)} className={`row ${current.id === song.id ? 'playing' : ''}`} onClick={() => play(song, songs)}>
                   <td><TrackTitle song={song} active={current.id === song.id} playing={playing} /></td>
                   <td><AlbumCell song={song} /></td>
                   <td>{fmt(song.duration_sec)}</td>

@@ -10,10 +10,12 @@ import TrackMenu from '../components/TrackMenu.jsx'
 import { AlbumLink } from '../components/TrackLinks.jsx'
 import TrackTitle, { AlbumCell } from '../components/TrackTitle.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
+import { useSongDragProps } from '../drag/SongDrag.jsx'
 
 export default function Artist() {
   const { id } = useParams()
   const { catalog, status } = useCatalog()
+  const dragProps = useSongDragProps()
   const { current, playing } = usePlayerState()
   const { play, playQueue } = usePlayerActions()
   const { t } = useLanguage()
@@ -48,7 +50,7 @@ export default function Artist() {
           <table>
             <thead><tr><th>{t('title')}</th><th>{t('album')}</th><th>{t('duration')}</th><th /></tr></thead>
             <tbody>{popular.map((song) => (
-              <tr key={song.id} className={`row ${current.id === song.id ? 'playing' : ''}`} onClick={() => play(song, popular)}>
+              <tr key={song.id} {...dragProps(song)} className={`row ${current.id === song.id ? 'playing' : ''}`} onClick={() => play(song, popular)}>
                 <td><TrackTitle song={song} active={current.id === song.id} playing={playing} showArtist={false} /></td>
                 <td><AlbumCell song={song} /></td>
                 <td>{fmt(song.duration_sec)}</td>

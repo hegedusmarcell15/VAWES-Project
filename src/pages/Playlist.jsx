@@ -16,10 +16,12 @@ import Icon from '../components/Icon.jsx'
 import { useAuth } from '../AuthContext.jsx'
 import { exportPlaylistJson, exportPlaylistText } from '../api/playlistIO.js'
 import CollaboratorsPanel from '../components/CollaboratorsPanel.jsx'
+import { useSongDragProps } from '../drag/SongDrag.jsx'
 
 export default function Playlist() {
   const { id } = useParams()
   const { catalog, status, updatePlaylist, deletePlaylist, playlistError, setPlaylistCover, addToPlaylist, uploadPlaylistCover } = useCatalog()
+  const dragProps = useSongDragProps()
   const { user } = useAuth()
   const { current, playing } = usePlayerState()
   const { play, playQueue } = usePlayerActions()
@@ -266,6 +268,7 @@ export default function Playlist() {
               onDragEnd={handleDragEnd}
               onDrop={(event) => handleDrop(event, index)}
               onClick={() => play(song, songs)}
+              {...(editing ? {} : dragProps(song))}
             >
               <td className="col-index">{current.id === song.id ? <PlayingBars active={playing} /> : (<><span className="idx-num">{index + 1}</span><span className="idx-play"><Icon name="play" size={13} /></span></>)}</td>
               <td><TrackTitle song={song} showBars={false} /></td>

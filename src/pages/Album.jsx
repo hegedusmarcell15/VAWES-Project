@@ -12,10 +12,12 @@ import PlayingBars from '../components/PlayingBars.jsx'
 import { ArtistLink } from '../components/TrackLinks.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import Icon from '../components/Icon.jsx'
+import { useSongDragProps } from '../drag/SongDrag.jsx'
 
 export default function Album() {
   const { id } = useParams()
   const { catalog, status, updatePlaylist } = useCatalog()
+  const dragProps = useSongDragProps()
   const { current, playing } = usePlayerState()
   const { play, playQueue } = usePlayerActions()
   const { t, playlistName } = useLanguage()
@@ -74,11 +76,7 @@ export default function Album() {
               <tr
                 key={song.id}
                 className={`row ${current.id === song.id ? 'playing' : ''}`}
-                draggable
-                onDragStart={(event) => {
-                  event.dataTransfer.setData('vawes/song-id', String(song.id))
-                  event.dataTransfer.effectAllowed = 'move'
-                }}
+                {...dragProps(song)}
                 onClick={() => play(song, tracks)}
               >
                 <td className="col-index">{current.id === song.id ? <PlayingBars active={playing} /> : (<><span className="idx-num">{index + 1}</span><span className="idx-play"><Icon name="play" size={13} /></span></>)}</td>

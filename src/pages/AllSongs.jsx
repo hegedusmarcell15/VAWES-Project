@@ -9,6 +9,7 @@ import TrackMenu from '../components/TrackMenu.jsx'
 import TrackTitle, { AlbumCell } from '../components/TrackTitle.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import Icon from '../components/Icon.jsx'
+import { useSongDragProps } from '../drag/SongDrag.jsx'
 
 const SORTS = ['newest', 'name', 'artist', 'length']
 const NEWEST = { hu: 'Legújabb', en: 'Newest', zh: '最新' }
@@ -22,6 +23,7 @@ const uploadedAt = (song) => {
 /** Every song in the catalog, newest first (the "All tracks" link on Home). */
 export default function AllSongs() {
   const { catalog, status } = useCatalog()
+  const dragProps = useSongDragProps()
   const { current, playing } = usePlayerState()
   const { play, playQueue } = usePlayerActions()
   const { t, language } = useLanguage()
@@ -88,7 +90,7 @@ export default function AllSongs() {
         <table>
           <thead><tr><th>{t('title')}</th><th className="col-album">{t('album')}</th><th>{t('duration')}</th><th /></tr></thead>
           <tbody>{songs.map((song) => (
-            <tr key={song.id} className={`row ${current.id === song.id ? 'playing' : ''}`} onClick={() => play(song, songs)}>
+            <tr key={song.id} {...dragProps(song)} className={`row ${current.id === song.id ? 'playing' : ''}`} onClick={() => play(song, songs)}>
               <td><TrackTitle song={song} active={current.id === song.id} playing={playing} /></td>
               <td className="col-album"><AlbumCell song={song} /></td>
               <td>{fmt(song.duration_sec)}</td>
