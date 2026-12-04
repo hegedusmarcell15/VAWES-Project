@@ -122,6 +122,64 @@ public sealed class AdminConsoleTests
         Assert.Single(verifyContext.PasswordResetTokens.Where(token => token.UserId == listenerId));
     }
 
+    [Fact]
+    public async Task AdminCannotDemoteThemselves()
+    {
+        using var factory = new VawesApplicationFactory();
+        using var client = await CreateAdminClient(factory);
+        var myId = await MyId(client);
+
+        var refused = await client.PutAsJsonAsync($"/api/admin/users/{myId}", new { isAdmin = false });
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.True((await LoadUserOrNull(factory, myId))!.IsAdmin);
+    }
+
+    [Fact]
+    public async Task AdminCannotDeleteThemselves()
+    {
+        using var factory = new VawesApplicationFactory();
+        using var client = await CreateAdminClient(factory);
+        var myId = await MyId(client);
+
+        var refused = await client.DeleteAsync($"/api/admin/users/{myId}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.NotNull(await LoadUserOrNull(factory, myId));
+    }
+
+    [Fact]
+    public async Task AuditEntriesRecordTheAdminsEmail()
+    {
+        using var factory = new VawesApplicationFactory();
+        using var client = await CreateAdminClient(factory);
+        int listenerId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<VaweContext>();
+            var listener = new User { Username = "listener", Email = "listener@example.com", PasswordHash = "unused", CreatedAt = DateTime.UtcNow };
+            context.Users.Add(listener);
+            await context.SaveChangesAsync();
+            listenerId = listener.Id;
+        }
+
+        var promote = await client.PutAsJsonAsync($"/api/admin/users/{listenerId}", new { isAdmin = true });
+        Assert.Equal(HttpStatusCode.OK, promote.StatusCode);
+
+        using var verifyScope = factory.Services.CreateScope();
+        var entry = await verifyScope.ServiceProvider.GetRequiredService<VaweContext>().AdminAuditLog.SingleAsync(item => item.Action == "user.promote");
+        Assert.Equal("fxadamg@vawes.app", entry.ActorEmail);
+    }
+
+    private static async Task<int> MyId(HttpClient client) =>
+        (await client.GetFromJsonAsync<JsonElement>("/api/auth/me")).GetProperty("user").GetProperty("id").GetInt32();
+
+    private static async Task<User?> LoadUserOrNull(VawesApplicationFactory factory, int id)
+    {
+        using var scope = factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<VaweContext>().Users.SingleOrDefaultAsync(user => user.Id == id);
+    }
+
     private static async Task<HttpClient> CreateAdminClient(VawesApplicationFactory factory)
     {
         var client = factory.CreateClient();
