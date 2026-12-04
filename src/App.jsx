@@ -77,11 +77,9 @@ export default function App() {
                       <Route path="kereses" element={<Search />} />
                       <Route path="konyvtar" element={<Library />} />
                       <Route path="kedvencek" element={<Favorites />} />
-                        <Route path="u/:id" element={<ProfilePage />}>
-                          <Route index element={<ProfilePage />} />
-                          <Route path="followers" element={<FollowListPage />} />
-                          <Route path="following" element={<FollowListPage />} />
-                        </Route>
+                      <Route path="u/:id" element={<ProfilePage />} />
+                      <Route path="u/:id/followers" element={<FollowListPage />} />
+                      <Route path="u/:id/following" element={<FollowListPage />} />
                         <Route path="felhasznalok" element={<Navigate to="/kereses?people=1" replace />} />
                       <Route path="dalok" element={<AllSongs />} />
                       <Route path="eloado/:id" element={<Artist />} />

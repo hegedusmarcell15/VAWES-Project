@@ -1267,6 +1267,18 @@ html[data-theme="christmas"] .eyebrow{color:#f2c14e}
 .user-result small{color:var(--text-dim)}
 .user-result-avatar{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden;font-size:2rem;font-weight:700;color:#fff;background:linear-gradient(140deg,color-mix(in srgb,var(--violet) 70%,transparent),color-mix(in srgb,var(--cyan) 55%,transparent));box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
 .user-result-avatar img{width:100%;height:100%;object-fit:cover}
+.follow-list-head{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;margin-bottom:1rem}
+.follow-list-back{display:inline-flex;align-items:center;gap:.35rem;min-width:0;color:inherit;text-decoration:none;font-size:1.35rem;font-weight:800}
+.follow-list-back svg{flex:none;transform:rotate(180deg);opacity:.7}
+.follow-list-back span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.follow-list-back:hover svg{opacity:1}
+.follow-list-tabs{display:flex;gap:.4rem}
+.follow-list-tabs .chip{display:inline-flex;align-items:center;gap:.45rem;text-decoration:none}
+.follow-list-tabs .chip strong{font-variant-numeric:tabular-nums;opacity:.75}
+.follow-card{justify-content:space-between}
+.follow-card-link{display:flex;flex-direction:column;align-items:center;gap:.4rem;min-width:0;width:100%;color:inherit;text-decoration:none}
+.follow-card>.chip{align-self:center}
+.follow-card-you{align-self:center;font-size:.75rem;color:var(--text-dim)}
 .follows-you-tag{align-self:center;padding:.2rem .55rem;border-radius:999px;font-size:.72rem;color:var(--app-ink);background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16)}
 .follow-btn{display:inline-flex;align-items:center;gap:.35rem}
 .follow-btn.is-friend{color:#fff;background:linear-gradient(120deg,color-mix(in srgb,var(--green) 55%,transparent),color-mix(in srgb,var(--cyan) 45%,transparent));border-color:rgba(255,255,255,.28)}
