@@ -6,12 +6,69 @@
 //   - MAJOR (1.x -> 2.0): a huge change, like a redesign. Add a release entry at the top.
 // Keep APP_VERSION in sync with "version" in package.json.
 
-export const APP_VERSION = '1.4.0'
+export const APP_VERSION = '1.5.0'
 
 const L = (hu, en, zh) => ({ hu, en, zh })
 
 /** Newest first. Each entry is one feature release; users see the newest one once. */
 export const RELEASES = [
+  {
+    version: '1.5.0',
+    date: '2026-12-04',
+    title: L('Újdonságok a VAWES 1.5-ben', 'What’s new in VAWES 1.5', 'VAWES 1.5 新功能'),
+    intro: L(
+      'Öltöztesd fel a profilképed! A Profilkép fülön új Kiegészítők csoport várja:',
+      'Dress up your avatar! There’s a new Extras group on the Avatar tab:',
+      '装扮你的头像！“头像”标签页里新增了“装饰”分组：',
+    ),
+    features: [
+      {
+        icon: 'sparkle',
+        title: L('Bolyhos cicafülek', 'Fluffy cat ears', '毛茸茸猫耳'),
+        text: L(
+          'Puha, szőrös fülek a kiemelő színedben, amelyek néha megrebbennek és a zenére ringanak.',
+          'Soft, furry ears in your accent colour that twitch now and then and bob to the music.',
+          '以你的强调色呈现的柔软毛茸耳朵，时不时抖动，并随音乐轻轻摆动。',
+        ),
+      },
+      {
+        icon: 'music',
+        title: L('Fejhallgató', 'Headphones', '耳机'),
+        text: L(
+          'A párnák a kiemelő színedben világítanak, és a fülhallgatók együtt lüktetnek a ritmussal.',
+          'The cushions glow in your accent colour and the cups pump along with the beat.',
+          '耳垫以你的强调色发光，耳罩随节拍一起律动。',
+        ),
+      },
+      {
+        icon: 'heart',
+        title: L('Mikulássapka', 'Santa hat', '圣诞帽'),
+        text: L(
+          'Piros sapka bolyhos karimával és pomponnal, épp az ünnepekre.',
+          'A red hat with a fluffy brim and a pom-pom, just in time for the holidays.',
+          '带有毛绒帽檐和绒球的红色圣诞帽，正好赶上节日。',
+        ),
+      },
+      {
+        icon: 'user',
+        title: L('Nyuszifülek', 'Bunny ears', '兔耳朵'),
+        text: L(
+          'Hosszú, puha fülek, amelyek a zenére ugrálnak, és az egyik néha lekonyul.',
+          'Tall, soft ears that bounce to the music, and one of them flops over now and then.',
+          '长长的柔软耳朵随音乐跳动，其中一只还会时不时耷拉下来。',
+        ),
+      },
+      {
+        icon: 'sparkle',
+        title: L('Angyalglória és ördögszarvak', 'Angel halo and devil horns', '天使光环和恶魔角'),
+        text: L(
+          'Egy lebegő arany glória, amely a ritmusra felragyog, vagy apró piros szarvak izzó parázsfénnyel.',
+          'A floating golden halo that shines brighter on the beat, or small red horns with a glowing ember light.',
+          '一个随节拍更加闪耀的漂浮金色光环，或带有余烬般光芒的红色小角。',
+        ),
+      },
+    ],
+  },
   {
     version: '1.4.0',
     date: '2026-12-04',
