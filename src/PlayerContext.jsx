@@ -6,6 +6,7 @@ import { shuffleSongs } from './catalogUtils.js'
 import { createAudioEngine } from './player/engine.js'
 import { connectAnalyser } from './player/musicLevel.js'
 import { normalizeEq } from './player/eq.js'
+import { resumeFrom } from './player/resume.js'
 import { pickSimilar } from './player/similar.js'
 
 const StateCtx = createContext(null)
@@ -205,10 +206,9 @@ export function PlayerProvider({ children }) {
   const rememberPosition = useCallback((songId, position, durationValue) => {
     if (songId == null) return
     const key = String(songId)
-    const total = Number(durationValue) || 0
-    const value = Number(position) || 0
+    const value = resumeFrom(position, durationValue, crossfadeRef.current)
     const positions = positionsRef.current
-    if (value < 5 || (total && value > total - 5)) {
+    if (!value) {
       if (positions[key] === undefined) return
       delete positions[key]
       writePositions(positions)
@@ -220,11 +220,7 @@ export function PlayerProvider({ children }) {
 
   const savedPositionFor = useCallback((song) => {
     if (!song || !resumeRef.current) return 0
-    const value = Number(positionsRef.current[String(song.id)])
-    if (!Number.isFinite(value) || value < 5) return 0
-    const total = Number(song.duration_sec) || 0
-    if (total && value > total - 5) return 0
-    return value
+    return resumeFrom(positionsRef.current[String(song.id)], song.duration_sec, crossfadeRef.current)
   }, [])
 
   const startAudio = useCallback((song, position = 0, { blend = false } = {}) => {
@@ -240,7 +236,8 @@ export function PlayerProvider({ children }) {
     const requestId = ++requestIdRef.current
     const previous = currentRef.current
     if (previous && previous.id !== song?.id) {
-      rememberPosition(previous.id, outgoing?.currentTime ?? 0, outgoing?.duration ?? previous.duration_sec)
+      // A crossfade means the outgoing song is finishing, so forget its spot instead of saving its last seconds.
+      rememberPosition(previous.id, blending ? 0 : outgoing?.currentTime ?? 0, outgoing?.duration ?? previous.duration_sec)
     }
     pendingSeekRef.current = Math.max(0, position)
     setCurrentId(song?.id ?? null)
