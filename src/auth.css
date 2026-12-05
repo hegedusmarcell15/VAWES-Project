@@ -202,3 +202,8 @@
 .auth-link-button{padding:0;color:var(--cyan);background:none;border:0;font:inherit;font-size:.86rem;cursor:pointer}
 .auth-link-button:disabled{color:rgba(255,255,255,.45);cursor:default}
 .auth-link-button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+
+/* Signup spam guards: the trap field sits off screen where people never reach it; Turnstile is centred. */
+.auth-trap{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
+.auth-turnstile{display:flex;justify-content:center;min-height:65px}
+.auth-turnstile:empty{display:none}
