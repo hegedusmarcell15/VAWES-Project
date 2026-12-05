@@ -26,7 +26,10 @@ namespace Vawes
             builder.Services.AddSingleton<Vawes.Security.AdminEmailAllowlist>();
             builder.Services.AddScoped<IAuthorizationHandler, Vawes.Security.AdminAccessAuthorizationHandler>();
             builder.Services.AddSingleton<Vawes.Services.MusicStorage>();
-            builder.Services.AddScoped<Vawes.Services.EmailService>();
+            builder.Services.AddScoped<Vawes.Services.IEmailSender, Vawes.Services.EmailService>();
+            builder.Services.AddSingleton<Vawes.Services.EmailBudget>();
+            builder.Services.AddHttpClient<Vawes.Services.ITurnstileVerifier, Vawes.Services.TurnstileVerifier>(client =>
+                client.Timeout = TimeSpan.FromSeconds(10));
             builder.Services.AddMemoryCache();
             // Artwork providers, ordered by speed and Hungarian coverage:
             // Deezer, Apple iTunes Search, then optional keyed sources (Spotify,
@@ -79,6 +82,7 @@ namespace Vawes
                 sp.GetRequiredService<Vawes.Services.CoverArtArchiveLookup>()));
             builder.Services.AddScoped<Vawes.Services.ArtworkService>();
             builder.Services.AddHostedService<Vawes.Services.ArtworkBackfillService>();
+            builder.Services.AddHostedService<Vawes.Services.UnconfirmedAccountSweeper>();
 
             builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
                 .AddCookie(options =>
@@ -139,7 +143,7 @@ if (!string.IsNullOrWhiteSpace(dataProtectionPath))
                 options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
                 options.AddPolicy("auth", context =>
                     RateLimitPartition.GetFixedWindowLimiter(
-                        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                        Vawes.Security.ClientAddress.For(context),
                         _ => new FixedWindowRateLimiterOptions
                         {
                             PermitLimit = 10,

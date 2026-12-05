@@ -24,7 +24,9 @@ public sealed partial class AuthController(
     IPasswordHasher<User> passwordHasher,
     AdminEmailAllowlist adminEmailAllowlist,
     IConfiguration configuration,
-    EmailService emailService,
+    IEmailSender emailService,
+    ITurnstileVerifier turnstile,
+    EmailBudget emailBudget,
     ILogger<AuthController> logger) : ControllerBase
 {
     private static readonly string DummyPasswordHash = CreateDummyPasswordHash();
@@ -38,6 +40,18 @@ public sealed partial class AuthController(
         var username = request.Username.Trim();
         var email = request.Email.Trim().ToLowerInvariant();
 
+        // Bot traps first, before anything costs a call to Cloudflare: a hidden field people never see,
+        // and a form filled in faster than a person can type.
+        var minFormMs = configuration.GetValue<int?>("Signup:MinFormMilliseconds") ?? 2000;
+        if (!string.IsNullOrEmpty(request.Website) || (request.FormMs ?? 0) < minFormMs)
+            return BadRequest(new ProblemDetails { Title = "Signup failed. Please try again." });
+
+        if (!await turnstile.VerifyAsync(request.TurnstileToken, ClientAddress.For(HttpContext), cancellationToken))
+            return BadRequest(new ProblemDetails
+            {
+                Title = "We couldn't confirm you're a person. Please complete the check and try again.",
+            });
+
         if (!UsernamePattern().IsMatch(username))
             return BadRequest(new ProblemDetails
             {
@@ -50,11 +64,21 @@ public sealed partial class AuthController(
                 Title = "Password must be at least 10 characters and include an uppercase letter, a lowercase letter, and a number.",
             });
 
+        if (DisposableEmailDomains.IsDisposable(email))
+            return BadRequest(new ProblemDetails { Title = "Please use a permanent email address, not a throwaway one." });
+
         if (await context.Users.AnyAsync(user => user.Username == username, cancellationToken))
             return Conflict(new ProblemDetails { Title = "That username is already registered." });
 
         if (await context.Users.AnyAsync(user => user.Email == email, cancellationToken))
             return Conflict(new ProblemDetails { Title = "That email address is already registered." });
+
+        // Without a code email nobody can finish signing up, so pause signups once today's emails are spent.
+        if (RequireConfirmation && !emailBudget.HasRoom)
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new ProblemDetails
+            {
+                Title = "Signups are paused for today. Please try again tomorrow.",
+            });
 
         var user = new User
         {
@@ -62,6 +86,7 @@ public sealed partial class AuthController(
             Email = email,
             CreatedAt = DateTime.UtcNow,
             IsAdmin = false,
+            EmailConfirmed = !RequireConfirmation,
         };
 
         user.PasswordHash = passwordHasher.HashPassword(user, request.Password);
@@ -85,9 +110,20 @@ public sealed partial class AuthController(
             });
         }
 
+        if (!RequireConfirmation)
+            return StatusCode(StatusCodes.Status201Created, new
+            {
+                message = "Registration complete. You can now sign in.",
+                needsConfirmation = false,
+                user = PublicUser(user),
+            });
+
+        await SendCodeAsync(user, cancellationToken);
         return StatusCode(StatusCodes.Status201Created, new
         {
-            message = "Registration complete. You can now sign in.",
+            message = "We sent a 6-digit code to your email address. Type it in to finish signing up.",
+            needsConfirmation = true,
+            email = user.Email,
             user = PublicUser(user),
         });
     }
@@ -121,9 +157,112 @@ public sealed partial class AuthController(
         if (verification == PasswordVerificationResult.SuccessRehashNeeded)
             user.PasswordHash = passwordHasher.HashPassword(user, request.Password);
 
+        // The right password on an unconfirmed account: send a fresh code (once a minute) and ask for it.
+        if (RequireConfirmation && !user.EmailConfirmed)
+        {
+            if (ConfirmationCodes.CanResend(user, DateTime.UtcNow))
+                await SendCodeAsync(user, cancellationToken);
+            else
+                await context.SaveChangesAsync(cancellationToken);
+
+            var problem = new ProblemDetails
+            {
+                Status = StatusCodes.Status403Forbidden,
+                Title = "Confirm your email address first. We sent you a 6-digit code.",
+            };
+            problem.Extensions["code"] = "email_unconfirmed";
+            problem.Extensions["email"] = user.Email;
+            return StatusCode(StatusCodes.Status403Forbidden, problem);
+        }
+
         user.LastLoginAt = DateTime.UtcNow;
         await context.SaveChangesAsync(cancellationToken);
+        await SignInUserAsync(user, request.RememberMe);
+        return Ok(new { user = PublicUser(user) });
+    }
 
+    [HttpPost("confirm-email")]
+    [EnableRateLimiting("auth")]
+    public async Task<IActionResult> ConfirmEmail(
+        [FromBody] ConfirmEmailRequest request,
+        CancellationToken cancellationToken)
+    {
+        const string wrongCode = "That code isn't right. Check the email and try again.";
+        var email = request.Email.Trim().ToLowerInvariant();
+        var user = await context.Users.FirstOrDefaultAsync(candidate => candidate.Email == email, cancellationToken);
+
+        // Unknown and already-confirmed addresses get the same answer as a wrong code.
+        if (user is null || user.EmailConfirmed)
+            return BadRequest(new ProblemDetails { Title = wrongCode });
+
+        var result = ConfirmationCodes.Check(user, request.Code, DateTime.UtcNow);
+        if (result != ConfirmResult.Ok)
+        {
+            await context.SaveChangesAsync(cancellationToken);
+            return BadRequest(new ProblemDetails
+            {
+                Title = result switch
+                {
+                    ConfirmResult.Expired => "This code has expired. Ask for a new one.",
+                    ConfirmResult.TooManyTries => "Too many wrong tries. Ask for a new code.",
+                    _ => wrongCode,
+                },
+            });
+        }
+
+        ConfirmationCodes.Confirm(user);
+        user.LastLoginAt = DateTime.UtcNow;
+        await context.SaveChangesAsync(cancellationToken);
+        await SignInUserAsync(user, request.RememberMe);
+        return Ok(new { user = PublicUser(user) });
+    }
+
+    [HttpPost("resend-code")]
+    [EnableRateLimiting("auth")]
+    public async Task<IActionResult> ResendCode(
+        [FromBody] ResendCodeRequest request,
+        CancellationToken cancellationToken)
+    {
+        var email = request.Email.Trim().ToLowerInvariant();
+        var user = await context.Users.FirstOrDefaultAsync(candidate => candidate.Email == email, cancellationToken);
+
+        if (user is { EmailConfirmed: false } && ConfirmationCodes.CanResend(user, DateTime.UtcNow))
+            await SendCodeAsync(user, cancellationToken);
+
+        // Same answer whether or not the address exists or the cooldown held the email back.
+        return Ok(new { message = "If that account is waiting for confirmation, a new code is on its way." });
+    }
+
+    private bool RequireConfirmation =>
+        configuration.GetValue<bool?>("Auth:RequireEmailConfirmation") ?? true;
+
+    [HttpGet("signup-config")]
+    public IActionResult SignupConfig() =>
+        Ok(new { turnstileSiteKey = configuration["Turnstile:SiteKey"] ?? string.Empty });
+
+    /// <summary>Gives the user a fresh code, saves it, and emails it. A failed email is logged, never fatal.</summary>
+    private async Task SendCodeAsync(User user, CancellationToken cancellationToken)
+    {
+        if (!emailBudget.TryTake())
+        {
+            logger.LogWarning("Daily confirmation email budget is spent; no code sent to user {UserId}.", user.Id);
+            return;
+        }
+
+        var code = ConfirmationCodes.Issue(user, DateTime.UtcNow);
+        await context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await emailService.SendConfirmationCodeAsync(user.Email, code, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogError(exception, "Confirmation code email delivery failed.");
+        }
+    }
+
+    private async Task SignInUserAsync(User user, bool rememberMe)
+    {
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
@@ -140,15 +279,13 @@ public sealed partial class AuthController(
                 CookieAuthenticationDefaults.AuthenticationScheme)),
             new AuthenticationProperties
             {
-                IsPersistent = request.RememberMe,
+                IsPersistent = rememberMe,
                 ExpiresUtc = DateTimeOffset.UtcNow.Add(
-                    request.RememberMe
+                    rememberMe
                         ? TimeSpan.FromDays(30)
                         : TimeSpan.FromHours(12)),
                 AllowRefresh = true,
             });
-
-        return Ok(new { user = PublicUser(user) });
     }
 
     [HttpPost("forgot-password")]
@@ -384,6 +521,17 @@ public sealed class RegisterRequest
 
     [Required, StringLength(128, MinimumLength = 10)]
     public string Password { get; set; } = string.Empty;
+
+    /// <summary>The Cloudflare Turnstile token from the signup form.</summary>
+    [StringLength(2048)]
+    public string? TurnstileToken { get; set; }
+
+    /// <summary>Hidden trap field: people never see it, bots fill it in.</summary>
+    [StringLength(200)]
+    public string? Website { get; set; }
+
+    /// <summary>How long the form was open before it was sent, in milliseconds.</summary>
+    public int? FormMs { get; set; }
 }
 
 public sealed class LoginRequest
@@ -395,6 +543,23 @@ public sealed class LoginRequest
     public string Password { get; set; } = string.Empty;
 
     public bool RememberMe { get; set; }
+}
+
+public sealed class ConfirmEmailRequest
+{
+    [Required, EmailAddress, StringLength(255)]
+    public string Email { get; set; } = string.Empty;
+
+    [Required, StringLength(20)]
+    public string Code { get; set; } = string.Empty;
+
+    public bool RememberMe { get; set; }
+}
+
+public sealed class ResendCodeRequest
+{
+    [Required, EmailAddress, StringLength(255)]
+    public string Email { get; set; } = string.Empty;
 }
 
 public sealed class ForgotPasswordRequest

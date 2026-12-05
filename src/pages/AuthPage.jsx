@@ -1,8 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../AuthContext.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import Icon from '../components/Icon.jsx'
+import ConfirmCodeForm from '../components/ConfirmCodeForm.jsx'
+import TurnstileWidget from '../components/TurnstileWidget.jsx'
+import { apiGet } from '../api/client.js'
 import '../auth.css'
 
 function passwordScore(password) {
@@ -17,7 +20,7 @@ function passwordScore(password) {
 export default function AuthPage() {
   const isRegister = useLocation().pathname === '/register'
   const navigate = useNavigate()
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const { login, register, authError } = useAuth()
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
@@ -29,6 +32,24 @@ export default function AuthPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  // The address waiting for its 6-digit code; while set, the code screen replaces the form.
+  const [pendingEmail, setPendingEmail] = useState('')
+  // Spam guards on signup: Cloudflare's human check, a hidden trap field and how long the form was open.
+  const [siteKey, setSiteKey] = useState('')
+  const [humanToken, setHumanToken] = useState('')
+  const [humanReset, setHumanReset] = useState(0)
+  const [website, setWebsite] = useState('')
+  const formOpenedAt = useRef(Date.now())
+
+  useEffect(() => {
+    if (!isRegister) return undefined
+    formOpenedAt.current = Date.now()
+    let cancelled = false
+    apiGet('auth/signup-config')
+      .then((config) => { if (!cancelled) setSiteKey(config?.turnstileSiteKey ?? '') })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [isRegister])
   const score = useMemo(() => passwordScore(password), [password])
   const strengthLabels = [t('authStrengthWeak'), t('authStrengthFair'), t('authStrengthGood'), t('authStrengthStrong')]
 
@@ -44,16 +65,31 @@ export default function AuthPage() {
     setBusy(true)
     try {
       if (isRegister) {
-        await register({ username, email, password })
+        const result = await register({
+          username,
+          email,
+          password,
+          turnstileToken: humanToken,
+          website,
+          formMs: Date.now() - formOpenedAt.current,
+        })
         setPassword('')
         setConfirmPassword('')
-        setSuccess(t('authRegisterSuccess'))
+        if (result?.needsConfirmation) setPendingEmail(result.email ?? email)
+        else setSuccess(t('authRegisterSuccess'))
       } else {
         await login(identifier, password, rememberMe)
         navigate('/', { replace: true })
       }
     } catch (requestError) {
-      setError(requestError.message)
+      if (requestError.code === 'email_unconfirmed' && requestError.email) {
+        setPassword('')
+        setPendingEmail(requestError.email)
+      } else {
+        setError(requestError.message)
+      }
+      // A Turnstile token works once, so a failed signup needs a fresh check.
+      if (isRegister) setHumanReset((count) => count + 1)
     } finally {
       setBusy(false)
     }
@@ -78,6 +114,14 @@ export default function AuthPage() {
           <Link to="/register" role="tab" aria-selected={isRegister} className={isRegister ? 'active' : ''}>{t('authRegister')}</Link>
         </div>
 
+        {pendingEmail ? (
+          <ConfirmCodeForm
+            email={pendingEmail}
+            rememberMe={rememberMe}
+            onConfirmed={() => navigate('/', { replace: true })}
+            onBack={() => setPendingEmail('')}
+          />
+        ) : (
         <form className="auth-form" onSubmit={handleSubmit}>
           {isRegister ? (
             <>
@@ -188,12 +232,29 @@ export default function AuthPage() {
                 <Link to="/forgot-password">{t('forgotTitle')}</Link>
               </p>
             )}
+          {isRegister && (
+            <>
+              <div className="auth-trap" aria-hidden="true">
+                <label>
+                  Website
+                  <input type="text" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} />
+                </label>
+              </div>
+              <TurnstileWidget
+                siteKey={siteKey}
+                language={language === 'zh' ? 'zh-cn' : language}
+                onToken={setHumanToken}
+                resetKey={humanReset}
+              />
+            </>
+          )}
           {(error || authError) && <p className="auth-feedback is-error" role="alert">{error || authError}</p>}
           {success && <p className="auth-feedback is-success" role="status">{success}</p>}
-          <button className="auth-submit" type="submit" disabled={busy}>
+          <button className="auth-submit" type="submit" disabled={busy || (isRegister && Boolean(siteKey) && !humanToken)}>
             {busy ? '…' : isRegister ? t('authRegister') : t('authLogin')}
           </button>
         </form>
+        )}
 
         <p className="auth-switch">
           {isRegister ? t('authHaveAccount') : t('authNeedAccount')}{' '}

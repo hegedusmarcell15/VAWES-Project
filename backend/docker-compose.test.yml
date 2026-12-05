@@ -50,6 +50,10 @@ services:
       Email__FromAddress: test@example.test
       Email__FromName: VAWES TEST
       Email__UseStartTls: "false"
+      Email__LogCodes: "true"
+      # Cloudflare's official test keys: the widget always passes and the server always accepts it.
+      Turnstile__SiteKey: 1x00000000000000000000AA
+      Turnstile__SecretKey: 1x0000000000000000000000000000000AA
       Frontend__PasswordResetUrl: http://localhost:5174/reset-password
       MusicStorage__Directory: /var/lib/vawes/songs
     ports:

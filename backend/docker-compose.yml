@@ -39,6 +39,9 @@ services:
       Email__FromAddress: vawes.notifications@gmail.com
       Email__FromName: VAWES
       Email__UseStartTls: "true"
+      # Cloudflare Turnstile (the human check on signup). Without them signups are refused, not left open.
+      Turnstile__SiteKey: ${TURNSTILE_SITE_KEY:-}
+      Turnstile__SecretKey: ${TURNSTILE_SECRET_KEY:-}
       Frontend__PasswordResetUrl: ${FRONTEND_PASSWORD_RESET_URL:-https://vawes.app/reset-password}
       # Optional extra artwork sources (all no-op until a key is provided):
       Spotify__ClientId: ${SPOTIFY_CLIENT_ID:-}

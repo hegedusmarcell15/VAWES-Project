@@ -39,6 +39,21 @@ public partial class User
 
     public DateTime CreatedAt { get; set; }
 
+    /// <summary>Whether the owner typed the emailed code. Unconfirmed accounts can't sign in and are swept after 24 hours.</summary>
+    public bool EmailConfirmed { get; set; }
+
+    /// <summary>Hash of the current 6-digit confirmation code (see Services/ConfirmationCodes).</summary>
+    public string? ConfirmCodeHash { get; set; }
+
+    public DateTime? ConfirmCodeExpiresAt { get; set; }
+
+    public DateTime? ConfirmCodeSentAt { get; set; }
+
+    public int ConfirmAttempts { get; set; }
+
+    /// <summary>Codes emailed to this account so far; capped so nobody can flood an inbox.</summary>
+    public int ConfirmCodesSent { get; set; }
+
     public DateTime? LastLoginAt { get; set; }
 
     public virtual ICollection<Playlist> Playlists { get; set; } = new List<Playlist>();

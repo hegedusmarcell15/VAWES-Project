@@ -150,6 +150,12 @@ public partial class VaweContext : DbContext
             entity.Property(e => e.PlayCount).HasColumnName("play_count");
             entity.Property(e => e.LastSeenVersion).HasMaxLength(20).HasColumnName("last_seen_version");
             entity.Property(e => e.ShareListening).HasColumnName("share_listening");
+            entity.Property(e => e.EmailConfirmed).HasColumnName("email_confirmed");
+            entity.Property(e => e.ConfirmCodeHash).HasMaxLength(64).HasColumnName("confirm_code_hash");
+            entity.Property(e => e.ConfirmCodeExpiresAt).HasColumnType("datetime").HasColumnName("confirm_code_expires_at");
+            entity.Property(e => e.ConfirmCodeSentAt).HasColumnType("datetime").HasColumnName("confirm_code_sent_at");
+            entity.Property(e => e.ConfirmAttempts).HasColumnName("confirm_attempts");
+            entity.Property(e => e.ConfirmCodesSent).HasColumnName("confirm_codes_sent");
             entity.Property(e => e.AvatarUrl).HasMaxLength(500).HasColumnName("avatar_url");
             entity.Property(e => e.CoverUrl).HasMaxLength(500).HasColumnName("cover_url");
             entity.Property(e => e.Bio).HasMaxLength(500).HasColumnName("bio");
