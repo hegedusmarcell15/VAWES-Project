@@ -6,12 +6,51 @@
 //   - MAJOR (1.x -> 2.0): a huge change, like a redesign. Add a release entry at the top.
 // Keep APP_VERSION in sync with "version" in package.json.
 
-export const APP_VERSION = '1.5.1'
+export const APP_VERSION = '1.6.0'
 
 const L = (hu, en, zh) => ({ hu, en, zh })
 
 /** Newest first. Each entry is one feature release; users see the newest one once. */
 export const RELEASES = [
+  {
+    version: '1.6.0',
+    date: '2026-12-06',
+    title: L('Újdonságok a VAWES 1.6-ban', 'What’s new in VAWES 1.6', 'VAWES 1.6 新功能'),
+    intro: L(
+      'Ez a frissítés a közösséget védi: csak valódi emberek hozhatnak létre fiókot.',
+      'This update protects the community: only real people can create accounts now.',
+      '本次更新保护社区：现在只有真人才能创建账户。',
+    ),
+    features: [
+      {
+        icon: 'lock',
+        title: L('Megerősítő kód e-mailben', 'Email confirmation code', '邮箱验证码'),
+        text: L(
+          'Regisztráció után egy 6 jegyű kódot küldünk az e-mail-címedre. Írd be, és már bent is vagy.',
+          'After signing up we email you a 6-digit code. Type it in and you’re in.',
+          '注册后，我们会向你的邮箱发送一个 6 位验证码。输入后即可登录。',
+        ),
+      },
+      {
+        icon: 'shield',
+        title: L('Védelem a botok ellen', 'Protection against bots', '防机器人保护'),
+        text: L(
+          'Egy gyors ellenőrzés a regisztrációnál kiszűri a botokat, a legtöbb embernek ez csak egy pipa.',
+          'A quick check on signup keeps bots out. For most people it’s just a tick.',
+          '注册时的快速验证可以拦截机器人，对大多数人来说只需打个勾。',
+        ),
+      },
+      {
+        icon: 'user',
+        title: L('Csak valódi e-mail-címek', 'Real email addresses only', '仅限真实邮箱'),
+        text: L(
+          'Eldobható postafiókokkal már nem lehet regisztrálni, és a meg nem erősített fiókok egy nap után törlődnek.',
+          'Throwaway inboxes can no longer sign up, and accounts that never confirm are removed after a day.',
+          '一次性邮箱无法再注册，未验证的账户会在一天后被删除。',
+        ),
+      },
+    ],
+  },
   {
     version: '1.5.0',
     date: '2026-12-04',
