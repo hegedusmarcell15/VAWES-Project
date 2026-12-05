@@ -3,10 +3,13 @@ export const emptyCatalog = { artists: [], albums: [], songs: [], playlists: [] 
 const pageSize = 100
 
 export class ApiError extends Error {
-  constructor(message, status) {
+  constructor(message, status, problem = null) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    // Extra fields the API adds to a problem, like code: 'email_unconfirmed' and the account's email.
+    this.code = problem?.code ?? null
+    this.email = problem?.email ?? null
   }
 }
 
@@ -25,20 +28,21 @@ export async function apiGet(path, options = {}) {
     throw new ApiError('Could not connect to the VAWES API. Check the connection and try again.')
   }
   if (!response.ok) {
-    throw new ApiError(await responseMessage(response), response.status)
+    const { message, problem } = await responseProblem(response)
+    throw new ApiError(message, response.status, problem)
   }
   if (response.status === 204) return null
   return response.json()
 }
 
-async function responseMessage(response) {
+async function responseProblem(response) {
   const body = await response.text()
-  if (!body) return `API request failed with status ${response.status}`
+  if (!body) return { message: `API request failed with status ${response.status}`, problem: null }
   try {
     const problem = JSON.parse(body)
-    return problem.title ?? problem.detail ?? problem.message ?? body
+    return { message: problem.title ?? problem.detail ?? problem.message ?? body, problem }
   } catch {
-    return body
+    return { message: body, problem: null }
   }
 }
 

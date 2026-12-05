@@ -37,7 +37,27 @@ export function AuthProvider({ children }) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(details),
     })
+    return result
+  }, [])
+
+  /** Types the emailed 6-digit code; the right one confirms the account and signs in. */
+  const confirmEmail = useCallback(async (email, code, rememberMe) => {
+    const result = await apiGet('auth/confirm-email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, code, rememberMe }),
+    })
+    setUser(result.user)
+    setStatus('ready')
     return result.user
+  }, [])
+
+  const resendCode = useCallback(async (email) => {
+    await apiGet('auth/resend-code', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    })
   }, [])
 
   const login = useCallback(async (identifier, password, rememberMe) => {
@@ -62,10 +82,12 @@ export function AuthProvider({ children }) {
     status,
     authError,
     register,
+    confirmEmail,
+    resendCode,
     login,
     logout,
     refreshUser,
-  }), [user, status, authError, register, login, logout, refreshUser])
+  }), [user, status, authError, register, confirmEmail, resendCode, login, logout, refreshUser])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

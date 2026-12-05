@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../AuthContext.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import Icon from '../components/Icon.jsx'
+import ConfirmCodeForm from '../components/ConfirmCodeForm.jsx'
 import '../auth.css'
 
 function passwordScore(password) {
@@ -29,6 +30,8 @@ export default function AuthPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  // The address waiting for its 6-digit code; while set, the code screen replaces the form.
+  const [pendingEmail, setPendingEmail] = useState('')
   const score = useMemo(() => passwordScore(password), [password])
   const strengthLabels = [t('authStrengthWeak'), t('authStrengthFair'), t('authStrengthGood'), t('authStrengthStrong')]
 
@@ -44,16 +47,22 @@ export default function AuthPage() {
     setBusy(true)
     try {
       if (isRegister) {
-        await register({ username, email, password })
+        const result = await register({ username, email, password })
         setPassword('')
         setConfirmPassword('')
-        setSuccess(t('authRegisterSuccess'))
+        if (result?.needsConfirmation) setPendingEmail(result.email ?? email)
+        else setSuccess(t('authRegisterSuccess'))
       } else {
         await login(identifier, password, rememberMe)
         navigate('/', { replace: true })
       }
     } catch (requestError) {
-      setError(requestError.message)
+      if (requestError.code === 'email_unconfirmed' && requestError.email) {
+        setPassword('')
+        setPendingEmail(requestError.email)
+      } else {
+        setError(requestError.message)
+      }
     } finally {
       setBusy(false)
     }
@@ -78,6 +87,14 @@ export default function AuthPage() {
           <Link to="/register" role="tab" aria-selected={isRegister} className={isRegister ? 'active' : ''}>{t('authRegister')}</Link>
         </div>
 
+        {pendingEmail ? (
+          <ConfirmCodeForm
+            email={pendingEmail}
+            rememberMe={rememberMe}
+            onConfirmed={() => navigate('/', { replace: true })}
+            onBack={() => setPendingEmail('')}
+          />
+        ) : (
         <form className="auth-form" onSubmit={handleSubmit}>
           {isRegister ? (
             <>
@@ -194,6 +211,7 @@ export default function AuthPage() {
             {busy ? '…' : isRegister ? t('authRegister') : t('authLogin')}
           </button>
         </form>
+        )}
 
         <p className="auth-switch">
           {isRegister ? t('authHaveAccount') : t('authNeedAccount')}{' '}
