@@ -51,6 +51,9 @@ public partial class User
 
     public int ConfirmAttempts { get; set; }
 
+    /// <summary>Codes emailed to this account so far; capped so nobody can flood an inbox.</summary>
+    public int ConfirmCodesSent { get; set; }
+
     public DateTime? LastLoginAt { get; set; }
 
     public virtual ICollection<Playlist> Playlists { get; set; } = new List<Playlist>();

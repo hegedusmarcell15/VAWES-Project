@@ -8,7 +8,7 @@ public enum ConfirmResult { Ok, Wrong, Expired, TooManyTries }
 
 /// <summary>
 /// The 6-digit email confirmation code: valid 15 minutes, stored only as a hash, dead after 5 wrong
-/// tries, resendable once a minute. Accounts still unconfirmed after 24 hours are swept away.
+/// tries, resendable once a minute, at most 5 per account. Accounts still unconfirmed after 24 hours are swept away.
 /// </summary>
 public static class ConfirmationCodes
 {
@@ -16,6 +16,7 @@ public static class ConfirmationCodes
     public static readonly TimeSpan ResendCooldown = TimeSpan.FromSeconds(60);
     public static readonly TimeSpan UnconfirmedLifetime = TimeSpan.FromHours(24);
     public const int MaxAttempts = 5;
+    public const int MaxCodes = 5;
 
     /// <summary>Gives the user a fresh code (replacing any old one) and returns it for the email.</summary>
     public static string Issue(User user, DateTime now)
@@ -25,6 +26,7 @@ public static class ConfirmationCodes
         user.ConfirmCodeExpiresAt = now + Lifetime;
         user.ConfirmCodeSentAt = now;
         user.ConfirmAttempts = 0;
+        user.ConfirmCodesSent++;
         return code;
     }
 
@@ -45,7 +47,8 @@ public static class ConfirmationCodes
     }
 
     public static bool CanResend(User user, DateTime now) =>
-        user.ConfirmCodeSentAt is not { } sent || now - sent >= ResendCooldown;
+        user.ConfirmCodesSent < MaxCodes &&
+        (user.ConfirmCodeSentAt is not { } sent || now - sent >= ResendCooldown);
 
     /// <summary>Marks the account confirmed and forgets the code.</summary>
     public static void Confirm(User user)
@@ -55,6 +58,7 @@ public static class ConfirmationCodes
         user.ConfirmCodeExpiresAt = null;
         user.ConfirmCodeSentAt = null;
         user.ConfirmAttempts = 0;
+        user.ConfirmCodesSent = 0;
     }
 
     private static string Hash(int userId, string code) =>

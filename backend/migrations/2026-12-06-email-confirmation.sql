@@ -49,3 +49,10 @@ SET @sql := IF(@has = 0,
   'ALTER TABLE `users` ADD COLUMN `confirm_attempts` INT NOT NULL DEFAULT 0',
   'DO 0');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'confirm_codes_sent');
+SET @sql := IF(@has = 0,
+  'ALTER TABLE `users` ADD COLUMN `confirm_codes_sent` INT NOT NULL DEFAULT 0',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;

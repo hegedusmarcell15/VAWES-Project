@@ -25,6 +25,8 @@ public sealed partial class AuthController(
     AdminEmailAllowlist adminEmailAllowlist,
     IConfiguration configuration,
     IEmailSender emailService,
+    ITurnstileVerifier turnstile,
+    EmailBudget emailBudget,
     ILogger<AuthController> logger) : ControllerBase
 {
     private static readonly string DummyPasswordHash = CreateDummyPasswordHash();
@@ -38,6 +40,18 @@ public sealed partial class AuthController(
         var username = request.Username.Trim();
         var email = request.Email.Trim().ToLowerInvariant();
 
+        // Bot traps first, before anything costs a call to Cloudflare: a hidden field people never see,
+        // and a form filled in faster than a person can type.
+        var minFormMs = configuration.GetValue<int?>("Signup:MinFormMilliseconds") ?? 2000;
+        if (!string.IsNullOrEmpty(request.Website) || (request.FormMs ?? 0) < minFormMs)
+            return BadRequest(new ProblemDetails { Title = "Signup failed. Please try again." });
+
+        if (!await turnstile.VerifyAsync(request.TurnstileToken, ClientAddress.For(HttpContext), cancellationToken))
+            return BadRequest(new ProblemDetails
+            {
+                Title = "We couldn't confirm you're a person. Please complete the check and try again.",
+            });
+
         if (!UsernamePattern().IsMatch(username))
             return BadRequest(new ProblemDetails
             {
@@ -50,11 +64,21 @@ public sealed partial class AuthController(
                 Title = "Password must be at least 10 characters and include an uppercase letter, a lowercase letter, and a number.",
             });
 
+        if (DisposableEmailDomains.IsDisposable(email))
+            return BadRequest(new ProblemDetails { Title = "Please use a permanent email address, not a throwaway one." });
+
         if (await context.Users.AnyAsync(user => user.Username == username, cancellationToken))
             return Conflict(new ProblemDetails { Title = "That username is already registered." });
 
         if (await context.Users.AnyAsync(user => user.Email == email, cancellationToken))
             return Conflict(new ProblemDetails { Title = "That email address is already registered." });
+
+        // Without a code email nobody can finish signing up, so pause signups once today's emails are spent.
+        if (RequireConfirmation && !emailBudget.HasRoom)
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new ProblemDetails
+            {
+                Title = "Signups are paused for today. Please try again tomorrow.",
+            });
 
         var user = new User
         {
@@ -212,9 +236,19 @@ public sealed partial class AuthController(
     private bool RequireConfirmation =>
         configuration.GetValue<bool?>("Auth:RequireEmailConfirmation") ?? true;
 
+    [HttpGet("signup-config")]
+    public IActionResult SignupConfig() =>
+        Ok(new { turnstileSiteKey = configuration["Turnstile:SiteKey"] ?? string.Empty });
+
     /// <summary>Gives the user a fresh code, saves it, and emails it. A failed email is logged, never fatal.</summary>
     private async Task SendCodeAsync(User user, CancellationToken cancellationToken)
     {
+        if (!emailBudget.TryTake())
+        {
+            logger.LogWarning("Daily confirmation email budget is spent; no code sent to user {UserId}.", user.Id);
+            return;
+        }
+
         var code = ConfirmationCodes.Issue(user, DateTime.UtcNow);
         await context.SaveChangesAsync(cancellationToken);
         try
@@ -487,6 +521,17 @@ public sealed class RegisterRequest
 
     [Required, StringLength(128, MinimumLength = 10)]
     public string Password { get; set; } = string.Empty;
+
+    /// <summary>The Cloudflare Turnstile token from the signup form.</summary>
+    [StringLength(2048)]
+    public string? TurnstileToken { get; set; }
+
+    /// <summary>Hidden trap field: people never see it, bots fill it in.</summary>
+    [StringLength(200)]
+    public string? Website { get; set; }
+
+    /// <summary>How long the form was open before it was sent, in milliseconds.</summary>
+    public int? FormMs { get; set; }
 }
 
 public sealed class LoginRequest

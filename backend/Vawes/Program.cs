@@ -27,6 +27,9 @@ namespace Vawes
             builder.Services.AddScoped<IAuthorizationHandler, Vawes.Security.AdminAccessAuthorizationHandler>();
             builder.Services.AddSingleton<Vawes.Services.MusicStorage>();
             builder.Services.AddScoped<Vawes.Services.IEmailSender, Vawes.Services.EmailService>();
+            builder.Services.AddSingleton<Vawes.Services.EmailBudget>();
+            builder.Services.AddHttpClient<Vawes.Services.ITurnstileVerifier, Vawes.Services.TurnstileVerifier>(client =>
+                client.Timeout = TimeSpan.FromSeconds(10));
             builder.Services.AddMemoryCache();
             // Artwork providers, ordered by speed and Hungarian coverage:
             // Deezer, Apple iTunes Search, then optional keyed sources (Spotify,

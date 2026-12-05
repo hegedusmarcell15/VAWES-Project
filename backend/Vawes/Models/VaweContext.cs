@@ -155,6 +155,7 @@ public partial class VaweContext : DbContext
             entity.Property(e => e.ConfirmCodeExpiresAt).HasColumnType("datetime").HasColumnName("confirm_code_expires_at");
             entity.Property(e => e.ConfirmCodeSentAt).HasColumnType("datetime").HasColumnName("confirm_code_sent_at");
             entity.Property(e => e.ConfirmAttempts).HasColumnName("confirm_attempts");
+            entity.Property(e => e.ConfirmCodesSent).HasColumnName("confirm_codes_sent");
             entity.Property(e => e.AvatarUrl).HasMaxLength(500).HasColumnName("avatar_url");
             entity.Property(e => e.CoverUrl).HasMaxLength(500).HasColumnName("cover_url");
             entity.Property(e => e.Bio).HasMaxLength(500).HasColumnName("bio");

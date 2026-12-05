@@ -33,6 +33,7 @@ public static class SchemaUpgrades
         ("users", "confirm_code_expires_at", "ALTER TABLE `users` ADD COLUMN `confirm_code_expires_at` DATETIME NULL", null, null),
         ("users", "confirm_code_sent_at", "ALTER TABLE `users` ADD COLUMN `confirm_code_sent_at` DATETIME NULL", null, null),
         ("users", "confirm_attempts", "ALTER TABLE `users` ADD COLUMN `confirm_attempts` INT NOT NULL DEFAULT 0", null, null),
+        ("users", "confirm_codes_sent", "ALTER TABLE `users` ADD COLUMN `confirm_codes_sent` INT NOT NULL DEFAULT 0", null, null),
     ];
 
     public static async Task EnsureAsync(VaweContext context, ILogger logger, CancellationToken cancellationToken = default)
