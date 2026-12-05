@@ -7,10 +7,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Vawes.Models;
+using Vawes.Services;
 
 namespace Vawes.Tests;
 
-internal sealed class VawesApplicationFactory : WebApplicationFactory<Vawes.Program>
+internal sealed class VawesApplicationFactory(bool requireEmailConfirmation = false, IEmailSender? emailSender = null)
+    : WebApplicationFactory<Vawes.Program>
 {
     private readonly string databaseName = $"vawes-tests-{Guid.NewGuid():N}";
     private readonly string storageDirectory = Path.Combine(
@@ -31,6 +33,8 @@ internal sealed class VawesApplicationFactory : WebApplicationFactory<Vawes.Prog
             {
                 ["MusicStorage:Directory"] = storageDirectory,
                 ["Admin:AllowedEmails"] = "fxadamg@vawes.app,fxmarcellg@vawes.app,ricsikicsikonyhaja@vawes.app",
+                // Most tests sign straight in after registering; EmailConfirmationTests turn the code step on.
+                ["Auth:RequireEmailConfirmation"] = requireEmailConfirmation ? "true" : "false",
             });
         });
 
@@ -43,6 +47,11 @@ internal sealed class VawesApplicationFactory : WebApplicationFactory<Vawes.Prog
             services.AddDbContext<VaweContext>(options =>
                 options.UseInMemoryDatabase(databaseName)
                     .ConfigureWarnings(warnings => warnings.Ignore(InMemoryEventId.TransactionIgnoredWarning)));
+            if (emailSender is not null)
+            {
+                services.RemoveAll<IEmailSender>();
+                services.AddSingleton(emailSender);
+            }
         });
     }
 

@@ -25,6 +25,14 @@ public static class SchemaUpgrades
             "UPDATE `users` u SET u.`play_count` = (SELECT COUNT(*) FROM `recently_played` r WHERE r.`user_id` = u.`id`) " +
             "WHERE u.`play_count` IS NULL",
             "ALTER TABLE `users` MODIFY COLUMN `play_count` INT NOT NULL DEFAULT 0"),
+        // Everyone who signed up before email confirmation existed counts as confirmed.
+        ("users", "email_confirmed", "ALTER TABLE `users` ADD COLUMN `email_confirmed` TINYINT(1) NULL",
+            "UPDATE `users` SET `email_confirmed` = 1 WHERE `email_confirmed` IS NULL",
+            "ALTER TABLE `users` MODIFY COLUMN `email_confirmed` TINYINT(1) NOT NULL DEFAULT 0"),
+        ("users", "confirm_code_hash", "ALTER TABLE `users` ADD COLUMN `confirm_code_hash` VARCHAR(64) NULL", null, null),
+        ("users", "confirm_code_expires_at", "ALTER TABLE `users` ADD COLUMN `confirm_code_expires_at` DATETIME NULL", null, null),
+        ("users", "confirm_code_sent_at", "ALTER TABLE `users` ADD COLUMN `confirm_code_sent_at` DATETIME NULL", null, null),
+        ("users", "confirm_attempts", "ALTER TABLE `users` ADD COLUMN `confirm_attempts` INT NOT NULL DEFAULT 0", null, null),
     ];
 
     public static async Task EnsureAsync(VaweContext context, ILogger logger, CancellationToken cancellationToken = default)
@@ -66,7 +74,7 @@ public static class SchemaUpgrades
             // Keep the API up (songs, playlists still work) but make the cause obvious in the logs.
             logger.LogError(exception,
                 "Schema upgrade failed. Sign-in and profiles need users.is_owner, users.profile_style and " +
-                "users.last_seen_version, users.share_listening, users.given_tags and users.play_count; " +
+                "users.last_seen_version, users.share_listening, users.given_tags, users.play_count and the email confirmation columns; " +
                 "apply the SQL files in backend/migrations manually.");
         }
     }

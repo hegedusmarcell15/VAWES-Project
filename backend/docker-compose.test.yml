@@ -50,6 +50,7 @@ services:
       Email__FromAddress: test@example.test
       Email__FromName: VAWES TEST
       Email__UseStartTls: "false"
+      Email__LogCodes: "true"
       Frontend__PasswordResetUrl: http://localhost:5174/reset-password
       MusicStorage__Directory: /var/lib/vawes/songs
     ports:
