@@ -56,7 +56,7 @@ export default function ConfirmCodeForm({ email, rememberMe, onConfirmed, onBack
   return (
     <form className="auth-form" onSubmit={submit}>
       <h2 className="auth-code-title">{t('authCodeTitle')}</h2>
-      <p className="auth-description">{t('authCodeSent')(email)}</p>
+      <p className="auth-description">{t('authCodeSent', email)}</p>
       <label className="auth-field">
         <span>{t('authCodeLabel')}</span>
         <input
@@ -81,7 +81,7 @@ export default function ConfirmCodeForm({ email, rememberMe, onConfirmed, onBack
       </button>
       <div className="auth-code-actions">
         <button className="auth-link-button" type="button" onClick={resend} disabled={wait > 0}>
-          {wait > 0 ? t('authCodeResendIn')(wait) : t('authCodeResend')}
+          {wait > 0 ? t('authCodeResendIn', wait) : t('authCodeResend')}
         </button>
         <button className="auth-link-button" type="button" onClick={onBack}>{t('authCodeBack')}</button>
       </div>
