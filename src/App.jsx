@@ -28,6 +28,10 @@ const FollowListPage = lazy(() => import('./pages/FollowListPage.jsx'))
 const AllSongs = lazy(() => import('./pages/AllSongs.jsx'))
 // Development-only page with every profile option at every size.
 const ProfileGallery = import.meta.env.DEV ? lazy(() => import('./pages/ProfileGallery.jsx')) : null
+// Desktop app only (set by the vawes-desktop build): shows the song on Discord.
+const DiscordPresence = import.meta.env.VITE_DESKTOP === '1' ? lazy(() => import('./desktop/DiscordPresence.jsx')) : null
+// Desktop app only: popup for a new app version, with its changelog and an update button.
+const UpdatePopup = import.meta.env.VITE_DESKTOP === '1' ? lazy(() => import('./desktop/UpdatePopup.jsx')) : null
 
 function RouteFallback() {
   return <main className="auth-page" aria-busy="true" />
@@ -89,6 +93,8 @@ export default function App() {
                 </Routes>
               </Suspense>
               <WhatsNew />
+              {DiscordPresence && <Suspense fallback={null}><DiscordPresence /></Suspense>}
+              {UpdatePopup && <Suspense fallback={null}><UpdatePopup /></Suspense>}
              </ListeningProvider>
             </PlayerProvider>
           </LanguageProvider>
