@@ -1,3 +1,4 @@
+import { catalogStamp } from './catalogStamp.js'
 export const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')
 export const emptyCatalog = { artists: [], albums: [], songs: [], playlists: [] }
 const pageSize = 100
@@ -201,4 +202,13 @@ export async function loadCatalog(signal) {
     if (signal?.aborted) throw error
     return { catalog: emptyCatalog, source: 'empty', error }
   }
+}
+
+/** Asks for one song and one album only, so checking for new music costs almost nothing. */
+export async function loadCatalogStamp(signal) {
+  const [songs, albums] = await Promise.all([
+    apiList('songs', { size: 1, signal }),
+    apiList('albums', { size: 1, signal }),
+  ])
+  return catalogStamp(songs, albums)
 }

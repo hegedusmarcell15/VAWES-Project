@@ -144,6 +144,11 @@ export function PlayerProvider({ children }) {
   // Derive the active song from the catalog so an async catalog load can never
   // leave the player holding an undefined song.
   const current = songs.find((song) => song.id === currentId) ?? songs[0] ?? null
+  // Pin the fallback song once it is shown: music released while the page is open
+  // goes to the top of the list and must not swap out the song in the player.
+  useEffect(() => {
+    if (current && current.id !== currentId) setCurrentId(current.id)
+  }, [current, currentId])
   const [playing, setPlaying] = useState(false)
   const [elapsed, setElapsed] = useState(saved.elapsed)
   const [duration, setDuration] = useState(saved.current?.duration_sec ?? 0)
