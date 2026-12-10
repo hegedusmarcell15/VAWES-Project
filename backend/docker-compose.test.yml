@@ -56,10 +56,12 @@ services:
       Turnstile__SecretKey: 1x0000000000000000000000000000000AA
       Frontend__PasswordResetUrl: http://localhost:5174/reset-password
       MusicStorage__Directory: /var/lib/vawes/songs
+      DesktopUpdates__Directory: /var/lib/vawes/desktop
     ports:
       - "127.0.0.1:5122:8080"
     volumes:
       - production-music:/var/lib/vawes/songs:ro
+      - ./desktop-updates-test:/var/lib/vawes/desktop:ro
 
 volumes:
   vawes-test-db:

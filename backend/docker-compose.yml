@@ -50,12 +50,15 @@ services:
       AudioDb__ApiKey: ${AUDIODB_API_KEY:-}
       MusicStorage__Directory: /var/lib/vawes/songs
       DataProtection__KeysPath: /var/lib/vawes/keys
+      # Desktop app updates (latest.json + signed installers), uploaded by the vawes-desktop release script.
+      DesktopUpdates__Directory: /var/lib/vawes/desktop
     ports:
       - "127.0.0.1:5121:8080"
     volumes:
       - vawe-music-data:/var/lib/vawes/songs
       - vawe-api-keys:/var/lib/vawes/keys
       - ./secrets:/run/secrets/vawes:ro
+      - ./desktop-updates:/var/lib/vawes/desktop:ro
 volumes:
   vawe-db-data:
   vawe-music-data:

@@ -1109,7 +1109,7 @@ button.track-info:hover .track-info-open{opacity:1; transform:translateY(-2px)}
 .profile-banner{position:relative;min-height:clamp(210px,20vw,290px);border-radius:18px;overflow:hidden;background:linear-gradient(135deg,color-mix(in srgb,var(--cyan) 20%,transparent),color-mix(in srgb,var(--app-bg) 80%,#000 10%));border:1px solid var(--app-rim);transition:opacity .2s}
 .profile-banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .profile-banner.is-busy{opacity:.7}
-.profile-banner-actions{position:absolute;right:.7rem;bottom:.7rem;z-index:2;display:flex;gap:.45rem;flex-wrap:wrap;justify-content:flex-end}
+.profile-banner-actions{position:absolute;right:.7rem;top:.7rem;z-index:2;display:flex;gap:.45rem;flex-wrap:wrap;justify-content:flex-end}
 .profile-banner-actions .chip{background:rgba(10,10,14,.6);backdrop-filter:blur(8px)}
 .profile-banner-actions input[type=file],.pf-avatar input[type=file]{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
 .profile-head{--pf-size:clamp(130px,15vw,210px);display:flex;align-items:flex-end;gap:clamp(1rem,2vw,1.6rem);flex-wrap:wrap;margin-top:calc(var(--pf-size) * -.5);padding:0 .6rem;position:relative;z-index:1}

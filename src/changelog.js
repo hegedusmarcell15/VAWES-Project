@@ -6,7 +6,7 @@
 //   - MAJOR (1.x -> 2.0): a huge change, like a redesign. Add a release entry at the top.
 // Keep APP_VERSION in sync with "version" in package.json.
 
-export const APP_VERSION = '1.6.0'
+export const APP_VERSION = '1.6.1'
 
 const L = (hu, en, zh) => ({ hu, en, zh })
 

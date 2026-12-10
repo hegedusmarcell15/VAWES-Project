@@ -10,3 +10,6 @@ dist/
 
 # Local database snapshots may contain user data and password hashes
 /backups/
+# Desktop app updates (uploaded by the vawes-desktop release script, not tracked)
+/backend/desktop-updates/
+/backend/desktop-updates-test/

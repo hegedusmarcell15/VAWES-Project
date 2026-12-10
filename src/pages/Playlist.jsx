@@ -134,7 +134,7 @@ export default function Playlist() {
       void updateSongs([...songs, song])
   }
   const share = async () => {
-    const url = `${window.location.origin}/lista/${playlist.id}`
+    const url = `${import.meta.env.VITE_PUBLIC_ORIGIN || window.location.origin}/lista/${playlist.id}`
     try {
       if (navigator.share) { await navigator.share({ title: playlist.name, url }); return }
       await navigator.clipboard.writeText(url)
