@@ -31,3 +31,10 @@ test('normal playback is not re-reported, seeks and pauses are', () => {
   assert.equal(needsReport(at(10), at(15, false), 5), true)
   assert.equal(needsReport(at(10), null, 1), true)
 })
+
+test('the exact file length arriving late is not a new report', () => {
+  const before = presenceFor(song, { playing: true, elapsed: 0, duration: 191, speed: 1 })
+  const after = presenceFor(song, { playing: true, elapsed: 0.2, duration: 190.97, speed: 1 })
+  assert.equal(after.durationSec, 191)
+  assert.equal(needsReport(before, after, 0.2), false)
+})

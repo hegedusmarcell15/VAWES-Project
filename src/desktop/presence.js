@@ -23,7 +23,8 @@ export function presenceFor(song, { playing, elapsed, duration, speed }) {
     songUrl: albumUrl,
     albumUrl,
     artistUrl,
-    durationSec: Number(duration || song.duration_sec || 0),
+    // Whole seconds: the file's exact length arrives a moment after the song starts.
+    durationSec: Math.round(Number(duration || song.duration_sec || 0)),
     positionSec: Number(elapsed || 0),
     speed: Number(speed || 1),
     playing: Boolean(playing),
