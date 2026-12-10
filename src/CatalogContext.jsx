@@ -1,8 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import { apiGet, emptyCatalog, loadCatalog } from './api/client.js'
+import { apiGet, emptyCatalog, loadCatalog, loadCatalogStamp } from './api/client.js'
 import { useAuth } from './AuthContext.jsx'
 
 const CatalogContext = createContext(null)
+
+// How often an open page looks for newly released music.
+const NEW_MUSIC_CHECK_MS = 30_000
 
 export function CatalogProvider({ children }) {
   const { user, status: authStatus } = useAuth()
@@ -37,6 +40,45 @@ export function CatalogProvider({ children }) {
     })
     return () => controller.abort()
   }, [])
+
+  // New releases show up without a page refresh: a tiny request checks whether
+  // songs or albums changed, and only then is the catalog reloaded in the background.
+  const catalogReady = state.status === 'ready'
+  useEffect(() => {
+    if (!catalogReady) return undefined
+    let stamp = null
+    let busy = false
+    let stopped = false
+    const controller = new AbortController()
+    const check = async () => {
+      if (busy || stopped || document.visibilityState === 'hidden') return
+      busy = true
+      try {
+        const next = await loadCatalogStamp(controller.signal)
+        if (stamp !== null && next !== stamp) {
+          const result = await loadCatalog(controller.signal)
+          // A failed reload keeps the music already on screen and tries again next round.
+          if (result.source !== 'api' || stopped) return
+          setState((current) => ({ ...current, ...result, status: 'ready' }))
+        }
+        stamp = next
+      } catch {
+        // Offline or the server restarting: try again on the next round.
+      } finally {
+        busy = false
+      }
+    }
+    void check()
+    const timer = window.setInterval(check, NEW_MUSIC_CHECK_MS)
+    const onVisible = () => { if (document.visibilityState === 'visible') void check() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      stopped = true
+      controller.abort()
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [catalogReady])
 
   useEffect(() => {
     let active = true
