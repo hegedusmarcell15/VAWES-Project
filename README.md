@@ -1,112 +1,105 @@
-# VAWES
+# VAWES – Zenei streaming webalkalmazás
 
-VAWES is a music catalog and player built with a React/Vite frontend and an ASP.NET Core 10 API backed by MySQL.
+## Projekt leírás
 
-## Contents
+A VAWES egy zenehallgató webalkalmazás, ahol a felhasználók zenét hallgathatnak, lejátszási listákat készíthetnek, és követhetik egymást. A név a „waves”, vagyis hanghullámok szóból jön. A projekt a Miskolci SZC Kandó Kálmán Informatikai Technikum záródolgozata, a fejlesztés áprilisig folytatódik.
 
-- `src/` — React application, contexts, pages and components
-- `upload.html` — standalone administrator upload page
-- `backend/Vawes/` — ASP.NET Core API
-- `backend/Vawes.Tests/` — API integration tests
-- `backend/*.sql` — database baseline and additive migrations
+**Élő oldal:** https://vawes.app
+**Trello tábla:** https://trello.com/b/vRZPnzjU/vawe-%F0%9F%9A%80-software-project-board
 
-The catalog starts empty. Music enters it only through the administrator upload flow, which stores the audio file and its metadata together.
+### Főbb funkciók
 
-## Prerequisites
+- **Lejátszó:** valódi zene a szerverről, lejátszási sor, crossfade, equalizer, mini lejátszó és szinkronizált dalszöveg.
+- **Lejátszási listák:** saját borítókép, közös szerkesztés, import és export, dalok húzása egérrel.
+- **Közösség:** nyilvános profilok, követés, barátok és együtt hallgatás élőben.
+- **Testreszabás:** témák, egyéni színek, profil díszítések és három nyelv (magyar, angol, kínai).
+- **Fiókok:** regisztráció e-mailes megerősítő kóddal, botszűrés és jelszó-visszaállítás.
+- **Admin felület:** zenék feltöltése, a felhasználók és a katalógus kezelése, napló minden admin műveletről.
 
-- Node.js 20+
-- .NET SDK 10+
-- Docker with Compose, or a local MySQL 8.4 instance
+## Technológiák
 
-## Frontend setup
+- **Frontend:**
+  - React 18 és Vite 5
+  - React Router
+  - Saját CSS, „liquid glass” (üveghatású) dizájn
+- **Backend:**
+  - C# és ASP.NET Core 10 Web API
+  - Entity Framework Core
+  - SignalR az élő „együtt hallgatáshoz”
+  - Scalar az API dokumentációhoz
+- **Adatbázis:** MySQL 8.4
+- **Futtatás és telepítés:** Docker Compose, GitHub Actions, GitHub Pages
+- **Tesztek:** Node.js tesztfuttató (frontend) és xUnit (backend)
+- **Projektmenedzsment:** Trello
 
-```bash
+## Branch-ek
+
+- **main:** csak ez a README.
+- **dev:** a teljes projekt, itt folyik a fejlesztés.
+- **release:** az utolsó kész verzió. Minden feltöltéskor automatikusan frissül a weboldal.
+- **backend:** csak az ASP.NET Core API, a tesztjei és a Docker beállítások.
+- **frontend:** csak a React alkalmazás és a hozzá tartozó tesztek.
+- **adatbazis:** csak az adatbázis séma és a migrációk.
+- **dokumentacio:** a dokumentáció, a tervek és a prezentációk.
+
+## Telepítés
+
+Szükséges: Node.js 20+, .NET SDK 10+ és Docker (vagy egy helyi MySQL 8.4).
+
+### 1. Repository klónozása
+
+```
+git clone https://github.com/hegedusmarcell15/VAWES-Project.git
+cd VAWES-Project
+git checkout dev
+```
+
+### 2. Backend és adatbázis
+
+```
+cp backend/.env.example backend/.env
+docker compose -f backend/docker-compose.yml up --build
+```
+
+A `backend/.env` fájlban add meg az adatbázis jelszavakat és az e-mail küldés beállításait. Új adatbázisnál töltsd be a `backend/vawes.sql` fájlt.
+
+Az API a `http://localhost:5121` címen indul, a dokumentáció a `http://localhost:5121/scalar` címen érhető el.
+
+### 3. Frontend
+
+```
 npm ci
 cp .env.example .env.local
 npm run dev
 ```
 
-Set `VITE_API_BASE_URL` in `.env.local` to the API base URL, including `/api`. Without it the app shows an empty catalog and authentication is unavailable.
+A `.env.local` fájlban a `VITE_API_BASE_URL` értéke legyen `http://localhost:5121/api`.
 
-`VITE_BASE_PATH` is only needed for deployments under a subpath, such as a GitHub Pages project site.
+### 4. Tesztek
 
-## Backend setup
-
-1. Copy the environment template and fill in the values:
-
-   ```bash
-   cp backend/.env.example backend/.env
-   ```
-
-   `DATAPROTECTION_CERTIFICATE_PASSWORD` must match the password of `backend/secrets/dataprotection.pfx`. That certificate is intentionally gitignored and must be provisioned separately.
-
-2. Start the stack:
-
-   ```bash
-   docker compose -f backend/docker-compose.yml up --build
-   ```
-
-   The API listens on `http://localhost:5121` and MySQL on `127.0.0.1:3307`.
-
-### Database schema
-
-For a new database, import the canonical baseline:
-
-```bash
-mysql -h 127.0.0.1 -P 3307 -u vawe -p vawe < backend/vawes.sql
 ```
-
-The baseline already includes slugs, playlist positions and password-reset tokens. For databases created before those features, apply the additive migrations in this order:
-
-```bash
-mysql ... vawe < backend/catalog-schema.sql
-mysql ... vawe < backend/playlist-order-schema.sql
-mysql ... vawe < backend/password-reset-schema.sql
-```
-
-For databases created before the admin audit log, apply `backend/admin-audit-schema.sql`. Do not seed demo music — every catalog entry must have a real audio file.
-
-## Administrator access
-
-Administrator status is controlled by the `is_admin` database flag. The `Admin:AllowedEmails` value is retained as a bootstrap reference for the site owners, but grants and revocations made in the console take effect immediately and do not require editing configuration. Sign in at `/admin/login` to reach the console at `/admin`, which provides an overview, catalog, artist, user, playlist, upload, audit and status tabs. Links are shareable via `?tab=...`.
-
-Upload requires only an administrator session cookie — sign in at `/login` or `/admin/login` with an administrator account. No API key is needed. It is available inside the console and at the standalone `/upload.html` page.
-
-## API documentation
-
-With the API running, interactive documentation is available at `http://localhost:5121/scalar`. The raw OpenAPI document is served at `http://localhost:5121/openapi/v1.json`.
-
-## Tests
-
-```bash
 npm test
-npm run build
 dotnet test backend/Vawes.Tests/Vawes.Tests.csproj
 ```
 
-CI runs all three before deploying the static frontend to GitHub Pages.
+## Dokumentációk
 
-## Deployment
+A projekt dokumentációi a **dokumentacio** branch-ben találhatók:
 
-On every push to `release`, `.github/workflows/static.yml` builds the frontend with `VITE_BASE_PATH` and `VITE_API_BASE_URL` repository variables, copies `dist/index.html` to `dist/404.html` for SPA route fallback, and publishes `dist/` to GitHub Pages. The API is deployed separately with `backend/docker-compose.yml`.
+- **Záródolgozat:** a rendszer felépítése, használata és telepítése.
+- **Sprint prezentációk:** a haladás bemutatása sprintenként.
+- **API dokumentáció:** futó backend mellett a `/scalar` címen érhető el.
 
-## Branches
+## Közreműködés
 
-| Branch | What it holds | Paths |
-| --- | --- | --- |
-| `main` | Only this README. | `README.md` |
-| `release` | The full project at the last release; every push deploys the frontend. Tagged `vX.Y.Z`. | everything |
-| `dev` | The full project; all work happens here. | everything |
-| `backend` | Only the ASP.NET Core API, its tests and Docker setup. | `backend/Vawes/`, `backend/Vawes.Tests/`, `backend/docker-compose*.yml`, `backend/*.sh`, `.dockerignore` |
-| `frontend` | Only the React app, styles, frontend tests and the Pages workflow. | `src/`, `public/`, `tests/`, `.github/`, `index.html`, `upload.html`, `vite.config.js`, `package*.json` |
-| `adatbazis` | Only the database schema, migrations and backups. | `backend/*.sql`, `backend/migrations/`, `backups/` |
-| `dokumentacio` | Only the documentation, designs and presentations. | `docs/`, `design-previews/`, `*.pptx`, `*.docx` |
+Ha hibát találsz vagy ötleted van, nyiss egy új issue-t, vagy küldj egy pull requestet a **dev** branch-re.
 
-Every branch also has this README, `.gitignore` and `.gitattributes`.
+## Licenc
 
-The four area branches are snapshots of `dev`, split by area, with their own history. Don't merge them into `dev`. Refresh them after work on `dev`:
+Iskolai záródolgozat. Jelenleg nincs hozzá nyílt forráskódú licenc.
 
-```bash
-bash scripts/area-branches.sh   # rebuilds backend, frontend, adatbazis, dokumentacio from dev
-git push origin backend frontend adatbazis dokumentacio
-```
+## Kapcsolat
+
+Fejlesztői csapat: Hegedűs Marcell, Babák Ádám, Barna Richárd
+E-mail: hegedusm@kkszki.hu, babaka@kkszki.hu, barnar@kkszki.hu
+Konzulens: Négyesi Gábor
