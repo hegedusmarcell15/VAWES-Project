@@ -181,8 +181,10 @@ export default function AuthPage() {
                 onChange={(event) => setPassword(event.target.value)}
                 required
               />
-              <button type="button" className="auth-toggle-password" onClick={() => setVisible((value) => !value)}>
-                {visible ? t('authHidePassword') : t('authShowPassword')}
+              <button type="button" className="auth-toggle-password" aria-label={visible ? t('authHidePassword') : t('authShowPassword')} onClick={() => setVisible((value) => !value)}>
+                {/* Phones show only the eye icon, bigger screens show the text. */}
+                <span className="auth-toggle-icon"><Icon name={visible ? 'eyeOff' : 'eye'} size={20} /></span>
+                <span className="auth-toggle-text">{visible ? t('authHidePassword') : t('authShowPassword')}</span>
               </button>
             </span>
           </label>
@@ -213,8 +215,9 @@ export default function AuthPage() {
                     onChange={(event) => setConfirmPassword(event.target.value)}
                     required
                   />
-                  <button type="button" className="auth-toggle-password" onClick={() => setVisible((value) => !value)}>
-                    {visible ? t('authHidePassword') : t('authShowPassword')}
+                  <button type="button" className="auth-toggle-password" aria-label={visible ? t('authHidePassword') : t('authShowPassword')} onClick={() => setVisible((value) => !value)}>
+                    <span className="auth-toggle-icon"><Icon name={visible ? 'eyeOff' : 'eye'} size={20} /></span>
+                    <span className="auth-toggle-text">{visible ? t('authHidePassword') : t('authShowPassword')}</span>
                   </button>
                 </span>
               </label>

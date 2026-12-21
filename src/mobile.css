@@ -9,6 +9,7 @@
 .m-progress{display:none}
 .np-titlebar{display:flex; align-items:flex-start; justify-content:space-between; gap:.75rem}
 .np-titlecopy{min-width:0}
+.auth-toggle-icon{display:none}
 
 @media (max-width:720px) and (min-height:501px){
   :root{
@@ -248,6 +249,70 @@
   .np-queue-action{width:2.5rem; height:2.5rem; padding:0; justify-content:center}
   .np-queue-action span{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
   .np-volume{order:-1; flex:1 1 100%; margin:0 0 .6rem}
+}
+
+/* ==========================================================================
+   Sign-in pages on phones (login, signup, forgot password, admin login)
+   No box inside a box, big touch targets, and nothing heavy for the GPU:
+   no blurred glow circles, no glass blur behind the form.
+   ========================================================================== */
+@media (max-width:720px){
+  html .auth-page{
+    display:block; min-height:100dvh;
+    padding:calc(3.4rem + env(safe-area-inset-top)) 1.25rem calc(2rem + env(safe-area-inset-bottom));
+    /* A flat colour wash instead of the two blurred circles */
+    background:
+      radial-gradient(120% 60% at 0% 0%, color-mix(in srgb,var(--violet) 22%,transparent), transparent 70%),
+      radial-gradient(100% 50% at 100% 100%, color-mix(in srgb,var(--cyan) 14%,transparent), transparent 70%),
+      var(--app-bg);
+  }
+  html .auth-glow{display:none}
+
+  /* Header sits under the Christmas lights */
+  html .auth-header{top:calc(2.4rem + env(safe-area-inset-top)); left:1.25rem; right:1.25rem}
+  html .auth-brand{font-size:1.05rem}
+  html .auth-home{font-size:.9rem}
+
+  /* The form sits right on the page, without the glass box around it */
+  html .auth-card.glass{
+    width:100%; max-width:30rem; margin:1.6rem auto 0; padding:0;
+    border:0; border-radius:0; background:transparent; box-shadow:none;
+    -webkit-backdrop-filter:none; backdrop-filter:none;
+  }
+  html .auth-card.glass::before,html .auth-card.glass::after{display:none}
+  html .auth-mark,html .auth-eyebrow{display:none}
+  html .auth-card h1{font-size:2.1rem; font-weight:800; letter-spacing:-.02em; line-height:1.1}
+  html .auth-description{margin:.45rem 0 1.4rem; font-size:.98rem}
+
+  /* Login / Signup switch */
+  html .auth-tabs{border-radius:14px; padding:.25rem}
+  html .auth-tabs a{padding:.75rem .5rem; font-size:.95rem; font-weight:600; border-radius:11px}
+
+  /* Big fields: 52px tall, 16px text so iPhone does not zoom in */
+  html .auth-form{gap:1.05rem; margin-top:1.4rem}
+  html .auth-field{gap:.45rem; font-size:.9rem}
+  html .auth-field input{min-height:3.25rem; padding:.8rem 1rem; font-size:1rem; border-radius:14px; transition:none}
+  html .auth-password-wrap:has(.auth-toggle-icon) input{padding-right:3.4rem}
+  html .auth-toggle-password:has(.auth-toggle-icon){
+    right:.3rem; display:grid; place-items:center; width:2.75rem; height:2.75rem; padding:0; border-radius:11px;
+  }
+  html .auth-toggle-icon{display:grid}
+  html .auth-toggle-text{display:none}
+
+  /* Remember me: a bigger checkbox that is easy to hit */
+  html .auth-remember{min-height:2.75rem; font-size:.92rem}
+  html .auth-remember input{width:1.3rem; height:1.3rem}
+  html .auth-switch{font-size:.92rem}
+  html .auth-switch a{display:inline-block; padding:.35rem 0}
+
+  /* Main button: full width, 54px tall, no hover effects on touch */
+  html .auth-submit{min-height:3.4rem; margin-top:.3rem; border-radius:16px; font-size:1.05rem; transition:none}
+  html .auth-submit:hover:not(:disabled){filter:none; transform:none}
+  html .auth-submit:active:not(:disabled){opacity:.85}
+  html .auth-feedback{font-size:.9rem}
+
+  /* Confirmation code screen */
+  html .auth-form .auth-code-input{min-height:3.6rem; font-size:1.7rem}
 }
 
 /* Small phones (iPhone SE, mini): slightly smaller headings so nothing wraps. */
