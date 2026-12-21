@@ -1,0 +1,160 @@
+/* Christmas mode. Everything here only shows when html has data-theme="christmas".
+   To keep it fast, animations only use transform and opacity. */
+
+/* ---------- Glass without blur: blurring moving snow is what makes phones lag ---------- */
+html[data-theme="christmas"]{
+  --glass-blur:none;
+  --glass-bg:linear-gradient(rgba(13,26,38,.82),rgba(13,26,38,.82));
+}
+html[data-theme="christmas"] .player.glass,
+html[data-theme="christmas"] .sidebar.glass{
+  background:#0f1f2e;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+
+/* ---------- The winter night behind the app ---------- */
+.winter-night{
+  position:absolute;
+  inset:0;
+  z-index:0;
+  overflow:hidden;
+  background:linear-gradient(#0a1420,#16304a 75%,#28506e);
+  pointer-events:none;
+}
+.landscape{position:absolute; left:0; bottom:0; width:100%; height:42%}
+.hill-far{fill:#35597a}
+.hill-near{fill:#5d809c}
+.tree{fill:#12303a}
+.tree-snow{fill:#a9c3d6}
+
+/* ---------- Snow: two layers fall at different speeds while the whole thing sways ---------- */
+.snow{position:absolute; inset:0 -20px; overflow:hidden; pointer-events:none; animation:snow-sway 9s ease-in-out infinite alternate}
+.snow-layer{
+  position:absolute;
+  top:-600px;                    /* the picture is 600px tall, so it can fall by 600px and start again */
+  right:0;
+  bottom:0;
+  left:0;
+  background:url('./snow.svg');
+  animation:snow-fall 22s linear infinite;
+}
+.snow-far{opacity:.45; animation-duration:38s; background-position:170px 0}
+.snow-near{opacity:.85}
+@keyframes snow-fall{to{transform:translateY(600px)}}
+@keyframes snow-sway{from{transform:translateX(-18px)}to{transform:translateX(18px)}}
+
+/* ---------- Sign-in pages: the waves turn into snow ---------- */
+html[data-theme="christmas"] .signin-art{background:linear-gradient(#0a1420,#1d3f5e)}
+html[data-theme="christmas"] .signin .waves-back polygon{fill:rgba(140,180,210,.13)}
+html[data-theme="christmas"] .signin .waves-front polygon:nth-child(1){fill:#6f95b2}
+html[data-theme="christmas"] .signin .waves-front polygon:nth-child(2){fill:#9dbad0}
+html[data-theme="christmas"] .signin .waves-front polygon:nth-child(3){fill:#c9dbe7}
+html[data-theme="christmas"] .signin .waves-front polygon:nth-child(4){fill:#f1f6fa}
+
+/* ---------- Player: snow on top and a candy cane progress bar ---------- */
+html[data-theme="christmas"] .player.glass{overflow:visible}
+html[data-theme="christmas"] .player.glass::before{
+  content:'';
+  display:block;
+  position:absolute;
+  inset:-9px 3.5rem auto;
+  height:16px;
+  border:0;
+  border-radius:0;
+  opacity:1;
+  background:url('./snowcap.svg') center / 100% 100% no-repeat;
+  box-shadow:none;
+  pointer-events:none;
+}
+html[data-theme="christmas"] .timeline-glow,
+html[data-theme="christmas"] .m-progress::after{
+  background:repeating-linear-gradient(-45deg,#d8434e 0 6px,#fff 6px 12px);
+  box-shadow:none;
+}
+
+html[data-theme="christmas"] .np-light .snow{z-index:1}
+
+/* ---------- Home: the Christmas card ---------- */
+.xmas-card{
+  position:relative;
+  min-height:16rem;
+  margin-bottom:1.75rem;
+  padding:3.5rem 2.25rem 5rem;
+  overflow:hidden;
+  color:#fff;
+  border-radius:20px;
+  background:linear-gradient(115deg,#a3222f,#7c1826);
+}
+.xmas-card .landscape{bottom:-4rem; height:100%}
+.xmas-card g:nth-of-type(-n+2),.xmas-card g:last-of-type{display:none}   /* no trees behind the text or the number */
+.xmas-card .hill-far{fill:#611220}
+.xmas-card .hill-near{fill:#f4f1ea}
+.xmas-card .tree{fill:#1d4a3c}
+.xmas-card .tree-snow{fill:#fff}
+
+.xmas-copy{position:relative}
+.xmas-copy h2{margin:0; font-size:2.4rem; font-weight:800; letter-spacing:-.02em; line-height:1.1}
+.xmas-copy p{margin:.4rem 0 0; font-size:1rem}
+.xmas-play{
+  display:inline-flex;
+  align-items:center;
+  gap:.5rem;
+  min-height:2.75rem;
+  margin-top:1rem;
+  padding:0 1.25rem 0 1rem;
+  color:#7c1826;
+  font:inherit;
+  font-weight:700;
+  border:0;
+  border-radius:999px;
+  background:#fff;
+  cursor:pointer;
+}
+.xmas-play:hover{background:#ffe9c4}
+.xmas-play:focus-visible{outline:2px solid #fff; outline-offset:3px}
+.xmas-days{position:absolute; right:2.5rem; bottom:3.25rem; color:#ffd98a; font-size:11rem; font-weight:900; line-height:.8; letter-spacing:-.05em}
+
+/* String of lights along the top of the card. Each piece is a bit of wire with one bulb. */
+.xmas-lights{position:absolute; inset:0 0 auto; display:flex; overflow:hidden; height:2.6rem}
+.xmas-lights span{position:relative; flex:0 0 3.5rem; height:1.1rem; border-bottom:2px solid #4b0d18; border-radius:0 0 50% 50%}
+.xmas-lights span::after{
+  content:'';
+  position:absolute;
+  top:1rem;
+  left:50%;
+  width:.6rem;
+  height:.95rem;
+  margin-left:-.3rem;
+  border-radius:45% 45% 50% 50%;
+  background:var(--bulb);
+  box-shadow:0 0 12px 2px var(--bulb);
+  animation:bulb-blink 2.4s ease-in-out infinite alternate;
+}
+.xmas-lights span:nth-child(3n+1){--bulb:#ffd98a}
+.xmas-lights span:nth-child(3n+2){--bulb:#8fe0b0}
+.xmas-lights span:nth-child(3n){--bulb:#ffb3a7}
+.xmas-lights span:nth-child(even)::after{animation-delay:-2.4s}
+@keyframes bulb-blink{to{opacity:.4}}
+
+/* ---------- Phones ---------- */
+@media (max-width:720px){
+  .landscape{height:34%}
+  .snow-far{display:none}
+  html[data-theme="christmas"] .player.glass::before{inset:-6px 1.1rem auto; height:10px}
+  .discover > .xmas-card{order:0}   /* right under the page title */
+  .xmas-card{min-height:15rem; padding:3rem 1.25rem 6rem}
+  .xmas-card .landscape{bottom:-.75rem; height:6.5rem}
+  .xmas-copy h2{font-size:1.75rem}
+  .xmas-copy p{font-size:.95rem}
+  .xmas-days{right:1.25rem; bottom:3.25rem; font-size:7rem}
+  .xmas-lights span{flex-basis:2.9rem}
+}
+
+@media (max-width:360px){
+  .xmas-days{display:none}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .snow,.snow-layer,.xmas-lights span::after{animation:none}
+}

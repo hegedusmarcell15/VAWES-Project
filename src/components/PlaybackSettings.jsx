@@ -1,5 +1,6 @@
 import { CROSSFADE_MAX, usePlayerActions, usePlayerState } from '../PlayerContext.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
+import EqCurve from './EqCurve.jsx'
 import { EQ_BANDS, EQ_LIMIT, EQ_PRESETS, presetFor } from '../player/eq.js'
 
 const TEXT = {
@@ -66,6 +67,7 @@ export default function PlaybackSettings() {
       </div>
 
       <p className="appearance-label">{say('eq')}</p>
+      <EqCurve eq={eq} />
       <div className="eq-presets" role="group" aria-label={say('eq')}>
         {Object.keys(EQ_PRESETS).map((key) => (
           <button key={key} type="button" className={`chip ${preset === key ? 'on' : ''}`} aria-pressed={preset === key} onClick={() => setEq(EQ_PRESETS[key])}>

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { fetchLyrics, parseSyncedLyrics } from '../api/lyrics.js'
 import { useLanguage } from '../LanguageContext.jsx'
 import { usePlayerActions } from '../PlayerContext.jsx'
-import Icon from './Icon.jsx'
+import Icon from '../components/Icon.jsx'
+import './lyrics.css'
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 
@@ -66,12 +67,11 @@ function lineProgress(line, next, time) {
  *
  * - Reads the audio element's real currentTime every animation frame, so the
  *   wipe follows the voice instead of a coarse 4 Hz timeupdate.
- * - The active line gets a liquid gradient wipe, a soft glow and a staggered
- *   word entrance. Past/future lines blur into the background depth of field.
+ * - The active line is big and bright and fills up as it is sung.
  * - Auto-scrolls the active line to the centre, and politely pauses following
  *   for a few seconds if the listener scrolls manually.
  */
-export default function LyricsPanel({ song, elapsed, playing = false }) {
+export default function LyricsPanel({ song }) {
   const { t } = useLanguage()
   const { getPosition, seek } = usePlayerActions()
   const [lyrics, setLyrics] = useState(null)
@@ -83,11 +83,8 @@ export default function LyricsPanel({ song, elapsed, playing = false }) {
 
   const viewportRef = useRef(null)
   const lineEls = useRef([])
-  const elapsedRef = useRef(elapsed)
   const followRef = useRef(true)
   const resumeTimer = useRef(null)
-
-  elapsedRef.current = elapsed
 
   useEffect(() => {
     setLyrics(null)
@@ -123,7 +120,6 @@ export default function LyricsPanel({ song, elapsed, playing = false }) {
   }, [song])
 
   const synced = lines.length > 0
-  const sungLines = lines.filter((line) => !line.gap).length
 
   // Drive highlighting and the wipe from the real audio clock.
   useEffect(() => {
@@ -131,9 +127,10 @@ export default function LyricsPanel({ song, elapsed, playing = false }) {
 
     let frame = 0
     let lastIndex = -2
+    let lastProgress = ''
 
     const tick = () => {
-      const time = typeof getPosition === 'function' ? getPosition() : elapsedRef.current
+      const time = getPosition()
 
       let index = -1
       for (let i = lines.length - 1; i >= 0; i -= 1) {
@@ -151,8 +148,12 @@ export default function LyricsPanel({ song, elapsed, playing = false }) {
       const line = index >= 0 ? lines[index] : null
       const element = index >= 0 ? lineEls.current[index] : null
       if (line && element) {
-        const progress = lineProgress(line, lines[index + 1], time)
-        element.style.setProperty('--lp', progress.toFixed(4))
+        // Only touch the page when the wipe really moved (not while paused).
+        const progress = `${index}:${lineProgress(line, lines[index + 1], time).toFixed(3)}`
+        if (progress !== lastProgress) {
+          lastProgress = progress
+          element.style.setProperty('--lp', progress.split(':')[1])
+        }
       }
 
       frame = requestAnimationFrame(tick)
@@ -200,29 +201,10 @@ export default function LyricsPanel({ song, elapsed, playing = false }) {
     [lyrics],
   )
 
-  const status = loading
-    ? t('lyricsLoading')
-    : synced
-      ? t('lyricsSynced')
-      : lyrics?.plainLyrics
-        ? t('lyricsPlain')
-        : ''
+  const status = synced ? t('lyricsSynced') : lyrics?.plainLyrics ? t('lyricsPlain') : ''
 
   return (
-    <section
-      className={`lyrics-panel glass ${synced ? 'is-synced' : ''} ${playing ? 'is-playing' : ''}`}
-      aria-label={t('lyrics')}
-    >
-      <header className="lyrics-head">
-        <span className="lyrics-glyph" aria-hidden="true"><Icon name="text" size={15} /></span>
-        <span className="lyrics-heading">
-          <h3>{t('lyrics')}</h3>
-          {status && <small className="lyrics-sub">{status}</small>}
-        </span>
-        {synced && <span className={`lyrics-live ${playing ? 'is-on' : ''}`} aria-hidden="true" />}
-        <span className="lyrics-source">LRCLib</span>
-      </header>
-
+    <section className="lyrics-panel" aria-label={t('lyrics')}>
       {loading && (
         <div className="lyrics-skeleton" aria-hidden="true">
           {[92, 74, 84, 58].map((width, index) => (
@@ -260,7 +242,7 @@ export default function LyricsPanel({ song, elapsed, playing = false }) {
               <li
                 key={`${line.time}-${index}`}
                 ref={(element) => { lineEls.current[index] = element }}
-                className={`lyrics-line ${line.gap ? 'is-gap' : ''} ${index === activeLine ? 'is-current' : ''} ${index < activeLine ? 'is-past' : ''} ${index > activeLine + 2 ? 'is-far' : ''}`}
+                className={`lyrics-line ${line.gap ? 'is-gap' : ''} ${index === activeLine ? 'is-current' : ''} ${index < activeLine ? 'is-past' : ''}`}
               >
                 {line.gap
                   ? <span className="lyrics-dots" aria-hidden="true"><i /><i /><i /></span>
@@ -279,17 +261,6 @@ export default function LyricsPanel({ song, elapsed, playing = false }) {
               </li>
             ))}
           </ol>
-
-          <button
-            type="button"
-            className={`lyrics-follow ${followPaused ? 'is-paused' : ''}`}
-            onClick={resumeFollow}
-            aria-hidden={!followPaused}
-            tabIndex={followPaused ? 0 : -1}
-          >
-            <Icon name="arrowRight" size={12} />
-            {t('lyricsFollow')}
-          </button>
         </div>
       )}
 
@@ -301,12 +272,16 @@ export default function LyricsPanel({ song, elapsed, playing = false }) {
         </div>
       )}
 
-      {lyrics && !loading && (synced || plainParagraphs.length > 0) && (
-        <p className="lyrics-lines">
-          {synced
-            ? `${sungLines} ${sungLines === 1 ? t('lyricLine') : t('lyricLines')}`
-            : ''}
-        </p>
+      {status && !loading && (
+        <div className="lyrics-footer">
+          <p>{status} · LRCLIB</p>
+          {followPaused && (
+            <button type="button" className="lyrics-follow" onClick={resumeFollow}>
+              <Icon name="arrowRight" size={12} />
+              {t('lyricsFollow')}
+            </button>
+          )}
+        </div>
       )}
     </section>
   )

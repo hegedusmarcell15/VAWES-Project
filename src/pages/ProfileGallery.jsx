@@ -30,7 +30,6 @@ const ACCENTS = ['#7c5cff', '#2dd4ff', '#ff4fd8', '#f5c542', '#4ade80', '#ff4d5e
 const group = (key) => GROUPS.find((item) => item.key === key)
 
 const css = `
-.xmas-snow,.xmas-lights{display:none!important}
 .pgal{min-height:100vh;padding:28px 32px 80px;color:#e7eef0;font-family:"Segoe UI",system-ui,sans-serif}
 .pgal[data-tone=dark]{background:radial-gradient(60vw 50vh at 12% 8%,color-mix(in srgb,var(--pf-accent) 20%,transparent),transparent 70%),#12161f}
 .pgal[data-tone=light]{background:#eef1f6;color:#1b2030}

@@ -2,11 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../AuthContext.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
-import Icon from '../components/Icon.jsx'
+import AuthLayout from '../components/AuthLayout.jsx'
 import ConfirmCodeForm from '../components/ConfirmCodeForm.jsx'
+import PasswordField from '../components/PasswordField.jsx'
 import TurnstileWidget from '../components/TurnstileWidget.jsx'
 import { apiGet } from '../api/client.js'
-import '../auth.css'
+
+// At least 10 characters with a lowercase letter, an uppercase letter and a number.
+const PASSWORD_PATTERN = '(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{10,128}'
 
 function passwordScore(password) {
   return [
@@ -96,32 +99,18 @@ export default function AuthPage() {
   }
 
   return (
-    <main className="auth-page">
-      <div className="auth-glow auth-glow-violet" aria-hidden="true" />
-      <div className="auth-glow auth-glow-cyan" aria-hidden="true" />
-      <header className="auth-header">
-        <Link className="auth-brand" to="/" aria-label={`VAWES ${t('home')}`}>VAWES</Link>
-        <Link className="auth-home" to="/">{t('home')}</Link>
-      </header>
-      <section className="auth-card glass" aria-labelledby="auth-title">
-        <div className="auth-mark"><Icon name="user" size={22} /></div>
-        <p className="auth-eyebrow">VAWES / ACCOUNT</p>
-        <h1 id="auth-title">{isRegister ? t('authRegisterTitle') : t('authLoginTitle')}</h1>
-        <p className="auth-description">{t('authWelcome')}</p>
-
-        <div className="auth-tabs" role="tablist" aria-label={t('account')}>
-          <Link to="/login" role="tab" aria-selected={!isRegister} className={!isRegister ? 'active' : ''}>{t('authLogin')}</Link>
-          <Link to="/register" role="tab" aria-selected={isRegister} className={isRegister ? 'active' : ''}>{t('authRegister')}</Link>
-        </div>
-
-        {pendingEmail ? (
-          <ConfirmCodeForm
-            email={pendingEmail}
-            rememberMe={rememberMe}
-            onConfirmed={() => navigate('/', { replace: true })}
-            onBack={() => setPendingEmail('')}
-          />
-        ) : (
+    <AuthLayout
+      title={isRegister ? t('authRegisterTitle') : t('authLoginTitle')}
+      text={isRegister ? '' : t('authWelcome')}
+    >
+      {pendingEmail ? (
+        <ConfirmCodeForm
+          email={pendingEmail}
+          rememberMe={rememberMe}
+          onConfirmed={() => navigate('/', { replace: true })}
+          onBack={() => setPendingEmail('')}
+        />
+      ) : (
         <form className="auth-form" onSubmit={handleSubmit}>
           {isRegister ? (
             <>
@@ -167,27 +156,17 @@ export default function AuthPage() {
             </label>
           )}
 
-          <label className="auth-field">
-            <span>{t('authPassword')}</span>
-            <span className="auth-password-wrap">
-              <input
-                type={visible ? 'text' : 'password'}
-                name="password"
-                autoComplete={isRegister ? 'new-password' : 'current-password'}
-                minLength={isRegister ? 10 : 1}
-                maxLength={128}
-                pattern={isRegister ? '(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{10,128}' : undefined}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-              />
-              <button type="button" className="auth-toggle-password" aria-label={visible ? t('authHidePassword') : t('authShowPassword')} onClick={() => setVisible((value) => !value)}>
-                {/* Phones show only the eye icon, bigger screens show the text. */}
-                <span className="auth-toggle-icon"><Icon name={visible ? 'eyeOff' : 'eye'} size={20} /></span>
-                <span className="auth-toggle-text">{visible ? t('authHidePassword') : t('authShowPassword')}</span>
-              </button>
-            </span>
-          </label>
+          <PasswordField
+            label={t('authPassword')}
+            name="password"
+            autoComplete={isRegister ? 'new-password' : 'current-password'}
+            minLength={isRegister ? 10 : 1}
+            pattern={isRegister ? PASSWORD_PATTERN : undefined}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            visible={visible}
+            onToggle={() => setVisible(!visible)}
+          />
 
           {isRegister && (
             <>
@@ -201,40 +180,30 @@ export default function AuthPage() {
                 </div>
                 <small>{t('authPasswordRule')}</small>
               </div>
-              <label className="auth-field">
-                <span>{t('authConfirmPassword')}</span>
-                <span className="auth-password-wrap">
-                  <input
-                    type={visible ? 'text' : 'password'}
-                    name="confirm-password"
-                    autoComplete="new-password"
-                    minLength={10}
-                    maxLength={128}
-                    pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{10,128}"
-                    value={confirmPassword}
-                    onChange={(event) => setConfirmPassword(event.target.value)}
-                    required
-                  />
-                  <button type="button" className="auth-toggle-password" aria-label={visible ? t('authHidePassword') : t('authShowPassword')} onClick={() => setVisible((value) => !value)}>
-                    <span className="auth-toggle-icon"><Icon name={visible ? 'eyeOff' : 'eye'} size={20} /></span>
-                    <span className="auth-toggle-text">{visible ? t('authHidePassword') : t('authShowPassword')}</span>
-                  </button>
-                </span>
-              </label>
+              <PasswordField
+                label={t('authConfirmPassword')}
+                name="confirm-password"
+                autoComplete="new-password"
+                minLength={10}
+                pattern={PASSWORD_PATTERN}
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+                visible={visible}
+                onToggle={() => setVisible(!visible)}
+              />
             </>
           )}
 
           {!isRegister && (
-            <label className="auth-remember">
-              <input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} />
-              <span>{t('authRememberMe')}</span>
-            </label>
+            <div className="signin-options">
+              <label className="auth-remember">
+                <input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} />
+                <span>{t('authRememberMe')}</span>
+              </label>
+              <Link to="/forgot-password">{t('forgotTitle')}</Link>
+            </div>
           )}
-            {!isRegister && (
-              <p className="auth-switch" style={{ margin: 0, textAlign: 'right' }}>
-                <Link to="/forgot-password">{t('forgotTitle')}</Link>
-              </p>
-            )}
+
           {isRegister && (
             <>
               <div className="auth-trap" aria-hidden="true">
@@ -257,18 +226,15 @@ export default function AuthPage() {
             {busy ? '…' : isRegister ? t('authRegister') : t('authLogin')}
           </button>
         </form>
-        )}
+      )}
 
-        <p className="auth-switch">
+      <div className="signin-footer">
+        <p>
           {isRegister ? t('authHaveAccount') : t('authNeedAccount')}{' '}
           <Link to={isRegister ? '/login' : '/register'}>{isRegister ? t('authLogin') : t('authRegister')}</Link>
         </p>
-        {!isRegister && (
-          <p className="auth-switch">
-            <Link to="/admin/login">{t('adminPortalLink')}</Link>
-          </p>
-        )}
-      </section>
-    </main>
+        {!isRegister && <p><Link to="/admin/login">{t('adminPortalLink')}</Link></p>}
+      </div>
+    </AuthLayout>
   )
 }

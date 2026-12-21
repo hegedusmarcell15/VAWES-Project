@@ -1,0 +1,81 @@
+/* Lyrics in the full-screen player (LyricsPanel.jsx). Click a line to jump there. */
+
+.lyrics-panel{display:flex; flex:1; flex-direction:column; min-height:0}
+.lyrics-viewport{
+  position:relative;
+  flex:1;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(transparent,#000 14%,#000 82%,transparent);
+  mask-image:linear-gradient(transparent,#000 14%,#000 82%,transparent);
+}
+.lyrics-viewport::-webkit-scrollbar{display:none}
+.lyrics-list{margin:0; padding:35vh .75rem 35vh 0; list-style:none} /* room, so the first and last line can stand in the middle too */
+.lyrics-line{
+  padding:.5rem 0;
+  font-size:clamp(1.6rem,2.7vw,2.6rem);
+  font-weight:800;
+  line-height:1.18;
+  letter-spacing:-.025em;
+  opacity:.55;
+  transform:scale(.94);
+  transform-origin:left center;
+  transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .45s;
+}
+.lyrics-line.is-past{opacity:.38}
+.lyrics-line.is-current{opacity:1; transform:none}
+.np .lyrics-text{display:inline; padding:0; text-align:left; letter-spacing:inherit}
+/* --lp goes from 0 to 1 while the line is sung. */
+.np .lyrics-line.is-current .lyrics-text{
+  color:transparent;
+  background:linear-gradient(90deg,
+    var(--app-ink) calc(var(--lp,0) * 100% - 3%),
+    color-mix(in srgb,var(--app-ink) 48%,transparent) calc(var(--lp,0) * 100% + 3%));
+  -webkit-background-clip:text;
+  background-clip:text;
+}
+
+/* A break without singing: three dots. */
+.lyrics-dots{display:inline-flex; gap:.45rem}
+.lyrics-dots i{width:.6rem; height:.6rem; border-radius:50%; background:currentColor}
+.is-current .lyrics-dots i{animation:lyrics-dot 1.8s ease-in-out infinite}
+.is-current .lyrics-dots i:nth-child(2){animation-delay:.2s}
+.is-current .lyrics-dots i:nth-child(3){animation-delay:.4s}
+@keyframes lyrics-dot{50%{opacity:.35; transform:scale(.75)}}
+
+/* The row under the lyrics. "Follow" shows after you scroll by hand. */
+.lyrics-footer{display:flex; align-items:center; justify-content:space-between; min-height:2.75rem}
+.lyrics-footer p{margin:0; color:var(--quiet); font-size:.8rem}
+.np .lyrics-follow{
+  display:flex;
+  align-items:center;
+  gap:.4rem;
+  min-height:2.75rem;
+  padding:0 1.1rem;
+  font-size:.88rem;
+  font-weight:600;
+  border:1px solid var(--pane-rim);
+  border-radius:999px;
+  background:var(--pane);
+  box-shadow:var(--pane-light);
+  animation:np-fade .2s;
+}
+.lyrics-follow .icon{transform:rotate(90deg)}
+
+.lyrics-plain{flex:1; min-height:0; padding:1rem .75rem; overflow-y:auto; font-size:1.05rem; line-height:1.65}
+.lyrics-plain p{margin:0 0 1rem; white-space:pre-wrap}
+.lyrics-empty,.lyrics-instrumental{display:flex; align-items:center; gap:.75rem; padding:2rem .75rem; color:var(--quiet)}
+
+.lyrics-skeleton{display:grid; gap:1rem; padding:2rem .75rem}
+.lyrics-skeleton span{height:1.4rem; border-radius:6px; background:var(--line); animation:lyrics-dot 1.4s ease-in-out infinite}
+
+.lyrics-wave{display:flex; align-items:center; gap:3px; height:1.2rem}
+.lyrics-wave i{width:3px; height:100%; border-radius:3px; background:currentColor; animation:lyrics-bar 1.1s ease-in-out infinite}
+@keyframes lyrics-bar{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+
+@media (prefers-reduced-motion:reduce){
+  .lyrics-line{transition:none}
+  .lyrics-dots i,.lyrics-skeleton span,.lyrics-wave i{animation:none}
+}

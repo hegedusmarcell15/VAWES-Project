@@ -89,8 +89,8 @@ export default function SoundWave({ playing }) {
 
       layers.forEach((layer, layerIndex) => {
         const points = []
-        for (let x = 0; x <= width; x += 3) {
-          const nx = x / width
+        for (let x = 0; x <= width + 8; x += 8) {
+          const nx = Math.min(1, x / width)
           const envelope = Math.pow(Math.sin(Math.PI * nx), 1.4)
           const primary = Math.sin(nx * TAU * layer.freq + phase * layer.speed + layer.offset)
           const harmonic = Math.sin(
@@ -117,23 +117,20 @@ export default function SoundWave({ playing }) {
           context.fill()
         }
 
+        // A wide faint line under a thin bright one looks like a glow and is much cheaper than shadowBlur.
         context.beginPath()
-        points.forEach(([x, y], index) => {
-          if (index === 0) context.moveTo(x, y)
-          else context.lineTo(x, y)
-        })
-        context.globalAlpha = layer.alpha * (0.35 + level * 0.65)
+        points.forEach(([x, y]) => context.lineTo(x, y))
         context.strokeStyle = layer.color
-        context.lineWidth = layer.line
         context.lineJoin = 'round'
-        context.lineCap = 'round'
-        context.shadowColor = layer.color
-        context.shadowBlur = 8 + level * 12
+        const alpha = layer.alpha * (0.35 + level * 0.65)
+        context.globalAlpha = alpha * 0.25
+        context.lineWidth = layer.line * 5
+        context.stroke()
+        context.globalAlpha = alpha
+        context.lineWidth = layer.line
         context.stroke()
       })
 
-      context.globalAlpha = 1
-      context.shadowBlur = 0
       context.restore()
     }
 
@@ -141,7 +138,12 @@ export default function SoundWave({ playing }) {
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect()
-      if (!rect.width || !rect.height) return
+      if (!rect.width || !rect.height) {
+        // Hidden (the phone layout has no wave), so there is nothing to draw.
+        width = 0
+        stop()
+        return
+      }
       const dpr = Math.min(2, window.devicePixelRatio || 1)
       width = rect.width
       height = rect.height
@@ -154,6 +156,11 @@ export default function SoundWave({ playing }) {
 
     const tick = (time) => {
       if (!running) return
+      // 30 frames a second is plenty for a slow wave.
+      if (time - lastTime < 30) {
+        frame = window.requestAnimationFrame(tick)
+        return
+      }
       const delta = lastTime ? Math.min(64, time - lastTime) : 16
       lastTime = time
       paint(delta, true)
@@ -166,7 +173,7 @@ export default function SoundWave({ playing }) {
     }
 
     const start = () => {
-      if (running || reduced || document.hidden) return
+      if (running || reduced || !width || document.hidden) return
       running = true
       lastTime = 0
       frame = window.requestAnimationFrame(tick)
@@ -198,7 +205,10 @@ export default function SoundWave({ playing }) {
       }
     }
 
-    const resizeObserver = new ResizeObserver(resize)
+    const resizeObserver = new ResizeObserver(() => {
+      resize()
+      start()
+    })
     resizeObserver.observe(canvas)
 
     const themeObserver = new MutationObserver(() => {

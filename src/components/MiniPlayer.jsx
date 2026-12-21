@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { usePlayerActions, usePlayerState } from '../PlayerContext.jsx'
+import { usePlayerActions, usePlayerState, usePlayerTime } from '../PlayerContext.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import { fmt } from '../catalogUtils.js'
 import { resolveCoverSrc } from './Cover.jsx'
@@ -38,7 +38,8 @@ function dressWindow(target) {
 }
 
 function MiniView() {
-  const { current, playing, elapsed, duration } = usePlayerState()
+  const { current, playing, duration } = usePlayerState()
+  const { elapsed } = usePlayerTime()
   const { toggle, next, prev, seek } = usePlayerActions()
   const { t } = useLanguage()
   if (!current) return null

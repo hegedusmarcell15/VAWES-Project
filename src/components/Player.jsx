@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import { usePlayerActions, usePlayerState } from '../PlayerContext.jsx'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import { usePlayerActions, usePlayerState, usePlayerTime } from '../PlayerContext.jsx'
 import { fmt } from '../catalogUtils.js'
 import { useCatalog } from '../CatalogContext.jsx'
 import Cover from './Cover.jsx'
@@ -7,17 +8,57 @@ import { useLanguage } from '../LanguageContext.jsx'
 import Icon from './Icon.jsx'
 import { AlbumLink, ArtistLink } from './TrackLinks.jsx'
 import SoundWave from './SoundWave.jsx'
-import NowPlaying from './NowPlaying.jsx'
 import MiniPlayer from './MiniPlayer.jsx'
 import { toast } from '../toast.js'
 
+// The full-screen player is downloaded the first time it is opened.
+const NowPlaying = lazy(() => import('../nowplaying/NowPlaying.jsx'))
+
+/** The times and the progress line. The only part of the bar that redraws while music plays. */
+function PlayerProgress() {
+  const { current, playing, duration } = usePlayerState()
+  const { elapsed } = usePlayerTime()
+  const { seek } = usePlayerActions()
+  const total = duration || current.duration_sec
+  const percent = duration ? Math.min(100, (elapsed / duration) * 100) : 0
+
+  return (
+    <>
+      {/* Phone layout: a thin line along the bottom of the mini player shows the progress. */}
+      <span className="m-progress" style={{ '--progress': `${percent}%` }} aria-hidden="true" />
+      <div className="progress">
+        <span>{fmt(elapsed)}</span>
+        <div className={`timeline-shell ${playing ? 'is-playing' : ''}`} style={{ '--progress': `${percent}%` }}>
+          <span className="timeline-glow" aria-hidden="true" />
+          <input
+            className="timeline"
+            type="range"
+            min="0"
+            max={total}
+            step="1"
+            value={Math.min(elapsed, total)}
+            onChange={(event) => seek(event.target.value)}
+            aria-label={`${current.title} progress`}
+          />
+        </div>
+        <span>{fmt(total)}</span>
+      </div>
+    </>
+  )
+}
+
 export default function Player() {
   const { catalog, favorites, toggleFavorite } = useCatalog()
-  const { current, playing, elapsed, duration, volume, muted, status, shuffle, repeat, queue } = usePlayerState()
-  const { toggle, seek, next, prev, changeVolume, toggleMute, toggleShuffle, cycleRepeat } = usePlayerActions()
+  const { current, playing, volume, muted, status, shuffle, repeat, queue } = usePlayerState()
+  const { toggle, next, prev, changeVolume, toggleMute, toggleShuffle, cycleRepeat } = usePlayerActions()
   const [playStyle, setPlayStyle] = useState(() => localStorage.getItem('vawes-play-style') ?? 'prism')
   const [panelOpen, setPanelOpen] = useState(false)
   const { t } = useLanguage()
+  const { pathname } = useLocation()
+  const closePanel = useCallback(() => setPanelOpen(false), [])
+
+  // Opening an artist or album page from the full-screen player closes it.
+  useEffect(() => { setPanelOpen(false) }, [pathname])
 
   useEffect(() => {
     const updateStyle = (event) => setPlayStyle(event.detail)
@@ -53,7 +94,6 @@ export default function Player() {
   if (!current) return null
 
   const color = catalog.playlists.find((p) => String(p.id) === String(current.playlist))?.color ?? 'violet'
-  const pct = duration ? Math.min(100, (elapsed / duration) * 100) : 0
   const repeatLabel = repeat === 'one' ? t('repeatOne') : repeat === 'all' ? t('repeatAll') : t('repeatOff')
   const playbackMessage = status === 'loading'
     ? t('audioLoading')
@@ -68,9 +108,7 @@ export default function Player() {
   return (
     <>
       <footer className="player glass">
-        <SoundWave playing={playing} />
-        {/* Phone layout: a thin line along the bottom of the mini player shows the progress. */}
-        <span className="m-progress" style={{ '--progress': `${pct}%` }} aria-hidden="true" />
+        <SoundWave playing={playing && !panelOpen} />
         <button
           className="track-info"
           type="button"
@@ -107,23 +145,7 @@ export default function Player() {
           </button>
           <MiniPlayer />
         </div>
-        <div className="progress">
-          <span>{fmt(elapsed)}</span>
-          <div className={`timeline-shell ${playing ? 'is-playing' : ''}`} style={{ '--progress': `${pct}%` }}>
-            <span className="timeline-glow" aria-hidden="true" />
-            <input
-              className="timeline"
-              type="range"
-              min="0"
-              max={duration || current.duration_sec}
-              step="1"
-              value={Math.min(elapsed, duration || current.duration_sec)}
-              onChange={(event) => seek(event.target.value)}
-              aria-label={`${current.title} progress`}
-            />
-          </div>
-          <span>{fmt(duration || current.duration_sec)}</span>
-        </div>
+        <PlayerProgress />
         <div className="volume-control">
           <button aria-label={muted || volume === 0 ? t('unmute') : t('mute')} onClick={toggleMute}>
             <Icon name={muted || volume === 0 ? 'volumeMuted' : 'volume'} />
@@ -139,7 +161,11 @@ export default function Player() {
           />
         </div>
       </footer>
-      <NowPlaying open={panelOpen} onClose={() => setPanelOpen(false)} playStyle={playStyle} />
+      {panelOpen && (
+        <Suspense fallback={null}>
+          <NowPlaying onClose={closePanel} playStyle={playStyle} />
+        </Suspense>
+      )}
     </>
   )
 }

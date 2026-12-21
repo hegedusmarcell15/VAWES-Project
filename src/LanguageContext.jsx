@@ -155,7 +155,7 @@ const translations = {
     shortcutSeekLong: 'Ugrás 30 másodpercet', shortcutVolume: 'Hangerő', shortcutNextPrev: 'Következő / előző', shortcutJump: 'Ugrás a szám %-ára', shortcutQueue: 'Sor megnyitása', shortcutFavorite: 'Kedvenc váltása',
     queue: 'Lejátszási sor', nowPlaying: 'Most szól', openNowPlaying: 'Most szóló nézet megnyitása', upNext: 'Következik', clearUpcoming: 'Következők törlése', shuffleQueue: 'Sor keverése',
     queueEmpty: 'A sor végére értél. Válassz egy másik számot vagy listát.', removeFromQueue: 'Eltávolítás a sorból',
-    lyrics: 'Szöveges', lyricsLoading: 'Szöveges betöltése…', lyricsNotFound: 'Nincs szöveges ehhez a számhoz.', lyricLine: 'sor', lyricLines: 'sora',
+    lyrics: 'Dalszöveg', lyricsLoading: 'Dalszöveg betöltése…', lyricsNotFound: 'Ehhez a számhoz nincs dalszöveg.', lyricLine: 'sor', lyricLines: 'sora',
     lyricsSynced: 'Élő szinkron', lyricsPlain: 'Csak szöveg', lyricsInstrumental: 'Instrumentális', lyricsFollow: 'Követés',
     exportJson: 'Exportálás', exportText: 'Szöveg exportálása', importPlaylist: 'Importálás', importing: 'Importálás…',
     importDone: (count) => `Importált lista ${count} számmal.`,

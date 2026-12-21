@@ -5,31 +5,24 @@ import Player from './Player.jsx'
 import Toaster from './Toaster.jsx'
 import FollowAlongBar from './FollowAlongBar.jsx'
 import ShareListeningToggle from './ShareListeningToggle.jsx'
-import CoverBackdrop, { CoverBackdropSwitch } from './CoverBackdrop.jsx'
-import PlaybackSettings from './PlaybackSettings.jsx'
+import CoverBackdrop from './CoverBackdrop.jsx'
+import ChristmasScene from '../christmas/ChristmasScene.jsx'
+import SettingsModal from './SettingsModal.jsx'
 import { useCatalog } from '../CatalogContext.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import Icon from './Icon.jsx'
-import ColorPicker from './ColorPicker.jsx'
 import { useAuth } from '../AuthContext.jsx'
-import { isAllowedAdmin } from '../adminAccess.js'
 import { useTheme } from '../ThemeContext.jsx'
-import { usePlayerActions, usePlayerState } from '../PlayerContext.jsx'
-import { fmtClock } from '../catalogUtils.js'
+import { isAllowedAdmin } from '../adminAccess.js'
 import { toast } from '../toast.js'
 import { clearProfileImage, imageProblem, shrinkImage, uploadProfileImage } from '../api/profile.js'
 import { SongDragProvider, useDropTarget } from '../drag/SongDrag.jsx'
-
-const SLEEP_OPTIONS = [0, 15, 30, 60]
-const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5]
 
 export default function Layout() {
   const { catalog, status, error } = useCatalog()
   const { user, logout, refreshUser } = useAuth()
   const { language, setLanguage, t, playlistName } = useLanguage()
-  const { theme, setTheme, customTheme, updateCustomColor, themes, christmas, setChristmas } = useTheme()
-  const { speed, sleepMinutes, sleepRemaining, resume } = usePlayerState()
-  const { setSpeed, setSleepTimer, setResume } = usePlayerActions()
+  const { christmas } = useTheme()
   const navigate = useNavigate()
   const location = useLocation()
   const navigationType = useNavigationType()
@@ -43,9 +36,8 @@ export default function Layout() {
   const avatar = user?.avatarUrl ? resolveCoverSrc(user.avatarUrl) : (user ? legacyAvatar : '')
   const [avatarError, setAvatarError] = useState('')
   const [profileError, setProfileError] = useState('')
-  const [appearanceOpen, setAppearanceOpen] = useState(false)
-  const [shortcutsOpen, setShortcutsOpen] = useState(false)
-  const [playStyle, setPlayStyle] = useState(() => localStorage.getItem('vawes-play-style') ?? 'prism')
+  // The open settings tab: 'appearance', 'playback' or 'shortcuts'. Empty means closed.
+  const [settingsTab, setSettingsTab] = useState('')
   const [online, setOnline] = useState(() => navigator.onLine !== false)
   const languageRef = useRef(null)
   const profileRef = useRef(null)
@@ -123,7 +115,7 @@ export default function Layout() {
   }
 
   useEffect(() => {
-    const openShortcuts = () => setShortcutsOpen(true)
+    const openShortcuts = () => setSettingsTab('shortcuts')
     const focusSearch = () => {
       navigate('/kereses')
       window.setTimeout(() => window.dispatchEvent(new CustomEvent('vawes-focus-search-input')), 120)
@@ -136,12 +128,6 @@ export default function Layout() {
     }
   }, [navigate])
 
-  const choosePlayStyle = (next) => {
-    setPlayStyle(next)
-    localStorage.setItem('vawes-play-style', next)
-    window.dispatchEvent(new CustomEvent('vawes-play-style-change', { detail: next }))
-  }
-
   useEffect(() => {
     const closeLanguageMenu = (event) => {
       if (!languageRef.current?.contains(event.target)) setLanguageOpen(false)
@@ -152,8 +138,7 @@ export default function Layout() {
       if (event.key === 'Escape') {
         setLanguageOpen(false)
         setProfileOpen(false)
-        setAppearanceOpen(false)
-        setShortcutsOpen(false)
+        setSettingsTab('')
         setProfileSettingsOpen(false)
       }
     }
@@ -247,16 +232,15 @@ export default function Layout() {
     }
   }, [location.pathname, location.search])
 
-  const chooseSleepTimer = (minutes) => {
-    setSleepTimer(minutes)
-    toast(minutes ? t('sleepSet', minutes) : t('sleepCleared'))
-  }
-
   return (
     <SongDragProvider>
     <div className="app">
-      <div className="blob b1" /><div className="blob b2" /><div className="blob b3" />
-      <CoverBackdrop />
+      {christmas ? <ChristmasScene /> : (
+        <>
+          <div className="blob b1" /><div className="blob b2" /><div className="blob b3" />
+          <CoverBackdrop />
+        </>
+      )}
       <div className="main">
         <aside className="sidebar glass">
           <div className="brand">VAWES</div>
@@ -316,16 +300,12 @@ export default function Layout() {
                 {user ? (
                   <>
                     <Link className="profile-option" role="menuitem" to={`/u/${user?.id}`} onClick={() => setProfileOpen(false)}><Icon name="user" size={15} /><span>{t('viewProfile')}</span></Link>
-                    {[
-                      ['settings', 'preferences'],
-                    ].map(([icon, label]) => (
-                      <button key={label} type="button" className="profile-option" role="menuitem" onClick={() => {
-                        setProfileOpen(false)
-                        if (label === 'preferences') setAppearanceOpen(true)
-                      }}>
-                        <Icon name={icon} size={15} /><span>{t(label)}</span>
-                      </button>
-                    ))}
+                    <button type="button" className="profile-option" role="menuitem" onClick={() => {
+                      setProfileOpen(false)
+                      setSettingsTab('appearance')
+                    }}>
+                      <Icon name="settings" size={15} /><span>{t('preferences')}</span>
+                    </button>
                     <button type="button" className="profile-option profile-signout" role="menuitem" onClick={handleSignOut}>
                       <Icon name="logout" size={15} /><span>{t('signOut')}</span>
                     </button>
@@ -372,162 +352,7 @@ export default function Layout() {
       </div>
       <FollowAlongBar />
       <Player />
-      {appearanceOpen && (
-        <div className="appearance-backdrop" role="presentation" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setAppearanceOpen(false)
-        }}>
-          <section className="appearance-modal glass" role="dialog" aria-modal="true" aria-labelledby="appearance-title">
-            <div className="appearance-heading">
-              <div><p className="eyebrow">{t('preferences')}</p><h2 id="appearance-title">{t('appearance')}</h2></div>
-              <button className="appearance-close" type="button" aria-label={t('close')} onClick={() => setAppearanceOpen(false)}><Icon name="close" size={17} /></button>
-            </div>
-            <p className="appearance-copy">{t('appearanceDescription')}</p>
-            <CoverBackdropSwitch />
-            <div className="appearance-row xmas-row">
-              <span><strong>🎄 {t('christmasMode')}</strong><small>{t('christmasModeDescription')}</small></span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={christmas}
-                aria-label={t('christmasMode')}
-                className={`switch ${christmas ? 'on' : ''}`}
-                onClick={() => {
-                  setChristmas(!christmas)
-                  if (!christmas) toast(t('christmasOn'))
-                }}
-              >
-                <span className="switch-thumb" />
-              </button>
-            </div>
-            {christmas && <p className="appearance-copy xmas-note">{t('christmasThemeNote')}</p>}
-            <div className="theme-grid">
-              {Object.entries(themes).map(([id, option]) => (
-                <button
-                  key={id}
-                  type="button"
-                  className={`theme-option ${theme === id ? 'selected' : ''}`}
-                  onClick={() => setTheme(id)}
-                >
-                  <span className="theme-preview" style={{ '--theme-bg': option.background, '--theme-violet': option.palette.violet, '--theme-cyan': option.palette.cyan, '--theme-pink': option.palette.pink }} />
-                  <span>{t(option.labelKey)}</span>
-                  {theme === id && <span className="theme-check"><Icon name="check" size={14} /></span>}
-                </button>
-              ))}
-              <button
-                type="button"
-                className={`theme-option ${theme === 'custom' ? 'selected' : ''}`}
-                onClick={() => setTheme('custom')}
-              >
-                <span className="theme-preview" style={{ '--theme-bg': customTheme.background, '--theme-violet': customTheme.violet, '--theme-cyan': customTheme.cyan, '--theme-pink': customTheme.pink }} />
-                <span>{t('customTheme')}</span>
-                {theme === 'custom' && <span className="theme-check"><Icon name="check" size={14} /></span>}
-              </button>
-            </div>
-            <div className="custom-colors">
-              <p className="appearance-label">{t('customColors')}</p>
-              <ColorPicker
-                colors={[
-                  { key: 'background', label: t('backgroundColor'), value: customTheme.background },
-                  { key: 'violet', label: t('primaryColor'), value: customTheme.violet },
-                  { key: 'cyan', label: t('secondaryColor'), value: customTheme.cyan },
-                  { key: 'pink', label: t('accentColor'), value: customTheme.pink },
-                ]}
-                onChange={updateCustomColor}
-              />
-            </div>
-            <div className="play-style-section">
-              <p className="appearance-label">{t('playButtonStyle')}</p>
-              <div className="play-style-grid">
-                {[
-                  ['prism', t('stylePrism')],
-                  ['halo', t('styleHalo')],
-                  ['solid', t('styleSolid')],
-                  ['minimal', t('styleMinimal')],
-                ].map(([id, label]) => (
-                  <button key={id} type="button" className={`play-style-option ${playStyle === id ? 'selected' : ''}`} onClick={() => choosePlayStyle(id)}>
-                    <span className={`style-swatch play-style-${id}`}><Icon name="play" size={11} /></span><span>{label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="playback-settings">
-              <p className="appearance-label">{t('playbackSpeed')}</p>
-              <div className="speed-grid">
-                {SPEED_OPTIONS.map((option) => (
-                  <button key={option} type="button" className={`speed-option ${speed === option ? 'selected' : ''}`} onClick={() => setSpeed(option)}>{option}×</button>
-                ))}
-              </div>
-              <p className="appearance-label sleep-label">{t('sleepTimer')}</p>
-              <div className="speed-grid">
-                {SLEEP_OPTIONS.map((minutes) => (
-                  <button
-                    key={minutes}
-                    type="button"
-                    className={`speed-option ${(minutes === 0 ? !sleepMinutes : sleepMinutes === minutes) ? 'selected' : ''}`}
-                    onClick={() => chooseSleepTimer(minutes)}
-                  >
-                    {minutes === 0 ? t('off') : `${minutes} ${t('minutesShort')}`}
-                  </button>
-                ))}
-              </div>
-              {sleepRemaining > 0 && <p className="sleep-remaining" role="status">{t('sleepEndsIn')} {fmtClock(sleepRemaining)}</p>}
-            </div>
-            <PlaybackSettings />
-            <div className="appearance-row resume-row">
-              <span><strong>{t('resumePlayback')}</strong><small>{t('resumePlaybackDescription')}</small></span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={resume}
-                aria-label={t('resumePlayback')}
-                className={`switch ${resume ? 'on' : ''}`}
-                onClick={() => setResume(!resume)}
-              >
-                <span className="switch-thumb" />
-              </button>
-            </div>
-            <button type="button" className="appearance-link" onClick={() => { setAppearanceOpen(false); setShortcutsOpen(true) }}>
-              <Icon name="queue" size={15} /><span>{t('keyboardShortcuts')}</span>
-            </button>
-            <div className="appearance-row"><span><strong>{t('glassIntensity')}</strong><small>{t('glassIntensityDescription')}</small></span><span className="appearance-badge">{t('active')}</span></div>
-          </section>
-        </div>
-      )}
-      {shortcutsOpen && (
-        <div className="appearance-backdrop" role="presentation" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setShortcutsOpen(false)
-        }}>
-          <section className="appearance-modal shortcuts-modal glass" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
-            <div className="appearance-heading">
-              <div><p className="eyebrow">{t('preferences')}</p><h2 id="shortcuts-title">{t('keyboardShortcuts')}</h2></div>
-              <button className="appearance-close" type="button" aria-label={t('close')} onClick={() => setShortcutsOpen(false)}><Icon name="close" size={17} /></button>
-            </div>
-            <p className="appearance-copy">{t('shortcutsDescription')}</p>
-            <div className="shortcut-list">
-              {[
-                [['Space'], t('shortcutPlayPause')],
-                [['←', '→'], t('shortcutSeek')],
-                [['Shift', '←', '→'], t('shortcutSeekLong')],
-                [['↑', '↓'], t('shortcutVolume')],
-                [['N', 'P'], t('shortcutNextPrev')],
-                [['M'], t('shortcutMute')],
-                [['S'], t('shortcutShuffle')],
-                [['R'], t('shortcutRepeat')],
-                [['0', '–', '9'], t('shortcutJump')],
-                [['Q'], t('shortcutQueue')],
-                [['F'], t('shortcutFavorite')],
-                [['/'], t('shortcutSearch')],
-                [['?'], t('shortcutHelp')],
-              ].map(([keys, label]) => (
-                <div className="shortcut-row" key={label}>
-                  <span>{label}</span>
-                  <span className="shortcut-keys">{keys.map((key) => <kbd key={key}>{key}</kbd>)}</span>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
-      )}
+      {settingsTab && <SettingsModal tab={settingsTab} onTabChange={setSettingsTab} onClose={() => setSettingsTab('')} />}
       {profileSettingsOpen && (
         <div className="appearance-backdrop" role="presentation" onMouseDown={(event) => {
           if (event.target === event.currentTarget) setProfileSettingsOpen(false)

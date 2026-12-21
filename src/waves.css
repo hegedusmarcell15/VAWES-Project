@@ -1,0 +1,17 @@
+/* The VAWES waves (components/Waves.jsx).
+   The picture is twice as wide as its parent. Moving it by half looks endless. */
+.waves{
+  position:absolute;
+  top:0;
+  left:0;
+  width:200%;
+  height:calc(100% + 3px);   /* the bottom edge stays out of sight */
+  pointer-events:none;
+  animation:waves-move 40s linear infinite;
+}
+.waves-front{animation-duration:24s}
+@keyframes waves-move{to{transform:translateX(-50%)}}
+
+@media (prefers-reduced-motion:reduce){
+  .waves{animation:none}
+}

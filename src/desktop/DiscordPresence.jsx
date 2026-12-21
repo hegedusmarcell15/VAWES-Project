@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { usePlayerState } from '../PlayerContext.jsx'
+import { usePlayerState, usePlayerTime } from '../PlayerContext.jsx'
 import { needsReport, presenceFor } from './presence.js'
 
 // Changing songs passes through short in-between states (new song paused at 0:00,
@@ -17,7 +17,8 @@ function send(report) {
 
 // Desktop app only: tells the app what is playing so it can show it on Discord.
 export default function DiscordPresence() {
-  const { current, playing, elapsed, duration, speed } = usePlayerState()
+  const { current, playing, duration, speed } = usePlayerState()
+  const { elapsed } = usePlayerTime()
   const last = useRef({ sent: undefined, at: 0 })
   const latest = useRef({ report: null, at: 0 })
   const timer = useRef(0)

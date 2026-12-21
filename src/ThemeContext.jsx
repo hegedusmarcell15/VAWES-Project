@@ -18,21 +18,13 @@ function readTheme() {
   }
 }
 
-// Festive mode: an explicit choice always wins; with no choice it is on during the holidays.
-function seasonalDefault() {
-  const now = new Date()
-  return now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 6)
-}
-
+// Christmas mode is off until the user turns it on in the settings.
 function readChristmas() {
   try {
-    const saved = localStorage.getItem('vawes-christmas')
-    if (saved === 'on') return true
-    if (saved === 'off') return false
+    return localStorage.getItem('vawes-christmas') === 'on'
   } catch {
-    // Fall through to the seasonal default.
+    return false
   }
-  return seasonalDefault()
 }
 
 function readCustomTheme() {

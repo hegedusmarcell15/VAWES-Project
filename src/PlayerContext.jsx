@@ -11,7 +11,11 @@ import { pickSimilar } from './player/similar.js'
 
 const StateCtx = createContext(null)
 const ActionsCtx = createContext(null)
+const TimeCtx = createContext(null)
 export const usePlayerState = () => useContext(StateCtx)
+// The clock changes about 4 times a second. It has its own context,
+// so only the progress bars redraw and not every page.
+export const usePlayerTime = () => useContext(TimeCtx)
 export const usePlayerActions = () => useContext(ActionsCtx)
 
 const POSITIONS_KEY = 'vawes-positions'
@@ -177,6 +181,9 @@ export function PlayerProvider({ children }) {
   const recentRef = useRef([])
   const audioRef = useRef(null)
   const pendingSeekRef = useRef(saved.elapsed)
+  // The same time as a ref, for buttons and shortcuts that only need it when they are used.
+  const elapsedRef = useRef(saved.elapsed)
+  elapsedRef.current = elapsed
   const requestIdRef = useRef(0)
   const historyRef = useRef([])
   const queueRef = useRef(songs)
@@ -375,7 +382,7 @@ export function PlayerProvider({ children }) {
     if (fromIndex === toIndex) return
     const active = currentRef.current
     const base = queueRef.current
-    const activeIndex = base.findIndex((song) => active && sameId(song.id, active.id))
+    const activeIndex = base.findIndex((song) => active && sameId(song, active))
     // Only reorder upcoming songs (everything after the current track).
     const upcomingStart = activeIndex >= 0 ? activeIndex + 1 : 0
     const upcoming = base.slice(upcomingStart)
@@ -414,8 +421,8 @@ export function PlayerProvider({ children }) {
       })
       return
     }
-    startAudio(current, elapsed)
-  }, [current, elapsed, playing, startAudio, status])
+    startAudio(current, elapsedRef.current)
+  }, [current, playing, startAudio, status])
 
   const seek = useCallback((value) => {
     const position = Math.max(0, Math.min(duration, Number(value) || 0))
@@ -482,12 +489,12 @@ export function PlayerProvider({ children }) {
 
   const next = useCallback(() => step(1), [step])
   const prev = useCallback(() => {
-    if (elapsed > 3) {
+    if (elapsedRef.current > 3) {
       seek(0)
       return
     }
     step(-1)
-  }, [elapsed, seek, step])
+  }, [seek, step])
 
   const changeVolume = useCallback((value) => {
     const nextVolume = Math.min(1, Math.max(0, Number(value)))
@@ -578,16 +585,6 @@ export function PlayerProvider({ children }) {
         if (!isActive(deck)) return
         const position = Number.isFinite(deck.currentTime) ? deck.currentTime : 0
         setElapsed(position)
-        try {
-          localStorage.setItem('vawes-player', JSON.stringify({
-            trackId: currentRef.current?.id,
-            position,
-            volume: deck.volume,
-            muted: deck.muted,
-          }))
-        } catch {
-          // Storage can be unavailable in private browsing; playback should continue.
-        }
         const now = Date.now()
         if (now - lastPositionWriteRef.current > 4000) {
           lastPositionWriteRef.current = now
@@ -785,10 +782,10 @@ export function PlayerProvider({ children }) {
         toggle()
       } else if (key === 'ArrowLeft') {
         event.preventDefault()
-        seek(elapsed - (event.shiftKey ? 30 : 5))
+        seek(elapsedRef.current - (event.shiftKey ? 30 : 5))
       } else if (key === 'ArrowRight') {
         event.preventDefault()
-        seek(elapsed + (event.shiftKey ? 30 : 5))
+        seek(elapsedRef.current + (event.shiftKey ? 30 : 5))
       } else if (key === 'ArrowUp') {
         event.preventDefault()
         changeVolume(volumeRef.current + 0.05)
@@ -822,7 +819,7 @@ export function PlayerProvider({ children }) {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [changeVolume, cycleRepeat, elapsed, next, prev, seek, toggle, toggleMute])
+  }, [changeVolume, cycleRepeat, next, prev, seek, toggle, toggleMute])
 
   useEffect(() => {
     if (!current || !('mediaSession' in navigator)) return
@@ -843,8 +840,8 @@ export function PlayerProvider({ children }) {
       },
       previoustrack: () => prev(),
       nexttrack: () => next(),
-      seekbackward: (event) => seek(elapsed - (event.seekOffset ?? 10)),
-      seekforward: (event) => seek(elapsed + (event.seekOffset ?? 10)),
+      seekbackward: (event) => seek(elapsedRef.current - (event.seekOffset ?? 10)),
+      seekforward: (event) => seek(elapsedRef.current + (event.seekOffset ?? 10)),
       seekto: (event) => {
         if (Number.isFinite(event.seekTime)) seek(event.seekTime)
       },
@@ -856,13 +853,6 @@ export function PlayerProvider({ children }) {
         // Ignore unsupported Media Session actions.
       }
     })
-    if (Number.isFinite(duration) && duration > 0 && typeof mediaSession.setPositionState === 'function') {
-      try {
-        mediaSession.setPositionState({ duration, playbackRate: speed, position: Math.min(elapsed, duration) })
-      } catch {
-        // Some browsers reject position state until metadata is available.
-      }
-    }
     return () => {
       Object.keys(handlers).forEach((action) => {
         try {
@@ -872,7 +862,18 @@ export function PlayerProvider({ children }) {
         }
       })
     }
-  }, [current, duration, elapsed, next, prev, seek, speed, toggle])
+  }, [current, next, prev, seek, toggle])
+
+  // The progress bar on the phone's lock screen.
+  useEffect(() => {
+    const mediaSession = navigator.mediaSession
+    if (!(duration > 0) || typeof mediaSession?.setPositionState !== 'function') return
+    try {
+      mediaSession.setPositionState({ duration, playbackRate: speed, position: Math.min(elapsed, duration) })
+    } catch {
+      // Some browsers reject position state until metadata is available.
+    }
+  }, [current, duration, elapsed, speed])
 
   const setCrossfade = useCallback((value) => {
     const next = Math.max(0, Math.min(CROSSFADE_MAX, Math.round(Number(value) || 0)))
@@ -899,9 +900,10 @@ export function PlayerProvider({ children }) {
   }, [])
 
   const state = useMemo(() => ({
-    current, playing, elapsed, duration, volume, muted, status, shuffle, repeat, queue,
-    speed, sleepMinutes, sleepRemaining, sleepEndsAt, recent, resume, crossfade, autoplay, eq,
-  }), [current, playing, elapsed, duration, volume, muted, status, shuffle, repeat, queue, speed, sleepMinutes, sleepRemaining, sleepEndsAt, recent, resume, crossfade, autoplay, eq])
+    current, playing, duration, volume, muted, status, shuffle, repeat, queue,
+    speed, sleepMinutes, sleepEndsAt, recent, resume, crossfade, autoplay, eq,
+  }), [current, playing, duration, volume, muted, status, shuffle, repeat, queue, speed, sleepMinutes, sleepEndsAt, recent, resume, crossfade, autoplay, eq])
+  const time = useMemo(() => ({ elapsed, sleepRemaining }), [elapsed, sleepRemaining])
   const actions = useMemo(() => ({
     play, playQueue, playAt, toggle, seek, getPosition, next, prev, changeVolume, toggleMute,
     toggleShuffle: () => setShuffle((value) => !value),
@@ -911,7 +913,9 @@ export function PlayerProvider({ children }) {
   }), [next, play, playQueue, playAt, prev, seek, getPosition, toggle, changeVolume, toggleMute, cycleRepeat, setSpeed, setSleepTimer, setResume, clearRecent, playNext, addToQueue, removeFromQueue, clearUpcoming, shuffleUpcoming, reorderQueue, jumpTo, setCrossfade, setAutoplay, setEq, setAutoAdvanceLocked])
   return (
     <StateCtx.Provider value={state}>
-      <ActionsCtx.Provider value={actions}>{children}</ActionsCtx.Provider>
+      <ActionsCtx.Provider value={actions}>
+        <TimeCtx.Provider value={time}>{children}</TimeCtx.Provider>
+      </ActionsCtx.Provider>
     </StateCtx.Provider>
   )
 }

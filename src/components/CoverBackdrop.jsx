@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useLanguage } from '../LanguageContext.jsx'
 import { usePlayerState } from '../PlayerContext.jsx'
 import { resolveCoverSrc } from './Cover.jsx'
+import CoverBlur from './CoverBlur.jsx'
 
 // ---- Preference (this device only, like the theme): on unless turned off. ----
 const KEY = 'vawes-cover-backdrop'
@@ -83,7 +84,7 @@ export default function CoverBackdrop() {
   return (
     <div className="cover-backdrop" aria-hidden="true">
       {layers.map((layer) => (
-        <div key={layer.id} className={`cover-backdrop-layer ${layer.shown ? 'shown' : ''}`} style={{ backgroundImage: `url("${layer.src.replace(/"/g, '%22')}")` }} />
+        <CoverBlur key={layer.id} src={layer.src} className={`cover-backdrop-layer ${layer.shown ? 'shown' : ''}`} />
       ))}
       <div className="cover-backdrop-shade" />
     </div>

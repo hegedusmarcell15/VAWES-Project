@@ -46,7 +46,7 @@ export default function WhatsNew() {
 
   useEffect(() => {
     if (!open) return undefined
-    buttonRef.current?.focus()
+    buttonRef.current?.focus({ preventScroll: true })
     const onKey = (event) => { if (event.key === 'Escape') closeRef.current() }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)

@@ -1,0 +1,193 @@
+/* The settings window (components/SettingsModal.jsx). */
+
+.settings-backdrop{
+  position:fixed;
+  inset:0;
+  z-index:20;
+  display:grid;
+  place-items:center;
+  padding:1rem;
+  background:rgba(4,6,14,.34);
+}
+.settings{
+  --line:color-mix(in srgb,var(--app-ink) 12%,transparent);
+  display:grid;
+  grid-template:auto 1fr / 13.5rem 1fr;
+  width:min(820px,100%);
+  height:min(620px,calc(100dvh - 2rem));
+  overflow:hidden;
+  color:var(--app-ink);
+  border-radius:28px;
+}
+/* The same glass as the panels, a little darker so small text stays easy to read. */
+.settings.glass{
+  background:var(--glass-bg),color-mix(in srgb,var(--app-bg) 62%,transparent);
+  box-shadow:var(--glass-shadow),0 40px 90px rgba(0,0,0,.38);
+}
+
+/* ---------- Title bar ---------- */
+.settings-header{
+  grid-column:1 / -1;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:.75rem .75rem .75rem 1.5rem;
+  border-bottom:1px solid var(--line);
+}
+.settings-header h2{margin:0; font-size:1.1rem; font-weight:600}
+.settings-close{
+  display:grid;
+  place-items:center;
+  width:2.75rem;
+  height:2.75rem;
+  color:var(--text-dim);
+  border:0;
+  border-radius:50%;
+  background:none;
+  cursor:pointer;
+}
+.settings-close:hover{color:var(--app-ink); background:var(--app-surface)}
+
+/* ---------- Tabs on the left ---------- */
+.settings-nav{display:flex; flex-direction:column; gap:.15rem; padding:.75rem; border-right:1px solid var(--line)}
+/* The icon sits left of the name */
+.settings-nav button{
+  display:flex;
+  align-items:center;
+  gap:.65rem;
+  padding:.65rem .75rem;
+  color:var(--text-dim);
+  font:inherit;
+  font-size:.9rem;
+  text-align:left;
+  border:1px solid transparent;
+  border-radius:14px;
+  background:none;
+  cursor:pointer;
+}
+.settings-nav button[aria-current] .icon{color:var(--accent)}
+.settings-nav button:hover{color:var(--app-ink)}
+.settings-nav button[aria-current]{color:var(--app-ink); font-weight:600; border-color:color-mix(in srgb,var(--app-ink) 14%,transparent); background:linear-gradient(160deg,color-mix(in srgb,var(--app-ink) 20%,transparent),color-mix(in srgb,var(--app-ink) 8%,transparent)); box-shadow:inset 0 1px 0 color-mix(in srgb,var(--app-ink) 34%,transparent)}
+
+/* ---------- Page on the right ---------- */
+.settings-page{min-width:0; padding:1.25rem 1.5rem 1.5rem; overflow-y:auto}
+.settings-intro{margin:0 0 1rem; color:var(--text-dim); font-size:.9rem; line-height:1.5}
+
+/* One setting: name on the left, control on the right */
+.settings .appearance-row{
+  gap:1.5rem;
+  margin:0;
+  padding:1rem 0;
+  color:var(--app-ink);
+  font-size:.9rem;
+  border:0;
+  border-bottom:1px solid var(--line);
+}
+.settings-page > .appearance-row:last-child{border:0}
+.settings .appearance-row strong{font-weight:500}
+.settings .appearance-row small{color:var(--text-dim); font-size:.8rem; line-height:1.4}
+.settings .switch.on{border-color:var(--accent); background:var(--accent)}
+.settings .switch.on .switch-thumb{background:var(--app-bg); box-shadow:none}
+
+/* Buttons where one is picked */
+.choices{
+  display:flex;
+  flex-shrink:0;
+  padding:3px;
+  border:1px solid color-mix(in srgb,var(--app-ink) 13%,transparent);
+  border-radius:999px;
+  background:linear-gradient(color-mix(in srgb,#000 20%,transparent),color-mix(in srgb,var(--app-ink) 8%,transparent));
+  box-shadow:inset 0 1px 4px rgba(0,0,0,.2);
+}
+.choices button{
+  padding:.45rem .75rem;
+  color:var(--text-dim);
+  font:inherit;
+  font-size:.8rem;
+  white-space:nowrap;
+  border:0;
+  border-radius:999px;
+  background:none;
+  cursor:pointer;
+}
+.settings .choices .style-swatch{display:grid; margin:auto}
+.choices button:has(.style-swatch){padding:.35rem .6rem}
+.choices button:hover{color:var(--app-ink)}
+.choices button[aria-pressed="true"]{
+  color:var(--app-ink);
+  font-weight:600;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--app-ink) 36%,transparent),color-mix(in srgb,var(--app-ink) 16%,transparent));
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--app-ink) 50%,transparent),0 3px 10px rgba(0,0,0,.2);
+}
+.choices button[aria-pressed="true"]:has(.style-swatch){background:color-mix(in srgb,var(--app-ink) 22%,transparent)}
+
+/* Themes: each one is a tiny picture of the app in its colors */
+.theme-list{display:grid; grid-template-columns:repeat(4,1fr); gap:1rem .75rem; margin-bottom:1rem}
+.theme-button{padding:0; color:var(--text-dim); font:inherit; font-size:.8rem; text-align:left; border:0; background:none; cursor:pointer}
+.mini-app{
+  display:grid;
+  grid-template:1fr 9px / 22% 1fr 1fr;
+  gap:6px;
+  height:5.25rem;
+  padding:7px;
+  border-radius:16px;
+  background:var(--bg);
+  box-shadow:0 0 0 1px var(--line);
+  transition:transform .15s;
+}
+.theme-button:hover .mini-app{transform:translateY(-2px)}
+.mini-app span{border-radius:7px; box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.mini-menu{background:color-mix(in srgb,var(--main) 28%,var(--bg))}
+.mini-cover{background:linear-gradient(160deg,var(--main),var(--second))}
+.mini-cover + .mini-cover{background:linear-gradient(160deg,var(--pop),var(--main))}
+.mini-player{grid-column:1 / -1; background:linear-gradient(90deg,var(--second) 45%,color-mix(in srgb,var(--main) 30%,var(--bg)) 45%)}
+.theme-name{display:flex; align-items:center; justify-content:space-between; min-height:1.75rem}
+.theme-button:hover,.theme-button[aria-pressed="true"]{color:var(--app-ink)}
+.theme-button[aria-pressed="true"] .mini-app{box-shadow:0 0 0 2px var(--app-bg),0 0 0 4px var(--app-ink)}
+.settings .color-picker{margin-bottom:1rem}
+
+/* Crossfade, autoplay and equalizer (components/PlaybackSettings.jsx) */
+.settings .playback-settings{margin:0; padding:0; border:0}
+.settings .crossfade-row{padding-bottom:.5rem; border:0}
+.settings .playback-settings .appearance-label{margin:1.25rem 0 .75rem; color:var(--app-ink); font-size:.9rem; font-weight:500; letter-spacing:0; text-transform:none}
+.settings .eq-presets .chip{padding:.45rem .75rem; color:var(--text-dim); font-size:.8rem; border:1px solid color-mix(in srgb,var(--app-ink) 13%,transparent); border-radius:999px; background:color-mix(in srgb,var(--app-ink) 8%,transparent); box-shadow:inset 0 1px 0 color-mix(in srgb,var(--app-ink) 18%,transparent); transition:none}
+.settings .eq-presets .chip.on{color:var(--app-ink); font-weight:600; background:linear-gradient(160deg,color-mix(in srgb,var(--app-ink) 36%,transparent),color-mix(in srgb,var(--app-ink) 16%,transparent))}
+.eq-curve{width:100%; height:7rem; margin-bottom:1rem; border-radius:18px; background:color-mix(in srgb,#000 24%,transparent); box-shadow:inset 0 2px 8px rgba(0,0,0,.25),0 1px 0 color-mix(in srgb,var(--app-ink) 16%,transparent)}
+.eq-curve path{fill:none; vector-effect:non-scaling-stroke}
+.eq-curve .eq-curve-fill{fill:color-mix(in srgb,var(--accent) 22%,transparent)}
+.eq-curve-zero{stroke:var(--line); stroke-dasharray:4 4}
+.eq-curve-line{stroke:var(--accent); stroke-width:2.5}
+.settings .eq-bands{gap:.75rem; margin-top:1.25rem}
+.settings .eq-band{gap:.4rem; font-size:.85rem}
+
+.settings .shortcut-row{padding:.7rem 0; font-size:.9rem; color:var(--app-ink); border:0; border-bottom:1px solid var(--line)}
+.settings button:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+
+/* ---------- Phones: a full screen page with the tabs on top ---------- */
+@media (max-width:720px){
+  .settings-backdrop{padding:0}
+  .settings.glass{
+    background:var(--app-bg);            /* full screen: nothing behind it to see */
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+    grid-template:auto auto 1fr / 1fr;
+    width:100%;
+    height:100dvh;
+    padding-top:env(safe-area-inset-top);
+    border:0;
+    border-radius:0;
+  }
+  .settings-header{padding:.5rem .5rem .25rem 1.25rem; border:0}
+  .settings-header h2{font-size:1.5rem; font-weight:700}
+  .settings-nav{flex-direction:row; gap:1.25rem; padding:0 1.25rem; overflow-x:auto; border:0; border-bottom:1px solid var(--line)}
+  .settings-nav button{flex-shrink:0; min-height:2.75rem; padding:0; border-bottom:2px solid transparent; border-radius:0}
+  .settings-nav .icon{display:none}
+  .settings-nav button[aria-current]{border-color:var(--app-ink); background:none}
+  .settings-page{padding:1.25rem 1.25rem calc(2rem + env(safe-area-inset-bottom))}
+  .theme-list{grid-template-columns:repeat(2,1fr)}
+
+  /* Wide controls go under their name, switches stay on the right */
+  .settings .appearance-row:has(.choices){flex-direction:column; align-items:stretch; gap:.75rem}
+  .choices button{flex:1; min-height:2.5rem; padding:.45rem .25rem}
+  .settings .eq-presets .chip{min-height:2.5rem}
+}

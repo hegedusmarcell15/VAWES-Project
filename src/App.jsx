@@ -8,7 +8,6 @@ import { LanguageProvider } from './LanguageContext.jsx'
 import { CatalogProvider } from './CatalogContext.jsx'
 import { AuthProvider, useAuth } from './AuthContext.jsx'
 import { ThemeProvider } from './ThemeContext.jsx'
-import ChristmasOverlay from './components/ChristmasOverlay.jsx'
 import { isAllowedAdmin } from './adminAccess.js'
 
 const Home = lazy(() => import('./pages/Home.jsx'))
@@ -57,7 +56,6 @@ function RequireAdmin() {
 export default function App() {
   return (
     <ThemeProvider>
-      <ChristmasOverlay />
       <AuthProvider>
         <CatalogProvider>
           <LanguageProvider>

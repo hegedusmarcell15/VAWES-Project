@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { apiGet } from '../api/client.js'
 import { useLanguage } from '../LanguageContext.jsx'
-import Icon from '../components/Icon.jsx'
-import '../auth.css'
+import AuthLayout from '../components/AuthLayout.jsx'
+import PasswordField from '../components/PasswordField.jsx'
 
 export default function ResetPassword() {
   const { t } = useLanguage()
@@ -63,87 +63,53 @@ export default function ResetPassword() {
   }
 
   return (
-    <main className="auth-page">
-      <div className="auth-glow auth-glow-violet" aria-hidden="true" />
-      <div className="auth-glow auth-glow-cyan" aria-hidden="true" />
+    <AuthLayout title={t('resetTitle')} text={t('resetDescription')}>
+      {!token ? (
+        <>
+          <p className="auth-feedback is-error" role="alert">{t('resetMissingToken')}</p>
+          <p className="signin-footer">
+            <Link to="/forgot-password">{t('resetRequestNew')}</Link>
+          </p>
+        </>
+      ) : (
+        <form className="auth-form" onSubmit={handleSubmit}>
+          <PasswordField
+            label={t('resetNewPassword')}
+            autoComplete="new-password"
+            minLength={10}
+            pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{10,128}"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            disabled={busy || !!success}
+            visible={visible}
+            onToggle={() => setVisible(!visible)}
+          />
 
-      <header className="auth-header">
-        <Link className="auth-brand" to="/">VAWES</Link>
-        <Link className="auth-home" to="/">{t('home')}</Link>
-      </header>
+          <PasswordField
+            label={t('resetConfirmPassword')}
+            autoComplete="new-password"
+            minLength={10}
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+            disabled={busy || !!success}
+            visible={visible}
+            onToggle={() => setVisible(!visible)}
+          />
 
-      <section className="auth-card glass" aria-labelledby="reset-title">
-        <div className="auth-mark">
-          <Icon name="lock" size={22} />
-        </div>
+          <small className="auth-strength">{t('resetStrength')}</small>
 
-        <p className="auth-eyebrow">VAWES / ACCOUNT</p>
-        <h1 id="reset-title">{t('resetTitle')}</h1>
-        <p className="auth-description">{t('resetDescription')}</p>
+          {error && <p className="auth-feedback is-error" role="alert">{error}</p>}
+          {success && <p className="auth-feedback is-success" role="status">{success}</p>}
 
-        {!token ? (
-          <>
-            <p className="auth-feedback is-error" role="alert">{t('resetMissingToken')}</p>
-            <p className="auth-switch">
-              <Link to="/forgot-password">{t('resetRequestNew')}</Link>
-            </p>
-          </>
-        ) : (
-          <form className="auth-form" onSubmit={handleSubmit}>
-            <label className="auth-field">
-              <span>{t('resetNewPassword')}</span>
-              <span className="auth-password-wrap">
-                <input
-                  type={visible ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  minLength={10}
-                  maxLength={128}
-                  pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{10,128}"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  disabled={busy || !!success}
-                  required
-                />
-                <button
-                  type="button"
-                  className="auth-toggle-password"
-                  onClick={() => setVisible((value) => !value)}
-                  disabled={busy || !!success}
-                >
-                  {visible ? t('authHidePassword') : t('authShowPassword')}
-                </button>
-              </span>
-            </label>
+          <button className="auth-submit" type="submit" disabled={busy || !!success}>
+            {busy ? t('resetSending') : t('resetSubmit')}
+          </button>
+        </form>
+      )}
 
-            <label className="auth-field">
-              <span>{t('resetConfirmPassword')}</span>
-              <input
-                type={visible ? 'text' : 'password'}
-                autoComplete="new-password"
-                minLength={10}
-                maxLength={128}
-                value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-                disabled={busy || !!success}
-                required
-              />
-            </label>
-
-            <small className="auth-strength">{t('resetStrength')}</small>
-
-            {error && <p className="auth-feedback is-error" role="alert">{error}</p>}
-            {success && <p className="auth-feedback is-success" role="status">{success}</p>}
-
-            <button className="auth-submit" type="submit" disabled={busy || !!success}>
-              {busy ? t('resetSending') : t('resetSubmit')}
-            </button>
-          </form>
-        )}
-
-        <p className="auth-switch">
-          <Link to="/login">{t('resetBackToSignIn')}</Link>
-        </p>
-      </section>
-    </main>
+      <p className="signin-footer">
+        <Link to="/login">{t('resetBackToSignIn')}</Link>
+      </p>
+    </AuthLayout>
   )
 }

@@ -95,8 +95,7 @@
   .player .controls #playBtn,.player .controls #playBtn:hover{
     width:2.9rem; height:2.9rem; border:0; box-shadow:none !important; background:transparent !important; animation:none;
   }
-  /* The Christmas snow edge does not fit the slim player. */
-  html[data-theme] .player.glass::before{display:none}
+  .player.glass::before{display:none}
   #playBtn::before,#playBtn::after{display:none}
   #playBtn .icon{filter:none; width:1.75rem; height:1.75rem}
   .m-progress{
@@ -105,7 +104,7 @@
   }
   .m-progress::after{
     content:""; position:absolute; inset:0 auto 0 0; width:var(--progress);
-    border-radius:inherit; background:var(--cyan); transition:width .3s linear;
+    border-radius:inherit; background:var(--cyan);
   }
 
   /* ---------- Home page ---------- */
@@ -197,58 +196,6 @@
   .content table .col-album{display:none}
   tr.row{height:3.5rem}
   .t-cell .cover{width:2.7rem; height:2.7rem; border-radius:8px}
-
-  /* ---------- Full-screen player ---------- */
-  .np-backdrop{padding:0; align-items:end}
-  .np-panel.glass{
-    height:calc(100dvh - env(safe-area-inset-top) - .4rem); max-height:none;
-    border-radius:26px 26px 0 0;
-  }
-  .np-scroll{padding:0 1.5rem calc(1.4rem + env(safe-area-inset-bottom))}
-  .np-head{display:none}
-  .m-grabber.m-only{
-    position:sticky; top:0; z-index:3; display:flex; justify-content:center;
-    width:calc(100% + 3rem); margin:0 -1.5rem; padding:.65rem 0 1.2rem;
-    border:0; background:transparent; cursor:pointer; touch-action:none;
-  }
-  .m-grabber span{width:2.6rem; height:5px; border-radius:999px; background:rgba(255,255,255,.4)}
-  .np-main{gap:0; margin:0 0 1.5rem}
-  .np-art .cover{width:100%; max-width:22rem; border-radius:16px; animation:none}
-  .np-art:not(.is-playing) .cover{transform:scale(.84)}
-
-  .np-titlebar{align-items:center; margin-top:1.7rem}
-  .np-title{font-size:1.4rem; font-weight:750; line-height:1.2}
-  .np-artist{margin-top:.15rem; color:var(--text-dim); font-size:1.15rem; font-weight:500}
-  .np-album{display:none}
-  .np-fav.m-only{display:grid; flex-shrink:0; min-width:2.6rem; min-height:2.6rem; background:rgba(255,255,255,.1)}
-  .np-fav-tools{display:none}
-
-  /* Progress: the bar on its own line, times under its two ends */
-  .np-progress{display:grid; grid-template-columns:1fr 1fr; row-gap:.15rem; margin-top:1.4rem}
-  .np-progress .np-range{grid-column:1 / -1; grid-row:1; width:100%}
-  .np-progress span{font-size:.75rem; color:var(--text-dim); font-variant-numeric:tabular-nums}
-  .np-progress span:last-child{justify-self:end}
-
-  .np-controls{justify-content:space-between; margin:1.1rem 0 1.4rem}
-  .np-controls button{color:#fff}
-  .np-controls button:hover{transform:none}
-  .np-controls button:active{transform:scale(.9)}
-  .np-controls button .icon{width:1.35rem; height:1.35rem}
-  .np-controls button:nth-child(2) .icon,.np-controls button:nth-child(4) .icon{width:2.1rem; height:2.1rem}
-  .np-controls .np-play,.np-controls .np-play:hover{
-    width:4.4rem; height:4.4rem; border:0; box-shadow:none; background:transparent; animation:none;
-  }
-  .np-controls .np-play::before,.np-controls .np-play::after{display:none}
-  .np-controls .np-play .icon{width:2.8rem; height:2.8rem}
-
-  .np-tools{justify-content:space-between}
-
-  /* Up next: icon-only buttons on one line (the text stays for screen readers) */
-  .np-queue-head{flex-wrap:nowrap; align-items:center}
-  .np-queue-actions{flex-wrap:nowrap}
-  .np-queue-action{width:2.5rem; height:2.5rem; padding:0; justify-content:center}
-  .np-queue-action span{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
-  .np-volume{order:-1; flex:1 1 100%; margin:0 0 .6rem}
 }
 
 /* ==========================================================================
@@ -325,8 +272,7 @@
   .m-pick{flex-basis:82%}
 }
 
-/* Respect "reduce motion": no scaling of the cover in the full player. */
+/* Respect "reduce motion": no shrinking while pressed. */
 @media (max-width:720px) and (min-height:501px) and (prefers-reduced-motion:reduce){
-  .np-art .cover{transition:none}
   .m-pick:active,.m-avatar:active{transform:none}
 }

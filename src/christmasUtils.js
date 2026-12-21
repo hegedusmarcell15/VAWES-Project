@@ -2,7 +2,7 @@
 
 // Seasonal track matcher. Titles/artists/albums are checked in EN + HU + ZH.
 // Keep diacritics variants so both accented and plain spellings match.
-const FESTIVE = /christmas|xmas|x-mas|jingle|santa|sleigh|rudolph|frosty|holly|noel|silent night|karácsony|karacsony|mikulás|mikulas|betlehem|csendes éj|jó éjt|圣诞/i
+const FESTIVE = /christmas|xmas|x-mas|jingle|santa|sleigh|rudolph|frosty|holly jolly|holly and the ivy|first noel|noël|silent night|karácsony|karacsony|mikulás|mikulas|betlehem|csendes éj|圣诞/i
 
 export const isFestiveSong = (song) =>
   FESTIVE.test(`${song?.title ?? ''} ${song?.artist ?? ''} ${song?.album ?? ''}`)
