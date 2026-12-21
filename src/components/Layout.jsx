@@ -49,6 +49,9 @@ export default function Layout() {
   const [online, setOnline] = useState(() => navigator.onLine !== false)
   const languageRef = useRef(null)
   const profileRef = useRef(null)
+  // Phone layout: the avatar sits at the top right of the page instead of in the tab bar.
+  const phoneAvatarRef = useRef(null)
+  const isTabPage = ['/', '/kereses', '/konyvtar', '/kedvencek'].includes(location.pathname)
   const contentRef = useRef(null)
   const languages = [['hu', 'Magyar'], ['en', 'English'], ['zh', '中文']]
   const handleAvatarChange = async (event) => {
@@ -142,7 +145,7 @@ export default function Layout() {
   useEffect(() => {
     const closeLanguageMenu = (event) => {
       if (!languageRef.current?.contains(event.target)) setLanguageOpen(false)
-      if (!profileRef.current?.contains(event.target)) setProfileOpen(false)
+      if (!profileRef.current?.contains(event.target) && !phoneAvatarRef.current?.contains(event.target)) setProfileOpen(false)
     }
     document.addEventListener('pointerdown', closeLanguageMenu)
     const closeAppearance = (event) => {
@@ -351,6 +354,17 @@ export default function Layout() {
           </div>
         </aside>
         <main className="content glass" ref={contentRef}>
+          {isTabPage && <button
+            ref={phoneAvatarRef}
+            className="m-avatar m-only"
+            type="button"
+            aria-expanded={profileOpen}
+            aria-haspopup="menu"
+            aria-label={t('account')}
+            onClick={() => setProfileOpen((open) => !open)}
+          >
+            {avatar ? <img src={avatar} alt="" /> : <Icon name="user" size={18} />}
+          </button>}
           {!online && <p className="catalog-offline connection-offline" role="status"><Icon name="wifiOff" size={15} /><span>{t('offlineNotice')}</span></p>}
           {status === 'ready' && error && <p className="catalog-offline" role="status">{t('catalogOffline')}</p>}
           <Outlet />

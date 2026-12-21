@@ -140,6 +140,8 @@ export default function Search() {
 
   return (
     <>
+      {/* Phone layout: big page title like the other tabs. */}
+      <div className="page-head m-only"><h1>{t('search')}</h1></div>
       <div className={`search-box ${term ? 'has-text' : ''}`}>
         <button className="ico" type="button" aria-label={t('search')} onClick={() => searchInputRef.current?.focus()}><Icon name="search" size={18} /></button>
         <input ref={searchInputRef} type="search" value={q} onChange={(event) => setQ(event.target.value)} autoComplete="off"

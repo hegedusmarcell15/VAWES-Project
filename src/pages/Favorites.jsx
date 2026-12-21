@@ -85,11 +85,11 @@ export default function Favorites() {
           </div>
           {songs.length === 0 ? <p className="empty">{t('noResults')} <b>{query.trim()}</b>. {t('tryAgain')}</p> : (
             <table>
-              <thead><tr><th>{t('title')}</th><th>{t('album')}</th><th>{t('duration')}</th><th /></tr></thead>
+              <thead><tr><th>{t('title')}</th><th className="col-album">{t('album')}</th><th>{t('duration')}</th><th /></tr></thead>
               <tbody>{songs.map((song) => (
                 <tr key={song.id} {...dragProps(song)} className={`row ${current.id === song.id ? 'playing' : ''}`} onClick={() => play(song, songs)}>
                   <td><TrackTitle song={song} active={current.id === song.id} playing={playing} /></td>
-                  <td><AlbumCell song={song} /></td>
+                  <td className="col-album"><AlbumCell song={song} /></td>
                   <td>{fmt(song.duration_sec)}</td>
                   <td className="track-actions"><FavoriteButton song={song} /><TrackMenu song={song} /></td>
                 </tr>

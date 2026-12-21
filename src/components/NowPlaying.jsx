@@ -21,6 +21,7 @@ export default function NowPlaying({ open, onClose, playStyle = 'prism' }) {
   const { user } = useAuth()
   const { t, playlistName } = useLanguage()
   const { current, playing, elapsed, duration, volume, muted, shuffle, repeat, queue, speed, sleepRemaining } = usePlayerState()
+  const swipeStart = useRef(0)
   const {
     toggle, seek, next, prev, changeVolume, toggleMute, toggleShuffle, cycleRepeat,
     setSpeed, jumpTo, removeFromQueue, clearUpcoming, shuffleUpcoming, reorderQueue,
@@ -106,6 +107,17 @@ export default function NowPlaying({ open, onClose, playStyle = 'prism' }) {
         {/* Soft blurred copy of the cover tints the whole panel */}
         <div className="np-ambient" aria-hidden="true" style={coverSrc ? { backgroundImage: `url(${JSON.stringify(coverSrc)})` } : undefined} />
         <div className="np-scroll">
+          {/* Phone layout: grab handle. Tap it or swipe down on it to close. */}
+          <button
+            className="m-grabber m-only"
+            type="button"
+            aria-label={t('close')}
+            onClick={onClose}
+            onTouchStart={(event) => { swipeStart.current = event.touches[0].clientY }}
+            onTouchEnd={(event) => {
+              if (event.changedTouches[0].clientY - swipeStart.current > 60) onClose()
+            }}
+          ><span /></button>
           <div className="np-head">
             <p className={`np-eyebrow ${playing ? 'is-playing' : ''}`}><span className="np-live" aria-hidden="true" />{t('nowPlaying')}</p>
             <button ref={closeRef} className="appearance-close" type="button" aria-label={t('close')} onClick={onClose}>
@@ -118,9 +130,14 @@ export default function NowPlaying({ open, onClose, playStyle = 'prism' }) {
               <Cover color={color} size="big" image={current.cover_url} />
             </div>
             <div className="np-info">
-              <h2 id="np-title" className="np-title">{current.title}</h2>
-              <p className="np-artist"><ArtistLink id={current.artist_id}>{current.artist}</ArtistLink></p>
-              {current.album && <p className="np-album"><AlbumLink id={current.album_id}>{current.album}</AlbumLink></p>}
+              <div className="np-titlebar">
+                <div className="np-titlecopy">
+                  <h2 id="np-title" className="np-title">{current.title}</h2>
+                  <p className="np-artist"><ArtistLink id={current.artist_id}>{current.artist}</ArtistLink></p>
+                  {current.album && <p className="np-album"><AlbumLink id={current.album_id}>{current.album}</AlbumLink></p>}
+                </div>
+                <FavoriteButton song={current} className="np-fav m-only" />
+              </div>
 
               <div className="np-progress">
                 <span>{fmt(elapsed)}</span>
@@ -154,7 +171,7 @@ export default function NowPlaying({ open, onClose, playStyle = 'prism' }) {
 
               <div className="np-tools">
                 <button type="button" className="np-tool" onClick={cycleSpeed} aria-label={t('playbackSpeed')} title={t('playbackSpeed')}>{speed}×</button>
-                <FavoriteButton song={current} className="np-fav" />
+                <FavoriteButton song={current} className="np-fav np-fav-tools" />
                 <label className="np-volume">
                   <button type="button" aria-label={muted || volume === 0 ? t('unmute') : t('mute')} onClick={toggleMute}>
                     <Icon name={muted || volume === 0 ? 'volumeMuted' : 'volume'} size={17} />

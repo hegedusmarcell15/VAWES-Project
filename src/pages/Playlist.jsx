@@ -241,7 +241,7 @@ export default function Playlist() {
       </section>
       {songs.length === 0 ? <p className="empty">{t('catalogEmpty')}</p> : (
         <table>
-          <thead><tr><th className="col-index">#</th><th>{t('title')}</th><th>{t('album')}</th><th>{t('duration')}</th><th /></tr></thead>
+          <thead><tr><th className="col-index">#</th><th>{t('title')}</th><th className="col-album">{t('album')}</th><th>{t('duration')}</th><th /></tr></thead>
           <tbody>{songs.map((song, index) => (
             <tr
               key={song.id}
@@ -251,7 +251,7 @@ export default function Playlist() {
             >
               <td className="col-index">{current.id === song.id ? <PlayingBars active={playing} /> : (<><span className="idx-num">{index + 1}</span><span className="idx-play"><Icon name="play" size={13} /></span></>)}</td>
               <td><TrackTitle song={song} showBars={false} /></td>
-              <td><AlbumCell song={song} /></td>
+              <td className="col-album"><AlbumCell song={song} /></td>
               <td>{fmt(song.duration_sec)}</td>
               <td className="track-actions">
                 <FavoriteButton song={song} />

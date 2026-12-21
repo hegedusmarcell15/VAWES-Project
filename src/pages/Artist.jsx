@@ -48,11 +48,11 @@ export default function Artist() {
         </div>
         {popular.length === 0 ? <p className="empty">{t('catalogEmpty')}</p> : (
           <table>
-            <thead><tr><th>{t('title')}</th><th>{t('album')}</th><th>{t('duration')}</th><th /></tr></thead>
+            <thead><tr><th>{t('title')}</th><th className="col-album">{t('album')}</th><th>{t('duration')}</th><th /></tr></thead>
             <tbody>{popular.map((song) => (
               <tr key={song.id} {...dragProps(song)} className={`row ${current.id === song.id ? 'playing' : ''}`} onClick={() => play(song, popular)}>
                 <td><TrackTitle song={song} active={current.id === song.id} playing={playing} showArtist={false} /></td>
-                <td><AlbumCell song={song} /></td>
+                <td className="col-album"><AlbumCell song={song} /></td>
                 <td>{fmt(song.duration_sec)}</td>
                 <td><FavoriteButton song={song} /><TrackMenu song={song} /></td>
               </tr>

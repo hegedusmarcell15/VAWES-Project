@@ -1,0 +1,267 @@
+/* ==========================================================================
+   VAWES phone layout (portrait phones, up to 720px wide)
+   Big page titles, swipeable cards, a one-line mini player and a
+   floating pill tab bar. Desktop and landscape phones are not affected.
+   ========================================================================== */
+
+/* Phone-only elements stay hidden on bigger screens. */
+.m-only{display:none}
+.m-progress{display:none}
+.np-titlebar{display:flex; align-items:flex-start; justify-content:space-between; gap:.75rem}
+.np-titlecopy{min-width:0}
+
+@media (max-width:720px) and (min-height:501px){
+  :root{
+    --m-pad:1.1rem;                                   /* side padding of every page */
+    --m-tabbar:4.1rem;                                /* height of the tab bar */
+    --m-bottom:calc(.6rem + env(safe-area-inset-bottom));
+  }
+
+  /* ---------- Page shell: content runs edge to edge, no big glass box ---------- */
+  .app{padding:env(safe-area-inset-top) 0 0; gap:0}
+  .content.glass{
+    position:relative;
+    padding:1rem var(--m-pad) calc(var(--m-tabbar) + 6.2rem + env(safe-area-inset-bottom));
+    border:0; border-radius:0; background:transparent; box-shadow:none;
+    -webkit-backdrop-filter:none; backdrop-filter:none;
+  }
+  .content.glass::before,.content.glass::after{display:none}
+  .app:not(:has(.player)) .content.glass{padding-bottom:calc(var(--m-tabbar) + 2rem + env(safe-area-inset-bottom))}
+
+  /* ---------- Big page title + avatar at the top right ---------- */
+  .page-head.m-only{display:flex}
+  .page-head{align-items:center; min-height:2.9rem; margin:.2rem 0 1.1rem; padding-right:3.4rem}
+  .page-head h1{margin:0; font-size:2.15rem; font-weight:800; line-height:1.05; letter-spacing:-.025em}
+  .m-avatar.m-only{
+    position:absolute; z-index:5; top:1.15rem; right:var(--m-pad);
+    display:grid; place-items:center; width:2.75rem; height:2.75rem; padding:0; overflow:hidden;
+    color:#fff; border:2px solid rgba(255,255,255,.22); border-radius:50%;
+    background:rgba(255,255,255,.1); cursor:pointer;
+  }
+  .m-avatar img{width:100%; height:100%; object-fit:cover}
+  .m-avatar:active{transform:scale(.94)}
+
+  /* The account menu drops down under the avatar.
+     It lives inside the tab bar, and the bar's blur makes the menu measure from the bar,
+     so "top" is counted back up from the bar to just under the avatar. */
+  .profile-menu{
+    top:calc(4.3rem + env(safe-area-inset-top) - (100dvh - var(--m-bottom) - var(--m-tabbar)));
+    right:0; bottom:auto; left:auto;
+    width:min(320px, calc(100vw - 2 * var(--m-pad))); max-height:calc(100dvh - 12rem);
+  }
+
+  /* ---------- Floating pill tab bar ---------- */
+  .sidebar.glass{
+    left:var(--m-pad); right:var(--m-pad); bottom:var(--m-bottom);
+    height:var(--m-tabbar); padding:.3rem; border-radius:999px;
+    background:color-mix(in srgb,var(--app-bg) 84%,transparent);
+    -webkit-backdrop-filter:blur(24px) saturate(1.5); backdrop-filter:blur(24px) saturate(1.5);
+  }
+  html .sidebar .brand,.sidebar .profile-trigger{display:none}
+  .sidebar nav{gap:0}
+  .sidebar nav a{
+    gap:.18rem; padding:.3rem .1rem; border-radius:999px;
+    font-size:.64rem; font-weight:600; color:var(--text-dim);
+  }
+  .sidebar nav a .icon{width:1.4rem; height:1.4rem; opacity:1}
+  .sidebar nav a:hover{background:transparent; box-shadow:none; color:var(--text-dim)}
+  .sidebar nav a.active{
+    color:var(--cyan); background:rgba(255,255,255,.12);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18);
+  }
+
+  /* ---------- One-line mini player above the tab bar ---------- */
+  .player.glass{
+    bottom:calc(var(--m-bottom) + var(--m-tabbar) + .5rem);
+    left:var(--m-pad); right:var(--m-pad);
+    flex-wrap:nowrap; align-items:center; gap:.4rem;
+    min-height:3.7rem; padding:.45rem .5rem .45rem .5rem; border-radius:22px; overflow:hidden;
+    background:color-mix(in srgb,var(--app-bg) 84%,transparent);
+    -webkit-backdrop-filter:blur(24px) saturate(1.5); backdrop-filter:blur(24px) saturate(1.5);
+  }
+  .player .player-wave,.player .controls .ctl-shuffle,.player .controls .ctl-prev,.player .controls .ctl-repeat,
+  .player .controls .queue-button,.player .controls .mini-toggle,
+  .player .progress,.player .volume-control,.player .track-info-open,.player .player-message{display:none}
+  .player .track-info{flex:1 1 auto; min-width:0; gap:.7rem}
+  .player .track-info .cover{width:2.75rem; height:2.75rem; border-radius:9px}
+  .player .track-info p{font-size:.95rem; font-weight:600}
+  .player .track-info p.muted{font-size:.8rem; font-weight:400}
+  /* The artist and album names are links on desktop; on the phone the whole row opens the full player. */
+  .player .track-info p.muted a{pointer-events:none}
+  .player .controls{flex:0 0 auto; gap:0}
+  .player .controls button{min-width:2.9rem; min-height:2.9rem; color:#fff}
+  .player .controls button .icon{width:1.55rem; height:1.55rem}
+  .player .controls #playBtn,.player .controls #playBtn:hover{
+    width:2.9rem; height:2.9rem; border:0; box-shadow:none !important; background:transparent !important; animation:none;
+  }
+  /* The Christmas snow edge does not fit the slim player. */
+  html[data-theme] .player.glass::before{display:none}
+  #playBtn::before,#playBtn::after{display:none}
+  #playBtn .icon{filter:none; width:1.75rem; height:1.75rem}
+  .m-progress{
+    display:block; position:absolute; left:1.1rem; right:1.1rem; bottom:0; height:2px;
+    border-radius:2px; background:rgba(255,255,255,.12); pointer-events:none;
+  }
+  .m-progress::after{
+    content:""; position:absolute; inset:0 auto 0 0; width:var(--progress);
+    border-radius:inherit; background:var(--cyan); transition:width .3s linear;
+  }
+
+  /* ---------- Home page ---------- */
+  .discover{display:flex; flex-direction:column}
+  .discover>*{order:4}
+  .discover>.page-head{order:0}
+  .discover>.m-picks-section{order:1}
+  .discover>.home-recent{order:2}
+  .discover>.home-releases{order:3}
+  .discover .welcome,.discover .home-moods{display:none}
+  .discover-section{margin-bottom:1.8rem}
+  .m-picks-section.m-only{display:block}
+
+  .m-section-title,.discover-section .section-heading h2{margin:0; font-size:1.4rem; font-weight:750; letter-spacing:-.015em}
+  .m-section-title{margin-bottom:.8rem}
+  .discover-section .section-heading{margin-bottom:.8rem}
+  .discover-section .section-heading .eyebrow{display:none}
+  .discover-section .section-heading .text-link,.recent-clear{font-size:.78rem; color:var(--cyan)}
+
+  /* Side-scrolling rows: cards snap into place and the row runs to the screen edge. */
+  .m-picks,.recent-row{
+    display:flex; gap:.85rem; margin:0 calc(-1 * var(--m-pad)); padding:0 var(--m-pad) .2rem;
+    overflow-x:auto; scroll-snap-type:x mandatory; scroll-padding-left:var(--m-pad);
+    scrollbar-width:none; -webkit-overflow-scrolling:touch;
+  }
+  .m-picks::-webkit-scrollbar,.recent-row::-webkit-scrollbar{display:none}
+
+  /* Big playlist cards */
+  .m-pick{
+    position:relative; flex:0 0 78%; aspect-ratio:3/4; overflow:hidden; scroll-snap-align:start;
+    color:#fff; text-decoration:none; border-radius:20px;
+    border:1px solid rgba(255,255,255,.12);
+    background:linear-gradient(160deg,var(--c,var(--violet)),color-mix(in srgb,var(--c,var(--violet)) 25%,#000));
+    box-shadow:0 18px 40px rgba(0,0,0,.35);
+  }
+  .m-pick img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
+  .m-pick::after{
+    content:""; position:absolute; inset:45% 0 0;
+    background:linear-gradient(to bottom,transparent,rgba(0,0,0,.72));
+  }
+  .m-pick-copy{position:absolute; z-index:1; left:1.1rem; right:1.1rem; bottom:1.1rem; display:grid; gap:.15rem}
+  .m-pick-copy small{color:rgba(255,255,255,.75); font-size:.85rem}
+  .m-pick-copy strong{font-size:1.3rem; font-weight:750; line-height:1.15}
+  .m-pick-copy span{color:rgba(255,255,255,.8); font-size:.85rem}
+  .m-pick:active{transform:scale(.98)}
+
+  /* Recently played: square covers */
+  .recent-card{
+    flex:0 0 42%; scroll-snap-align:start; padding:0; gap:.4rem;
+    border:0; border-radius:0; background:transparent;
+  }
+  .recent-card:hover,.recent-card.active{border:0; background:transparent; transform:none}
+  .recent-card .cover{border-radius:14px}
+  .recent-card.active .cover{box-shadow:0 0 0 2px var(--cyan)}
+  .recent-card strong{font-size:.88rem}
+  .recent-card small{font-size:.78rem}
+
+  /* New releases: a clean list with thin lines between rows */
+  .release-list{gap:0}
+  .release{
+    padding:.55rem 0; gap:.8rem; border:0; border-radius:0; background:transparent;
+    border-bottom:1px solid rgba(255,255,255,.08);
+  }
+  .release:last-child{border-bottom:0}
+  .release-number,.release-bars,.release-duration{display:none}
+  .release .cover{width:3.1rem; height:3.1rem; border-radius:9px}
+  .release-copy strong{font-size:.95rem}
+  .release-copy small{font-size:.8rem}
+
+  /* ---------- Search, Library, Favorites ---------- */
+  .search-box{margin-bottom:1rem; border-radius:14px}
+  .search-box input{font-size:1rem}
+  .chips{flex-wrap:nowrap; overflow-x:auto; margin:0 calc(-1 * var(--m-pad)) 1.2rem; padding:0 var(--m-pad); scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto}
+  .search-section>h2{font-size:1.4rem; font-weight:750}
+  .library-heading-actions{width:100%}
+
+  /* Library: two playlist cards per row */
+  .content .grid{grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem .85rem}
+  .content .grid .card{padding:0; border:0; border-radius:0; background:transparent}
+  .content .grid .card:hover{transform:none; background:transparent}
+  .content .grid .card .art{border-radius:14px; margin-bottom:.5rem}
+  .content .grid .card h3{font-size:.9rem}
+  .content .grid .card .muted{margin:0; font-size:.78rem}
+  .content table td{font-size:.9rem}
+
+  /* Track tables read as plain lists on the phone */
+  .content table .col-album{display:none}
+  tr.row{height:3.5rem}
+  .t-cell .cover{width:2.7rem; height:2.7rem; border-radius:8px}
+
+  /* ---------- Full-screen player ---------- */
+  .np-backdrop{padding:0; align-items:end}
+  .np-panel.glass{
+    height:calc(100dvh - env(safe-area-inset-top) - .4rem); max-height:none;
+    border-radius:26px 26px 0 0;
+  }
+  .np-scroll{padding:0 1.5rem calc(1.4rem + env(safe-area-inset-bottom))}
+  .np-head{display:none}
+  .m-grabber.m-only{
+    position:sticky; top:0; z-index:3; display:flex; justify-content:center;
+    width:calc(100% + 3rem); margin:0 -1.5rem; padding:.65rem 0 1.2rem;
+    border:0; background:transparent; cursor:pointer; touch-action:none;
+  }
+  .m-grabber span{width:2.6rem; height:5px; border-radius:999px; background:rgba(255,255,255,.4)}
+  .np-main{gap:0; margin:0 0 1.5rem}
+  .np-art .cover{width:100%; max-width:22rem; border-radius:16px; animation:none}
+  .np-art:not(.is-playing) .cover{transform:scale(.84)}
+
+  .np-titlebar{align-items:center; margin-top:1.7rem}
+  .np-title{font-size:1.4rem; font-weight:750; line-height:1.2}
+  .np-artist{margin-top:.15rem; color:var(--text-dim); font-size:1.15rem; font-weight:500}
+  .np-album{display:none}
+  .np-fav.m-only{display:grid; flex-shrink:0; min-width:2.6rem; min-height:2.6rem; background:rgba(255,255,255,.1)}
+  .np-fav-tools{display:none}
+
+  /* Progress: the bar on its own line, times under its two ends */
+  .np-progress{display:grid; grid-template-columns:1fr 1fr; row-gap:.15rem; margin-top:1.4rem}
+  .np-progress .np-range{grid-column:1 / -1; grid-row:1; width:100%}
+  .np-progress span{font-size:.75rem; color:var(--text-dim); font-variant-numeric:tabular-nums}
+  .np-progress span:last-child{justify-self:end}
+
+  .np-controls{justify-content:space-between; margin:1.1rem 0 1.4rem}
+  .np-controls button{color:#fff}
+  .np-controls button:hover{transform:none}
+  .np-controls button:active{transform:scale(.9)}
+  .np-controls button .icon{width:1.35rem; height:1.35rem}
+  .np-controls button:nth-child(2) .icon,.np-controls button:nth-child(4) .icon{width:2.1rem; height:2.1rem}
+  .np-controls .np-play,.np-controls .np-play:hover{
+    width:4.4rem; height:4.4rem; border:0; box-shadow:none; background:transparent; animation:none;
+  }
+  .np-controls .np-play::before,.np-controls .np-play::after{display:none}
+  .np-controls .np-play .icon{width:2.8rem; height:2.8rem}
+
+  .np-tools{justify-content:space-between}
+
+  /* Up next: icon-only buttons on one line (the text stays for screen readers) */
+  .np-queue-head{flex-wrap:nowrap; align-items:center}
+  .np-queue-actions{flex-wrap:nowrap}
+  .np-queue-action{width:2.5rem; height:2.5rem; padding:0; justify-content:center}
+  .np-queue-action span{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+  .np-volume{order:-1; flex:1 1 100%; margin:0 0 .6rem}
+}
+
+/* Small phones (iPhone SE, mini): slightly smaller headings so nothing wraps. */
+@media (max-width:380px) and (min-height:501px){
+  :root{--m-pad:.95rem}
+  .page-head h1{font-size:1.9rem}
+  .m-section-title,.discover-section .section-heading h2{font-size:1.2rem}
+  .discover-section .section-heading .text-link,.recent-clear{font-size:.72rem; white-space:nowrap}
+  .sidebar nav a{font-size:.6rem}
+  .m-pick{flex-basis:82%}
+}
+
+/* Respect "reduce motion": no scaling of the cover in the full player. */
+@media (max-width:720px) and (min-height:501px) and (prefers-reduced-motion:reduce){
+  .np-art .cover{transition:none}
+  .m-pick:active,.m-avatar:active{transform:none}
+}

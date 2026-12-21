@@ -69,6 +69,8 @@ export default function Player() {
     <>
       <footer className="player glass">
         <SoundWave playing={playing} />
+        {/* Phone layout: a thin line along the bottom of the mini player shows the progress. */}
+        <span className="m-progress" style={{ '--progress': `${pct}%` }} aria-hidden="true" />
         <button
           className="track-info"
           type="button"
@@ -89,11 +91,11 @@ export default function Player() {
           <span className="track-info-open" aria-hidden="true"><Icon name="up" size={14} /></span>
         </button>
         <div className="controls">
-          <button aria-label={t('shuffle')} aria-pressed={shuffle} className={shuffle ? 'is-active' : ''} onClick={toggleShuffle}><Icon name="shuffle" /></button>
-          <button aria-label={t('previous')} onClick={prev}><Icon name="previous" /></button>
+          <button aria-label={t('shuffle')} aria-pressed={shuffle} className={`ctl-shuffle ${shuffle ? 'is-active' : ''}`} onClick={toggleShuffle}><Icon name="shuffle" /></button>
+          <button className="ctl-prev" aria-label={t('previous')} onClick={prev}><Icon name="previous" /></button>
           <button id="playBtn" className={`play-style-${playStyle} ${playing ? 'is-playing' : ''}`} aria-label={playing ? t('pause') : t('play')} onClick={toggle}><Icon name={playing ? 'pause' : 'play'} size={15} /></button>
           <button aria-label={t('next')} onClick={next}><Icon name="next" /></button>
-          <button aria-label={repeatLabel} title={repeatLabel} aria-pressed={repeat !== 'off'} className={repeat !== 'off' ? 'is-active' : ''} onClick={cycleRepeat}><Icon name={repeat === 'one' ? 'repeatOne' : 'repeat'} /></button>
+          <button aria-label={repeatLabel} title={repeatLabel} aria-pressed={repeat !== 'off'} className={`ctl-repeat ${repeat !== 'off' ? 'is-active' : ''}`} onClick={cycleRepeat}><Icon name={repeat === 'one' ? 'repeatOne' : 'repeat'} /></button>
           <button
             aria-label={`${t('queue')}${upcomingCount ? ` (${upcomingCount})` : ''}`}
             title={t('queue')}

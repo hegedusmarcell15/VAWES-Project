@@ -98,6 +98,7 @@ function DiscoverHome() {
     .sort((a, b) => releaseTime(b) - releaseTime(a))
     .slice(0, 5)
   const featured = catalog.playlists.slice(0, 4)
+  const picks = catalog.playlists.slice(0, 8)
   // Prefer the server history; fall back to the player's local list (signed out / API down).
   const recentSongs = apiRecentStatus === 'ready' && apiRecent.length > 0
     ? resolveRecentSongs(apiRecent, catalog.songs, 6)
@@ -106,6 +107,28 @@ function DiscoverHome() {
 
   return (
     <div className="discover">
+      {/* Phone layout: big page title (the avatar button comes from Layout). */}
+      <div className="page-head m-only"><h1>{t('home')}</h1></div>
+
+      {/* Phone layout: large swipeable cards, one per playlist. */}
+      {picks.length > 0 && (
+        <section className="discover-section m-only m-picks-section">
+          <h2 className="m-section-title">{t('curated')}</h2>
+          <div className="m-picks">
+            {picks.map((playlist) => (
+              <Link key={playlist.id} className="m-pick" to={`/lista/${playlist.id}`} style={{ '--c': `var(--${playlist.color})` }}>
+                {playlist.cover_url && <img src={resolveCoverSrc(playlist.cover_url)} alt="" loading="lazy" decoding="async" />}
+                <span className="m-pick-copy">
+                  <small>{t('playlists')}</small>
+                  <strong>{playlistName(playlist.id)}</strong>
+                  <span>{t('tracks', playlist.tracks, playlist.minutes)}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section className="welcome">
         <div className="hero-copy">
           <p className="greeting" aria-label={`${getGreeting(t)}, ${displayName}`}>
@@ -124,7 +147,7 @@ function DiscoverHome() {
 
       <FriendsListening />
 
-      <section className="discover-section">
+      <section className="discover-section home-releases">
         <div className="section-heading">
           <div>
             <p className="eyebrow">{t('latest')}</p>
@@ -157,7 +180,7 @@ function DiscoverHome() {
       </section>
 
       {recentSongs.length > 0 && (
-        <section className="discover-section">
+        <section className="discover-section home-recent">
           <div className="section-heading">
             <div>
               <p className="eyebrow">{t('forYou')}</p>
@@ -180,7 +203,7 @@ function DiscoverHome() {
         </section>
       )}
 
-      <section className="discover-section">
+      <section className="discover-section home-moods">
         <div className="section-heading">
           <div>
             <p className="eyebrow">{t('curated')}</p>
