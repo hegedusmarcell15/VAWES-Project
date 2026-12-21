@@ -6,12 +6,78 @@
 //   - MAJOR (1.x -> 2.0): a huge change, like a redesign. Add a release entry at the top.
 // Keep APP_VERSION in sync with "version" in package.json.
 
-export const APP_VERSION = '1.6.2'
+export const APP_VERSION = '1.7.0'
 
 const L = (hu, en, zh) => ({ hu, en, zh })
 
 /** Newest first. Each entry is one feature release; users see the newest one once. */
 export const RELEASES = [
+  {
+    version: '1.7.0',
+    date: '2026-12-21',
+    title: L('Újdonságok a VAWES 1.7-ben', 'What’s new in VAWES 1.7', 'VAWES 1.7 新功能'),
+    intro: L(
+      'Új külső a lejátszónak, a belépésnek és a beállításoknak. Íme, mi változott:',
+      'A new look for the player, sign-in and settings. Here’s what changed:',
+      '播放器、登录页和设置焕然一新。以下是更新内容：',
+    ),
+    features: [
+      {
+        icon: 'disc',
+        title: L('Új lejátszó', 'New player', '全新播放器'),
+        text: L(
+          'A szóló dal betölti a képernyőt, mellette ott állnak a következő borítók. Kattints egyre, vagy telefonon húzd el, és már szól is.',
+          'The playing song fills the screen and the next covers stand beside it. Click one, or swipe on your phone, to play it.',
+          '正在播放的歌曲铺满屏幕，后面的封面排在旁边。点击封面，或在手机上滑动，即可播放。',
+        ),
+      },
+      {
+        icon: 'sparkle',
+        title: L('Folyékony üveg a belépésnél is', 'Liquid glass sign-in', '液态玻璃登录页'),
+        text: L(
+          'A belépés és a regisztráció új, üveg kinézetet kapott, mozgó hullámokkal a háttérben.',
+          'Signing in and signing up have a new glass look, with waves moving behind it.',
+          '登录和注册页面换上了全新的玻璃外观，背景中有流动的波浪。',
+        ),
+      },
+      {
+        icon: 'settings',
+        title: L('Átlátható beállítások', 'Clearer settings', '更清晰的设置'),
+        text: L(
+          'A megjelenés, a lejátszás és a billentyűparancsok külön lapra kerültek, és előre látod, milyen lesz egy téma.',
+          'Appearance, playback and shortcuts each have their own tab, and you can see what a theme looks like before you pick it.',
+          '外观、播放和快捷键各有独立页面，选择主题前即可预览效果。',
+        ),
+      },
+      {
+        icon: 'music',
+        title: L('Borító minden dalhoz', 'A cover for every song', '每首歌都有封面'),
+        text: L(
+          'Az új lejátszóban a borító nélküli dalok saját színt és hullámos borítót kapnak a címükkel.',
+          'In the new player, songs without a cover get their own colour and a wavy sleeve with the title on it.',
+          '在新播放器中，没有封面的歌曲会获得专属颜色和带有歌名的波浪封面。',
+        ),
+      },
+      {
+        icon: 'heart',
+        title: L('Új karácsonyi hangulat', 'New Christmas mood', '全新圣诞氛围'),
+        text: L(
+          'Újrarajzolt téli táj, telefonra is. Mostantól te döntöd el, mikor kapcsolod be a beállításokban.',
+          'A redrawn winter look, on phones too. It’s now up to you when to turn it on in Preferences.',
+          '重新绘制的冬日景色，手机上也适用。现在由你决定何时在设置中开启。',
+        ),
+      },
+      {
+        icon: 'check',
+        title: L('Simább működés', 'Smoother everywhere', '更流畅的体验'),
+        text: L(
+          'Kevesebb akadás zenehallgatás közben, telefonon és számítógépen is.',
+          'Less stutter while music plays, on phones and computers.',
+          '播放音乐时更少卡顿，手机和电脑均有改善。',
+        ),
+      },
+    ],
+  },
   {
     version: '1.6.0',
     date: '2026-12-06',
