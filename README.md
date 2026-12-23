@@ -88,7 +88,7 @@ CI runs all three before deploying the static frontend to GitHub Pages.
 
 ## Deployment
 
-On every push to `release`, `.github/workflows/static.yml` builds the frontend with `VITE_BASE_PATH` and `VITE_API_BASE_URL` repository variables, copies `dist/index.html` to `dist/404.html` for SPA route fallback, and publishes `dist/` to GitHub Pages. The API is deployed separately with `backend/docker-compose.yml`.
+On every push to `release`, `.github/workflows/static.yml` builds the frontend with `VITE_BASE_PATH` and `VITE_API_BASE_URL` repository variables, copies `dist/index.html` to `dist/404.html` for SPA route fallback, and publishes `dist/` to GitHub Pages. The API is deployed separately: run `bash backend/deploy.sh` on the server, on the `release` branch. Update the API before the website. Steps for 2.0: `docs/release-2.0.md`.
 
 ## Branches
 

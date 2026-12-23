@@ -6,12 +6,96 @@
 //   - MAJOR (1.x -> 2.0): a huge change, like a redesign. Add a release entry at the top.
 // Keep APP_VERSION in sync with "version" in package.json.
 
-export const APP_VERSION = '1.7.0'
+export const APP_VERSION = '2.0.0'
 
 const L = (hu, en, zh) => ({ hu, en, zh })
 
 /** Newest first. Each entry is one feature release; users see the newest one once. */
 export const RELEASES = [
+  {
+    version: '2.0.0',
+    date: '2026-12-24',
+    title: L('Itt a VAWES 2.0', 'VAWES 2.0 is here', 'VAWES 2.0 来了'),
+    intro: L(
+      'A legnagyobb frissítésünk eddig. Ezek a legfontosabb újdonságok:',
+      'Our biggest update so far. Here are the highlights:',
+      '迄今为止最大的一次更新。以下是重点内容：',
+    ),
+    features: [
+      {
+        icon: 'sparkle',
+        title: L('Itt az éves összefoglalód', 'Your Wrapped is here', '你的年度回顾来了'),
+        text: L(
+          'A legtöbbet hallgatott dalaid és előadóid, a perceid és a szokásaid, egy megosztható képpel a végén. A profilodról nyílik.',
+          'Your top songs and artists, your minutes and your habits, with a card to share at the end. Open it from your profile.',
+          '你最常听的歌曲和歌手、收听时长与习惯，最后还有可分享的卡片。从个人主页打开。',
+        ),
+      },
+      {
+        icon: 'globe',
+        title: L('Folytasd másik eszközön', 'Pick up on another device', '在另一台设备上继续'),
+        text: L(
+          'Küldd át a szóló dalt a telefonodra vagy a gépedre, és ugyanonnan megy tovább.',
+          'Send the playing song to your phone or computer and it carries on from the same spot.',
+          '把正在播放的歌曲发送到手机或电脑，从同一位置继续播放。',
+        ),
+      },
+      {
+        icon: 'settings',
+        title: L('Remix élőben', 'Remix it live', '实时混音'),
+        text: L(
+          'Lassítsd, gyorsítsd, adj hozzá visszhangot vagy basszust. Mentsd el a saját verziódat, vagy küldd el egy barátodnak.',
+          'Slow it down, speed it up, add reverb or bass. Save your own version or send it to a friend.',
+          '放慢、加速、添加混响或低音。保存你自己的版本，或发送给朋友。',
+        ),
+      },
+      {
+        icon: 'search',
+        title: L('Gyorskereső és jobb klikk', 'Quick search and right-click', '快速搜索与右键菜单'),
+        text: L(
+          'A Ctrl+K bárhonnan megnyitja a keresőt, a jobb klikk pedig minden dalon, albumon és listán működik.',
+          'Ctrl+K opens search from anywhere, and right-click works on every song, album and playlist.',
+          '按 Ctrl+K 可随处打开搜索，右键菜单适用于每首歌曲、专辑和歌单。',
+        ),
+      },
+      {
+        icon: 'library',
+        title: L('Listák, könnyebben', 'Playlists made easier', '歌单管理更轻松'),
+        text: L(
+          'Új könyvtár, két lista egymás mellett, és költözés a Spotifyról egy fájllal. A lista előzményeiben bármikor visszaléphetsz egy korábbi változatra.',
+          'A new library, two playlists side by side, and moving in from Spotify with a file. A playlist’s history lets you go back to an earlier version.',
+          '全新音乐库、两个歌单并排显示，还能通过文件从 Spotify 迁移。歌单历史可让你恢复到早期版本。',
+        ),
+      },
+      {
+        icon: 'shuffle',
+        title: L('Őszinte keverés', 'Honest shuffle', '真正公平的随机播放'),
+        text: L(
+          'Minden dal egyszer szól, mielőtt bármelyik ismétlődne. A sor alján beállíthatod, meddig szóljon a zene.',
+          'Every song plays once before any of them repeats. At the bottom of the queue you can set how long the music should last.',
+          '每首歌播放一次后才会重复。在队列底部可以设置音乐播放多久。',
+        ),
+      },
+      {
+        icon: 'eyeOff',
+        title: L('Te döntöd el, mi szól', 'You decide what plays', '播放什么由你决定'),
+        text: L(
+          'Tilts le egy dalt vagy előadót, ugord át az introkat, rejtsd el az MI-vel készültként megjelölt zenét, vagy hallgass nyom nélkül.',
+          'Block a song or an artist, skip intros, hide music marked as made with AI, or listen off the record.',
+          '屏蔽歌曲或歌手、跳过前奏、隐藏标记为 AI 制作的音乐，或无痕收听。',
+        ),
+      },
+      {
+        icon: 'check',
+        title: L('Visszavonás és több dal egyszerre', 'Undo, and many songs at once', '撤销与多选'),
+        text: L(
+          'A Ctrl+Z visszahozza a kitörölt sort vagy a listából kivett dalt. A Ctrl és a Shift több dalt jelöl ki egyszerre.',
+          'Ctrl+Z brings back a cleared queue or a song you took off a playlist. Ctrl and Shift select many songs at once.',
+          'Ctrl+Z 可恢复已清空的队列或从歌单移除的歌曲。按住 Ctrl 或 Shift 可一次选择多首歌曲。',
+        ),
+      },
+    ],
+  },
   {
     version: '1.7.0',
     date: '2026-12-21',
