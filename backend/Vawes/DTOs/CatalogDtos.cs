@@ -15,7 +15,8 @@ public sealed record SongResponse(
     [property: JsonPropertyName("cover_url")] string? CoverUrl,
     string? Playlist,
     [property: JsonPropertyName("file_path")] string FilePath,
-    [property: JsonPropertyName("uploaded_at")] DateTime UploadedAt);
+    [property: JsonPropertyName("uploaded_at")] DateTime UploadedAt,
+    [property: JsonPropertyName("is_ai")] bool IsAi = false);
 
 public sealed record AlbumSummaryResponse(
     string Id,
@@ -63,4 +64,5 @@ public sealed record RecentlyPlayedResponse(
     [property: JsonPropertyName("album_id")] string? AlbumId,
     [property: JsonPropertyName("duration_sec")] int DurationSec,
     [property: JsonPropertyName("cover_url")] string? CoverUrl,
-    [property: JsonPropertyName("played_at")] DateTime PlayedAt);
+    [property: JsonPropertyName("played_at")] DateTime PlayedAt,
+    [property: JsonPropertyName("is_ai")] bool IsAi);

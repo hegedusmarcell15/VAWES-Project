@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Vawes.DTOs;
 
@@ -15,6 +16,10 @@ public sealed class UpdateSongRequest
 
     [StringLength(100)]
     public string? Genre { get; set; }
+
+    /// <summary>Left as it is when the field is missing.</summary>
+    [JsonPropertyName("is_ai")]
+    public bool? IsAi { get; set; }
 }
 
 public sealed record MusicUploadResponse(SongResponse Song, string MetadataSource);

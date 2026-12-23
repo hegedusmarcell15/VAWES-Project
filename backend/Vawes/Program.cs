@@ -169,9 +169,11 @@ if (!string.IsNullOrWhiteSpace(dataProtectionPath))
             builder.Services.AddControllers();
 
             // Live "Listening now" / "Listen along" (in memory, single API instance).
-            builder.Services.AddSignalR();
+            // A device's state carries up to 200 song ids, which can pass the default limit of 32 KB.
+            builder.Services.AddSignalR(options => options.MaximumReceiveMessageSize = 64 * 1024);
             builder.Services.AddSingleton(TimeProvider.System);
             builder.Services.AddSingleton<Vawes.Services.ListeningSessions>();
+            builder.Services.AddSingleton<Vawes.Services.ListeningDevices>();
             builder.Services.AddSingleton<Vawes.Hubs.ListeningNotifier>();
             builder.Services.AddHostedService<Vawes.Hubs.ListeningSweeper>();
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi

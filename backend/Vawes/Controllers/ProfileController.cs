@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
+using System.Text;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -25,6 +27,7 @@ public sealed class ProfileController(
     Vawes.Hubs.ListeningNotifier listeningNotifier) : ControllerBase
 {
     private const long MaxCoverImageBytes = 5 * 1024 * 1024;
+    private const int MaxListeningPrefsBytes = 64 * 1024;
     private static readonly HashSet<string> AllowedCoverExtensions =
         new(StringComparer.OrdinalIgnoreCase) { ".png", ".jpg", ".jpeg", ".webp", ".gif" };
 
@@ -111,7 +114,7 @@ public sealed class ProfileController(
             publicPlaylists.Count,
             playlistResponses,
             user.IsOwner,
-            ProfileStyleCatalog.Read(user.ProfileStyle, user.IsOwner),
+            ProfileStyleCatalog.Read(user.ProfileStyle),
             FollowsYou: followsYou,
             IsFriend: isFollowing && followsYou,
             Tags: tags));
@@ -154,7 +157,7 @@ public sealed class ProfileController(
             user.Bio = string.IsNullOrWhiteSpace(request.Bio) ? null : request.Bio.Trim();
 
         if (request.Style is not null)
-            user.ProfileStyle = ProfileStyleCatalog.Serialize(ProfileStyleCatalog.Sanitize(request.Style, user.IsOwner));
+            user.ProfileStyle = ProfileStyleCatalog.Serialize(ProfileStyleCatalog.Sanitize(request.Style));
 
         // Avatar / banner accept a cleared value, an already self-hosted path,
         // or an external image URL which is ingested + self-hosted.
@@ -174,6 +177,49 @@ public sealed class ProfileController(
             await listeningNotifier.Ended(user.Id, listeningSessions.Stop(user.Id));
 
         return await Get(user.Id.ToString(), cancellationToken);
+    }
+
+    // ---- Own listening choices (blocked songs, trims...) ----
+
+    [HttpGet("me/listening-prefs")]
+    [Authorize]
+    public async Task<IActionResult> GetListeningPrefs(CancellationToken cancellationToken)
+    {
+        var userId = CurrentUserId();
+        if (userId is null) return Unauthorized();
+        var saved = await context.ListeningPrefs.AsNoTracking()
+            .FirstOrDefaultAsync(item => item.UserId == userId.Value, cancellationToken);
+        JsonElement? prefs = null;
+        if (saved is not null) prefs = JsonSerializer.Deserialize<JsonElement>(saved.Prefs);
+        return Ok(new { prefs });
+    }
+
+    [HttpPut("me/listening-prefs")]
+    [Authorize]
+    [RequestSizeLimit(MaxListeningPrefsBytes * 2)]
+    public async Task<IActionResult> SaveListeningPrefs([FromBody] JsonElement prefs, CancellationToken cancellationToken)
+    {
+        var userId = CurrentUserId();
+        if (userId is null) return Unauthorized();
+        if (prefs.ValueKind != JsonValueKind.Object)
+            return BadRequest(new ProblemDetails { Title = "Listening preferences must be a JSON object." });
+        var json = prefs.GetRawText();
+        if (Encoding.UTF8.GetByteCount(json) > MaxListeningPrefsBytes)
+            return BadRequest(new ProblemDetails { Title = "Listening preferences are too large." });
+        // A cookie can outlive its account.
+        if (!await context.Users.AnyAsync(user => user.Id == userId.Value, cancellationToken)) return NotFound();
+
+        var saved = await context.ListeningPrefs
+            .FirstOrDefaultAsync(item => item.UserId == userId.Value, cancellationToken);
+        if (saved is null)
+        {
+            saved = new ListeningPrefs { UserId = userId.Value };
+            context.ListeningPrefs.Add(saved);
+        }
+        saved.Prefs = json;
+        saved.UpdatedAt = DateTime.UtcNow;
+        await context.SaveChangesAsync(cancellationToken);
+        return Ok(new { prefs });
     }
 
     [HttpPost("me/avatar")]

@@ -104,6 +104,29 @@ public sealed class MusicUploadTests
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
 
+    [Fact]
+    public async Task Upload_StoresTheAiMarkAndEditingCanChangeIt()
+    {
+        using var factory = new VawesApplicationFactory();
+        using var client = factory.CreateClient();
+        await SignInAsAdmin(factory, client);
+        using var request = CreateUploadRequest(CreateMp3Frames(), "robot.mp3");
+        request.Add(new StringContent("true"), "is_ai");
+
+        var uploadResponse = await client.PostAsync("/api/songs", request);
+        Assert.Equal(HttpStatusCode.Created, uploadResponse.StatusCode);
+        var song = (await uploadResponse.Content.ReadFromJsonAsync<MusicUploadResponse>())!.Song;
+        Assert.True(song.IsAi);
+
+        // An edit without the field leaves the mark alone.
+        var edit = new Dictionary<string, object?> { ["title"] = song.Title, ["artist"] = song.Artist };
+        var kept = await client.PutAsJsonAsync($"/api/songs/{song.Id}", edit);
+        Assert.True((await kept.Content.ReadFromJsonAsync<SongResponse>())!.IsAi);
+        edit["is_ai"] = false;
+        var cleared = await client.PutAsJsonAsync($"/api/songs/{song.Id}", edit);
+        Assert.False((await cleared.Content.ReadFromJsonAsync<SongResponse>())!.IsAi);
+    }
+
     private static MultipartFormDataContent CreateUploadRequest(byte[] audioBytes, string fileName)
     {
         var content = new MultipartFormDataContent();

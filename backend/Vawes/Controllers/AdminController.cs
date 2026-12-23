@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -230,7 +231,8 @@ public sealed class AdminController(
             HasAudio(song.FilePath),
             song.UploadedAt,
             song.CoverUrl,
-            song.CoverUrl ?? song.Album?.CoverUrl ?? song.Artist.CoverUrl)).ToArray(), page, pageSize, total));
+            song.CoverUrl ?? song.Album?.CoverUrl ?? song.Artist.CoverUrl,
+            song.IsAi)).ToArray(), page, pageSize, total));
     }
 
     [HttpPut("songs/{id}")]
@@ -267,6 +269,7 @@ public sealed class AdminController(
         song.Artist = artist;
         song.Album = album;
         song.Genre = string.IsNullOrWhiteSpace(genre) ? null : genre;
+        if (request.IsAi is { } isAi) song.IsAi = isAi;
 
         // Manual per-track artwork. Only touched when the field is supplied;
         // an empty value clears it, restoring album/artist fallback.
@@ -756,7 +759,8 @@ public sealed class AdminController(
         bool HasAudio,
         DateTime UploadedAt,
         string? CoverUrl,
-        string? EffectiveCoverUrl);
+        string? EffectiveCoverUrl,
+        [property: JsonPropertyName("is_ai")] bool IsAi);
 
     public sealed record AdminAlbumResponse(
         string Id,
@@ -802,6 +806,10 @@ public sealed class AdminController(
         public string? Album { get; set; }
         public string? Genre { get; set; }
         public string? CoverUrl { get; set; }
+
+        /// <summary>Left as it is when the field is missing.</summary>
+        [JsonPropertyName("is_ai")]
+        public bool? IsAi { get; set; }
     }
 
     public sealed class AdminAlbumUpdateRequest

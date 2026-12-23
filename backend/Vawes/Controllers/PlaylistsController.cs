@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Vawes.DTOs;
 using Vawes.Models;
+using Vawes.Services;
 
 namespace Vawes.Controllers;
 
@@ -127,6 +128,9 @@ public sealed class PlaylistsController(VaweContext context, Vawes.Services.Musi
         if (requestedSongIds.Any(songId => !songsByPublicId.ContainsKey(songId)))
             return BadRequest(new ProblemDetails { Title = "One or more selected songs do not exist." });
 
+        var oldSongIds = await PlaylistHistory.SongIdsAsync(context, playlist.Id, cancellationToken);
+        var oldName = playlist.Name;
+
         // Only the owner can rename, change visibility, or change the cover.
         if (isOwner)
         {
@@ -140,23 +144,10 @@ public sealed class PlaylistsController(VaweContext context, Vawes.Services.Musi
                 playlist.CoverUrl = string.IsNullOrWhiteSpace(coverUrl) ? null : coverUrl;
             }
         }
-        playlist.Songs.Clear();
         var orderedSongs = requestedSongIds.Select(songId => songsByPublicId[songId]).ToArray();
-        foreach (var song in orderedSongs) playlist.Songs.Add(song);
-        playlist.Tracks = orderedSongs.Length;
-        playlist.Minutes = (int)Math.Round(orderedSongs.Sum(song => song.DurationSec) / 60d);
-        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
-        await context.SaveChangesAsync(cancellationToken);
-        var links = await context.PlaylistSongs
-            .Where(link => link.PlaylistId == playlist.Id)
-            .ToListAsync(cancellationToken);
-        var positionBySongId = orderedSongs
-            .Select((song, position) => (song.Id, position))
-            .ToDictionary(item => item.Id, item => item.position);
-        foreach (var link in links)
-            link.Position = positionBySongId[link.SongId];
-        await context.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        await PlaylistHistory.RecordAsync(context, playlist.Id, userId, oldSongIds, oldName,
+            orderedSongs.Select(song => song.Id).ToList(), playlist.Name, restored: false, cancellationToken);
+        await SaveSongsAsync(playlist, orderedSongs, cancellationToken);
         return Ok(MapPlaylist(playlist, orderedSongs.Select(song => song.Slug ?? song.Id.ToString()).ToArray())
             with { CanEdit = true, IsOwner = isOwner, UserId = playlist.UserId });
     }
@@ -211,6 +202,9 @@ public sealed class PlaylistsController(VaweContext context, Vawes.Services.Musi
         if (song is null) return BadRequest(new ProblemDetails { Title = "Selected song does not exist." });
         if (playlist.Songs.Any(item => item.Id == song.Id)) return Ok(MapPlaylist(playlist)); // already present, no duplicate
 
+        var oldSongIds = await PlaylistHistory.SongIdsAsync(context, playlist.Id, cancellationToken);
+        await PlaylistHistory.RecordAsync(context, playlist.Id, userId, oldSongIds, playlist.Name,
+            oldSongIds.Append(song.Id).ToList(), playlist.Name, restored: false, cancellationToken);
         playlist.Songs.Add(song);
         await context.SaveChangesAsync(cancellationToken);
         var link = await context.PlaylistSongs
@@ -243,6 +237,9 @@ public sealed class PlaylistsController(VaweContext context, Vawes.Services.Musi
             (item.Slug != null && item.Slug == songId));
         if (song is not null)
         {
+            var oldSongIds = await PlaylistHistory.SongIdsAsync(context, playlist.Id, cancellationToken);
+            await PlaylistHistory.RecordAsync(context, playlist.Id, userId, oldSongIds, playlist.Name,
+                oldSongIds.Where(oldId => oldId != song.Id).ToList(), playlist.Name, restored: false, cancellationToken);
             playlist.Songs.Remove(song);
             await context.SaveChangesAsync(cancellationToken);
             var links = await context.PlaylistSongs.Where(item => item.PlaylistId == playlist.Id)
@@ -350,6 +347,121 @@ public sealed class PlaylistsController(VaweContext context, Vawes.Services.Musi
                 with { CanEdit = canEdit, IsOwner = isOwner, UserId = playlist.UserId });
         }
         return Ok(MapPlaylist(playlist));
+    }
+
+    // ---- History (owner and collaborators) ----
+
+    [HttpGet("{id}/history")]
+    [Authorize]
+    public async Task<IActionResult> History(string id, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var playlist = await FindEditablePlaylist(id, userId, cancellationToken);
+        if (playlist is null) return NotFound();
+        var isOwner = playlist.UserId == userId;
+
+        var changes = await context.PlaylistChanges.AsNoTracking()
+            .Where(change => change.PlaylistId == playlist.Id)
+            .OrderByDescending(change => change.Id)
+            .Take(100)
+            .Select(change => new
+            {
+                change.Id,
+                change.Action,
+                change.UserId,
+                Username = change.User == null ? null : change.User.Username,
+                change.CreatedAt,
+                change.AddedSongs,
+                change.RemovedSongs,
+                change.BeforeName,
+                change.AfterName,
+            })
+            .ToListAsync(cancellationToken);
+
+        var songIds = changes
+            .SelectMany(change => PlaylistHistory.Parse(change.AddedSongs).Concat(PlaylistHistory.Parse(change.RemovedSongs)))
+            .Distinct()
+            .ToList();
+        var slugs = await context.Songs.AsNoTracking()
+            .Where(song => songIds.Contains(song.Id))
+            .Select(song => new { song.Id, song.Slug })
+            .ToListAsync(cancellationToken);
+        var publicIds = slugs.ToDictionary(song => song.Id, song => song.Slug ?? song.Id.ToString());
+        // Songs deleted since then keep their number, so "3 songs removed" still counts three.
+        List<string> ToPublicIds(string json) => PlaylistHistory.Parse(json)
+            .Select(songId => publicIds.TryGetValue(songId, out var publicId) ? publicId : songId.ToString())
+            .ToList();
+
+        return Ok(changes.Select(change =>
+        {
+            var renamed = change.BeforeName != change.AfterName;
+            return new PlaylistChangeResponse(
+                change.Id,
+                change.Action,
+                change.UserId,
+                change.Username,
+                DateTime.SpecifyKind(change.CreatedAt, DateTimeKind.Utc),
+                ToPublicIds(change.AddedSongs),
+                ToPublicIds(change.RemovedSongs),
+                renamed ? change.BeforeName : null,
+                renamed ? change.AfterName : null,
+                isOwner || change.Action != PlaylistHistory.Renamed);
+        }).ToList());
+    }
+
+    /// <summary>Puts the playlist back to how it was before the given change.</summary>
+    [HttpPost("{id}/history/{changeId:int}/restore")]
+    [Authorize]
+    public async Task<ActionResult<PlaylistResponse>> Restore(string id, int changeId, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var playlist = await FindEditablePlaylist(id, userId, cancellationToken);
+        if (playlist is null) return NotFound();
+        var change = await context.PlaylistChanges.AsNoTracking()
+            .FirstOrDefaultAsync(item => item.Id == changeId && item.PlaylistId == playlist.Id, cancellationToken);
+        if (change is null) return NotFound();
+
+        // Only the owner can rename, so a collaborator brings back the songs and leaves the name.
+        var isOwner = playlist.UserId == userId;
+        if (!isOwner && change.Action == PlaylistHistory.Renamed) return Forbid();
+        var oldName = playlist.Name;
+        var newName = isOwner ? change.BeforeName : oldName;
+
+        var wantedIds = PlaylistHistory.Parse(change.BeforeSongs);
+        var songs = await context.Songs.Where(song => wantedIds.Contains(song.Id)).ToListAsync(cancellationToken);
+        var songsById = songs.ToDictionary(song => song.Id);
+        // Songs deleted from the catalog since then are left out.
+        var orderedSongs = wantedIds.Where(songId => songsById.ContainsKey(songId))
+            .Select(songId => songsById[songId])
+            .ToArray();
+        var oldSongIds = await PlaylistHistory.SongIdsAsync(context, playlist.Id, cancellationToken);
+        await PlaylistHistory.RecordAsync(context, playlist.Id, userId, oldSongIds, oldName,
+            orderedSongs.Select(song => song.Id).ToList(), newName, restored: true, cancellationToken);
+        playlist.Name = newName;
+        await SaveSongsAsync(playlist, orderedSongs, cancellationToken);
+        return Ok(MapPlaylist(playlist, orderedSongs.Select(song => song.Slug ?? song.Id.ToString()).ToArray())
+            with { CanEdit = true, IsOwner = isOwner, UserId = playlist.UserId });
+    }
+
+    /// <summary>Replaces the playlist's songs, in this order, together with its other unsaved changes.</summary>
+    private async Task SaveSongsAsync(Playlist playlist, Song[] orderedSongs, CancellationToken cancellationToken)
+    {
+        playlist.Songs.Clear();
+        foreach (var song in orderedSongs) playlist.Songs.Add(song);
+        playlist.Tracks = orderedSongs.Length;
+        playlist.Minutes = (int)Math.Round(orderedSongs.Sum(song => song.DurationSec) / 60d);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+        var links = await context.PlaylistSongs
+            .Where(link => link.PlaylistId == playlist.Id)
+            .ToListAsync(cancellationToken);
+        var positionBySongId = orderedSongs
+            .Select((song, position) => (song.Id, position))
+            .ToDictionary(item => item.Id, item => item.position);
+        foreach (var link in links)
+            link.Position = positionBySongId[link.SongId];
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private async Task<Playlist?> FindOwnedPlaylist(string id, int userId, CancellationToken cancellationToken)
@@ -510,6 +622,19 @@ public sealed class AddPlaylistSongRequest
     [Required, StringLength(200)]
     public string SongId { get; set; } = string.Empty;
 }
+
+/// <summary>Username is null when the account no longer exists; the names are null unless the change renamed the playlist.</summary>
+public sealed record PlaylistChangeResponse(
+    int Id,
+    string Action,
+    int? UserId,
+    string? Username,
+    DateTime CreatedAt,
+    IReadOnlyList<string> AddedSongIds,
+    IReadOnlyList<string> RemovedSongIds,
+    string? OldName,
+    string? NewName,
+    bool CanRestore);
 
 public sealed record CollaboratorResponse(int UserId, string Username, string? AvatarUrl, string Role);
 

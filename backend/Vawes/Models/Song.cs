@@ -26,6 +26,9 @@ public partial class Song
 
     public DateTime UploadedAt { get; set; }
 
+    /// <summary>Marked by the uploader as made with AI, so listeners can hide it.</summary>
+    public bool IsAi { get; set; }
+
     public virtual Album? Album { get; set; }
 
     public virtual Artist Artist { get; set; } = null!;

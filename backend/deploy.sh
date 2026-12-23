@@ -4,12 +4,13 @@
 #   bash backend/deploy.sh
 #
 # What it does:
-#   1. Pulls the latest main from GitHub.
+#   1. Pulls the latest commits of the branch that is checked out (release).
 #   2. Makes sure the MySQL container is up and healthy.
-#   3. Applies the additive, idempotent migrations (backend/migrations/*.sql included)
-#      and refuses to restart the API if the users table is missing columns.
-#   4. Rebuilds and restarts the API container.
-#   5. Waits until the API answers and checks the collaborator routes exist.
+#   3. Saves a copy of the database to backups/ (not tracked by git) and stops if that fails.
+#   4. Applies the additive, idempotent migrations (backend/migrations/*.sql included)
+#      and refuses to restart the API if the database is missing columns or tables.
+#   5. Keeps the running API image as vawes-api:previous, then rebuilds and restarts the API.
+#   6. Waits until the API answers and checks the collaborator routes exist.
 #
 # Your reverse proxy (whatever serves https://api.vawes.app) is untouched;
 # it keeps pointing at 127.0.0.1:5121.
@@ -22,7 +23,13 @@ cd "$ROOT"
 COMPOSE=(docker compose -f backend/docker-compose.yml)
 API_URL="http://127.0.0.1:5121"
 
-echo "==> Pulling latest from origin/main"
+branch="$(git branch --show-current)"
+if [ "$branch" != "release" ]; then
+  echo "!! This is branch '$branch', but the live server runs 'release'. Run: git checkout release"
+  exit 1
+fi
+
+echo "==> Pulling latest from origin/release"
 git pull --ff-only
 
 echo "==> Starting MySQL"
@@ -46,6 +53,19 @@ run_sql() {
     'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE" "$@"' mysql "$@"
 }
 
+echo "==> Saving a copy of the database"
+mkdir -p backups
+backup="backups/vawe-$(date +%Y-%m-%d-%H%M%S).sql"
+# It holds e-mail addresses and password hashes, so only this account may read it.
+(umask 077 && "${COMPOSE[@]}" exec -T mysql sh -c \
+  'mysqldump -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" --no-tablespaces --single-transaction "$MYSQL_DATABASE"' > "$backup")
+# mysqldump writes this line last, so without it the copy is cut short.
+if ! tail -n 1 "$backup" | grep -q "Dump completed"; then
+  echo "!! The database copy is not complete. Nothing was changed."
+  exit 1
+fi
+echo "    - $backup"
+
 echo "==> Applying additive migrations (idempotent)"
 for sql in backend/recently-played-schema.sql backend/playlist-collaborators-schema.sql backend/migrations/*.sql; do
   [ -f "$sql" ] || continue
@@ -58,6 +78,24 @@ missing="$(run_sql -N -e "SELECT 2 - COUNT(*) FROM information_schema.COLUMNS WH
 if [ "$missing" != "0" ]; then
   echo "!! users.is_owner / users.profile_style are missing. Not restarting the API (logins would break)."
   exit 1
+fi
+
+echo "==> Checking the columns and tables the 2.0 API expects"
+found="$(run_sql -N -e "SELECT
+  (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND (
+    (TABLE_NAME = 'songs' AND COLUMN_NAME = 'is_ai') OR
+    (TABLE_NAME = 'recently_played' AND COLUMN_NAME IN ('seconds_listened', 'is_hidden')))) +
+  (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()
+    AND TABLE_NAME IN ('playlist_changes', 'listening_prefs'));" | tr -d '[:space:]')"
+if [ "$found" != "5" ]; then
+  echo "!! The database is missing part of the 2.0 update ($found of 5 found). Not restarting the API."
+  exit 1
+fi
+
+old_api="$("${COMPOSE[@]}" ps -q api)"
+if [ -n "$old_api" ]; then
+  echo "==> Keeping the running version as vawes-api:previous"
+  docker tag "$(docker inspect -f '{{.Image}}' "$old_api")" vawes-api:previous
 fi
 
 echo "==> Building and restarting the API"
@@ -92,4 +130,4 @@ else
 fi
 
 echo
-echo "Done. Collaboration is live on $API_URL (and therefore on api.vawes.app)."
+echo "Done. The API is live on $API_URL (and therefore on api.vawes.app)."

@@ -8,7 +8,7 @@ namespace Vawes.Services;
 /// Small, additive schema fixes the API applies to itself on startup, so the
 /// database is never behind the code no matter how the container is started
 /// (deploy.sh, plain `docker compose up --build`, or Docker Desktop).
-/// Each step only runs when its column is missing, so it is safe on every boot.
+/// Each step only runs when its column or table is missing, so it is safe on every boot.
 /// </summary>
 public static class SchemaUpgrades
 {
@@ -34,6 +34,41 @@ public static class SchemaUpgrades
         ("users", "confirm_code_sent_at", "ALTER TABLE `users` ADD COLUMN `confirm_code_sent_at` DATETIME NULL", null, null),
         ("users", "confirm_attempts", "ALTER TABLE `users` ADD COLUMN `confirm_attempts` INT NOT NULL DEFAULT 0", null, null),
         ("users", "confirm_codes_sent", "ALTER TABLE `users` ADD COLUMN `confirm_codes_sent` INT NOT NULL DEFAULT 0", null, null),
+        ("songs", "is_ai", "ALTER TABLE `songs` ADD COLUMN `is_ai` TINYINT(1) NOT NULL DEFAULT 0", null, null),
+        ("recently_played", "seconds_listened", "ALTER TABLE `recently_played` ADD COLUMN `seconds_listened` INT NULL", null, null),
+        ("recently_played", "is_hidden", "ALTER TABLE `recently_played` ADD COLUMN `is_hidden` TINYINT(1) NOT NULL DEFAULT 0", null, null),
+    ];
+
+    private static readonly string[] Tables =
+    [
+        """
+        CREATE TABLE IF NOT EXISTS `playlist_changes` (
+          `id` int(11) NOT NULL AUTO_INCREMENT,
+          `playlist_id` int(11) NOT NULL,
+          `user_id` int(11) DEFAULT NULL,
+          `action` varchar(20) NOT NULL,
+          `before_songs` mediumtext NOT NULL,
+          `added_songs` mediumtext NOT NULL,
+          `removed_songs` mediumtext NOT NULL,
+          `before_name` varchar(150) NOT NULL,
+          `after_name` varchar(150) NOT NULL,
+          `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+          PRIMARY KEY (`id`),
+          KEY `change_playlist_id` (`playlist_id`),
+          KEY `change_user_id` (`user_id`),
+          CONSTRAINT `playlist_changes_playlist_ibfk` FOREIGN KEY (`playlist_id`) REFERENCES `playlists` (`id`) ON DELETE CASCADE,
+          CONSTRAINT `playlist_changes_user_ibfk` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS `listening_prefs` (
+          `user_id` int(11) NOT NULL,
+          `prefs` mediumtext NOT NULL,
+          `updated_at` datetime NOT NULL DEFAULT current_timestamp(),
+          PRIMARY KEY (`user_id`),
+          CONSTRAINT `listening_prefs_user_ibfk` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+        """,
     ];
 
     public static async Task EnsureAsync(VaweContext context, ILogger logger, CancellationToken cancellationToken = default)
@@ -69,6 +104,8 @@ public static class SchemaUpgrades
                 await RunAsync(connection, finish, cancellationToken);
                 logger.LogInformation("Schema upgrade: filled {Table}.{Column}.", table, column);
             }
+
+            foreach (var ddl in Tables) await RunAsync(connection, ddl, cancellationToken);
         }
         catch (Exception exception)
         {
@@ -76,6 +113,8 @@ public static class SchemaUpgrades
             logger.LogError(exception,
                 "Schema upgrade failed. Sign-in and profiles need users.is_owner, users.profile_style and " +
                 "users.last_seen_version, users.share_listening, users.given_tags, users.play_count and the email confirmation columns; " +
+                "songs need songs.is_ai, the history needs recently_played.seconds_listened and recently_played.is_hidden, " +
+                "and playlists need the playlist_changes table; " +
                 "apply the SQL files in backend/migrations manually.");
         }
     }

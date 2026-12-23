@@ -16,9 +16,15 @@ namespace Vawes.Hubs;
 ///   Following(state)              to every tab of each follower of the host
 ///   Listeners(count)              to every tab of the host
 ///   FollowEnded(hostId, byHost)   to every tab of a follower who stopped following
+///   Devices(list)                 to every tab of a user when one of their own devices changes
+///   DeviceCommand(command)        to the one device another device of the same user picked
 /// </summary>
 [Authorize]
-public sealed class ListeningHub(ListeningSessions sessions, ListeningNotifier notifier, VaweContext db) : Hub
+public sealed class ListeningHub(
+    ListeningSessions sessions,
+    ListeningDevices devices,
+    ListeningNotifier notifier,
+    VaweContext db) : Hub
 {
     private const int MaxSongIdLength = 100;
 
@@ -38,6 +44,7 @@ public sealed class ListeningHub(ListeningSessions sessions, ListeningNotifier n
         {
             await notifier.BroadcastHost(hostId);
         }
+        if (devices.Disconnect(Context.ConnectionId) is { } ownerId) await notifier.DevicesChanged(ownerId);
         await base.OnDisconnectedAsync(exception);
     }
 
@@ -108,10 +115,45 @@ public sealed class ListeningHub(ListeningSessions sessions, ListeningNotifier n
 
     public Task Unwatch(int subjectId) =>
         Groups.RemoveFromGroupAsync(Context.ConnectionId, ListeningNotifier.Group(subjectId));
+
+    // ---- Your own devices. The user id always comes from the signed-in connection. ----
+
+    /// <summary>Names the calling connection's device and returns all devices of the caller.</summary>
+    public async Task<IReadOnlyList<DeviceInfo>> RegisterDevice(string? deviceId, string? name, string? kind)
+    {
+        if (!ListeningDevices.IsValidDeviceId(deviceId)) throw new HubException("Invalid device.");
+        var userId = UserId;
+        if (devices.Register(userId, Context.ConnectionId, deviceId, name, kind)) await notifier.DevicesChanged(userId);
+        return devices.List(userId);
+    }
+
+    /// <summary>What the calling connection's device plays now.</summary>
+    public async Task DeviceState(string? songId, double position, bool playing, List<string>? queueIds)
+    {
+        var userId = UserId;
+        if (devices.Update(userId, Context.ConnectionId, songId, position, playing, queueIds))
+            await notifier.DevicesChanged(userId);
+    }
+
+    /// <summary>Sends a command to another device of the caller. Returns false if it is offline or not theirs.</summary>
+    public async Task<bool> SendToDevice(string? targetDeviceId, DeviceCommand? command)
+    {
+        if (ListeningDevices.Clean(command) is not { } clean) return false;
+        var targets = devices.Targets(UserId, targetDeviceId, everyTab: clean.Type == "pause");
+        if (targets.Count == 0) return false;
+        await Clients.Clients(targets).SendAsync("DeviceCommand", clean);
+        return true;
+    }
+
+    public async Task ForgetDevice(string? deviceId)
+    {
+        var userId = UserId;
+        if (devices.Forget(userId, deviceId)) await notifier.DevicesChanged(userId);
+    }
 }
 
 /// <summary>Sends listening updates; shared by the hub, the sweeper and the profile controller.</summary>
-public sealed class ListeningNotifier(IHubContext<ListeningHub> hub, ListeningSessions sessions)
+public sealed class ListeningNotifier(IHubContext<ListeningHub> hub, ListeningSessions sessions, ListeningDevices devices)
 {
     private readonly ConcurrentDictionary<int, int> connections = new();
 
@@ -141,6 +183,10 @@ public sealed class ListeningNotifier(IHubContext<ListeningHub> hub, ListeningSe
         await hub.Clients.User(hostId.ToString()).SendAsync("Listeners", followers.Count);
     }
 
+    /// <summary>Sends a user's device list to that user's own connections only.</summary>
+    public Task DevicesChanged(int userId) =>
+        hub.Clients.User(userId.ToString()).SendAsync("Devices", devices.List(userId));
+
     public Task BroadcastSubject(int subjectId) =>
         hub.Clients.Group(Group(subjectId)).SendAsync("State", subjectId, sessions.Get(subjectId));
 
@@ -160,8 +206,12 @@ public sealed class ListeningNotifier(IHubContext<ListeningHub> hub, ListeningSe
             : hub.Clients.Users(followers.Select(id => id.ToString()).ToList()).SendAsync("FollowEnded", hostId, byHost);
 }
 
-/// <summary>Ends sessions whose host went silent (closed the tab, lost connection).</summary>
-public sealed class ListeningSweeper(ListeningSessions sessions, ListeningNotifier notifier, ILogger<ListeningSweeper> logger)
+/// <summary>Ends sessions whose host went silent (closed the tab, lost connection) and forgets long-closed devices.</summary>
+public sealed class ListeningSweeper(
+    ListeningSessions sessions,
+    ListeningDevices devices,
+    ListeningNotifier notifier,
+    ILogger<ListeningSweeper> logger)
     : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -173,6 +223,8 @@ public sealed class ListeningSweeper(ListeningSessions sessions, ListeningNotifi
             {
                 foreach (var ended in sessions.Sweep())
                     await notifier.Ended(ended.HostId, ended.Followers);
+                foreach (var userId in devices.Sweep())
+                    await notifier.DevicesChanged(userId);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {

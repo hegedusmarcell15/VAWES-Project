@@ -6,67 +6,55 @@ namespace Vawes.Tests;
 public class ProfileStyleTests
 {
     [Fact]
-    public void OldAccessoryIsCarriedOverIntoTheAuraField()
+    public void KeptOptionsAreAccepted()
     {
-        var style = ProfileStyleCatalog.Read("{\"avatarGear\":\"horns\"}", isOwner: false);
-        Assert.Equal("backlight", style.Aura);
+        var style = ProfileStyleCatalog.Sanitize(new ProfileStyleDto { AvatarShape = "hexagon", AvatarFrame = "vinyl", NameEffect = "gold", Accent = "cyan" });
+        Assert.Equal("hexagon", style.AvatarShape);
+        Assert.Equal("vinyl", style.AvatarFrame);
+        Assert.Equal("gold", style.NameEffect);
+        Assert.Equal("cyan", style.Accent);
     }
 
     [Fact]
-    public void OldOwnerFrameMapsToItsReplacementForTheOwner()
+    public void SavedStylesWithRemovedOptionsFallBackToTheDefaults()
     {
-        Assert.Equal("owner-sovereign", ProfileStyleCatalog.Read("{\"avatarFrame\":\"owner-royal\"}", isOwner: true).AvatarFrame);
+        var style = ProfileStyleCatalog.Read("{\"avatarShape\":\"star\",\"avatarFrame\":\"owner-corona\",\"aura\":\"nebula\",\"bannerEffect\":\"rain\",\"nameEffect\":\"glitch\",\"accent\":\"pink\"}");
+        Assert.Equal("circle", style.AvatarShape);
+        Assert.Equal("none", style.AvatarFrame);
+        Assert.Equal("none", style.NameEffect);
+        Assert.Equal("pink", style.Accent);
     }
 
     [Fact]
-    public void OldOwnerFrameIsDroppedForEveryoneElse()
+    public void SavedStyleNoLongerWritesRemovedKeys()
     {
-        Assert.Equal("none", ProfileStyleCatalog.Read("{\"avatarFrame\":\"owner-royal\"}", isOwner: false).AvatarFrame);
+        var json = ProfileStyleCatalog.Serialize(ProfileStyleCatalog.Read("{\"aura\":\"glow\",\"backdrop\":\"mesh\"}"));
+        Assert.DoesNotContain("aura", json);
+        Assert.DoesNotContain("backdrop", json);
     }
 
     [Fact]
-    public void SavedStyleNoLongerWritesTheOldAccessoryKey()
+    public void BrokenStoredStyleFallsBackToTheDefaults()
     {
-        var json = ProfileStyleCatalog.Serialize(ProfileStyleCatalog.Read("{\"avatarGear\":\"ears\"}", isOwner: false));
-        Assert.DoesNotContain("avatarGear", json);
-        Assert.Contains("\"aura\":\"glow\"", json);
-    }
-
-    [Fact]
-    public void NewOptionsAreAccepted()
-    {
-        var style = ProfileStyleCatalog.Sanitize(new ProfileStyleDto { Aura = "nebula", BannerEffect = "horizon", Accent = "teal", AvatarShape = "burst" }, isOwner: false);
-        Assert.Equal("nebula", style.Aura);
-        Assert.Equal("horizon", style.BannerEffect);
-        Assert.Equal("teal", style.Accent);
-        Assert.Equal("burst", style.AvatarShape);
+        Assert.Equal("violet", ProfileStyleCatalog.Read("{not json").Accent);
+        Assert.Equal("violet", ProfileStyleCatalog.Read(null).Accent);
     }
 
     [Fact]
     public void StyleTagsAreSanitized()
     {
-        var style = ProfileStyleCatalog.Sanitize(new ProfileStyleDto { Tags = ["vip", "x", "vip"] }, isOwner: false);
+        var style = ProfileStyleCatalog.Sanitize(new ProfileStyleDto { Tags = ["vip", "x", "vip"] });
         Assert.Equal(["vip"], style.Tags!);
     }
 
     [Fact]
     public void OldStylesHaveAutomaticTags()
     {
-        var style = ProfileStyleCatalog.Read("{\"accent\":\"teal\"}", isOwner: false);
+        var style = ProfileStyleCatalog.Read("{\"accent\":\"blue\"}");
         Assert.Null(style.Tags);
-        Assert.Null(ProfileStyleCatalog.Read(ProfileStyleCatalog.Serialize(style), isOwner: false).Tags);
+        Assert.Null(ProfileStyleCatalog.Read(ProfileStyleCatalog.Serialize(style)).Tags);
 
-        var picked = ProfileStyleCatalog.Sanitize(new ProfileStyleDto { Tags = ["curator", "vip"] }, isOwner: false);
-        Assert.Equal(["curator", "vip"], ProfileStyleCatalog.Read(ProfileStyleCatalog.Serialize(picked), isOwner: false).Tags!);
-    }
-
-    [Fact]
-    public void CatEarsAreKeptAndUnknownExtrasAreDropped()
-    {
-        foreach (var id in new[] { "headphones", "santa-hat", "bunny-ears", "angel-halo", "devil-horns" })
-            Assert.Equal(id, ProfileStyleCatalog.Sanitize(new ProfileStyleDto { AvatarExtra = id }, isOwner: false).AvatarExtra);
-        Assert.Equal("cat-ears", ProfileStyleCatalog.Sanitize(new ProfileStyleDto { AvatarExtra = "cat-ears" }, isOwner: false).AvatarExtra);
-        Assert.Equal("none", ProfileStyleCatalog.Sanitize(new ProfileStyleDto { AvatarExtra = "unicorn-horn" }, isOwner: false).AvatarExtra);
-        Assert.Equal("none", ProfileStyleCatalog.Read("{\"aura\":\"glow\"}", isOwner: false).AvatarExtra);
+        var picked = ProfileStyleCatalog.Sanitize(new ProfileStyleDto { Tags = ["curator", "vip"] });
+        Assert.Equal(["curator", "vip"], ProfileStyleCatalog.Read(ProfileStyleCatalog.Serialize(picked)).Tags!);
     }
 }

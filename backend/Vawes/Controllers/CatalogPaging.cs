@@ -21,5 +21,6 @@ internal static class CatalogPaging
             .Select(playlist => playlist.Slug ?? playlist.Id.ToString())
             .FirstOrDefault(),
         song.FilePath,
-        song.UploadedAt);
+        song.UploadedAt,
+        song.IsAi);
 }

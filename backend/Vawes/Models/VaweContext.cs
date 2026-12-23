@@ -26,6 +26,10 @@ public partial class VaweContext : DbContext
 
     public virtual DbSet<PlaylistCollaborator> PlaylistCollaborators { get; set; }
 
+    public virtual DbSet<PlaylistChange> PlaylistChanges { get; set; }
+
+    public virtual DbSet<ListeningPrefs> ListeningPrefs { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Album>(entity =>
@@ -122,6 +126,7 @@ public partial class VaweContext : DbContext
             entity.Property(e => e.Slug).HasMaxLength(255).HasColumnName("slug");
             entity.Property(e => e.Title).HasMaxLength(200).HasColumnName("title");
             entity.Property(e => e.UploadedAt).HasDefaultValueSql("'current_timestamp()'").HasColumnType("datetime").HasColumnName("uploaded_at");
+            entity.Property(e => e.IsAi).HasColumnName("is_ai");
 
             entity.HasOne(d => d.Album).WithMany(p => p.Songs)
                 .HasForeignKey(d => d.AlbumId)
@@ -240,6 +245,8 @@ public partial class VaweContext : DbContext
             entity.Property(e => e.UserId).HasColumnType("int(11)").HasColumnName("user_id");
             entity.Property(e => e.SongId).HasColumnType("int(11)").HasColumnName("song_id");
             entity.Property(e => e.PlayedAt).HasDefaultValueSql("'current_timestamp()'").HasColumnType("datetime").HasColumnName("played_at");
+            entity.Property(e => e.SecondsListened).HasColumnName("seconds_listened");
+            entity.Property(e => e.IsHidden).HasColumnName("is_hidden");
 
             entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId)
                 .OnDelete(DeleteBehavior.Cascade).HasConstraintName("recently_played_user_ibfk");
@@ -261,6 +268,41 @@ public partial class VaweContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade).HasConstraintName("playlist_collaborators_playlist_ibfk");
             entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId)
                 .OnDelete(DeleteBehavior.Cascade).HasConstraintName("playlist_collaborators_user_ibfk");
+        });
+
+        modelBuilder.Entity<PlaylistChange>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PRIMARY");
+            entity.ToTable("playlist_changes");
+            entity.HasIndex(e => e.PlaylistId, "change_playlist_id");
+            entity.HasIndex(e => e.UserId, "change_user_id");
+            entity.Property(e => e.Id).HasColumnType("int(11)").HasColumnName("id");
+            entity.Property(e => e.PlaylistId).HasColumnType("int(11)").HasColumnName("playlist_id");
+            entity.Property(e => e.UserId).HasColumnType("int(11)").HasColumnName("user_id");
+            entity.Property(e => e.Action).HasMaxLength(20).HasColumnName("action");
+            entity.Property(e => e.BeforeSongs).HasColumnName("before_songs");
+            entity.Property(e => e.AddedSongs).HasColumnName("added_songs");
+            entity.Property(e => e.RemovedSongs).HasColumnName("removed_songs");
+            entity.Property(e => e.BeforeName).HasMaxLength(150).HasColumnName("before_name");
+            entity.Property(e => e.AfterName).HasMaxLength(150).HasColumnName("after_name");
+            entity.Property(e => e.CreatedAt).HasColumnType("datetime").HasColumnName("created_at");
+
+            entity.HasOne(e => e.Playlist).WithMany().HasForeignKey(e => e.PlaylistId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("playlist_changes_playlist_ibfk");
+            entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.SetNull).HasConstraintName("playlist_changes_user_ibfk");
+        });
+
+        modelBuilder.Entity<ListeningPrefs>(entity =>
+        {
+            entity.HasKey(e => e.UserId).HasName("PRIMARY");
+            entity.ToTable("listening_prefs");
+            entity.Property(e => e.UserId).ValueGeneratedNever().HasColumnType("int(11)").HasColumnName("user_id");
+            entity.Property(e => e.Prefs).HasColumnName("prefs");
+            entity.Property(e => e.UpdatedAt).HasColumnType("datetime").HasColumnName("updated_at");
+
+            entity.HasOne(e => e.User).WithOne().HasForeignKey<ListeningPrefs>(e => e.UserId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("listening_prefs_user_ibfk");
         });
 
         OnModelCreatingPartial(modelBuilder);

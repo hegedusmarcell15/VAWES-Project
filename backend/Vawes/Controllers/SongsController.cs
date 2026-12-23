@@ -98,6 +98,7 @@ public sealed class SongsController(
         [FromForm] string? artist,
         [FromForm] string? album,
         [FromForm] string? genre,
+        [FromForm(Name = "is_ai")] bool? isAi,
         CancellationToken cancellationToken)
     {
         if (file is null || file.Length == 0)
@@ -180,6 +181,7 @@ public sealed class SongsController(
                 Genre = cleanGenre,
                 FilePath = musicStorage.GetDatabasePath(fullPath),
                 UploadedAt = DateTime.UtcNow,
+                IsAi = isAi ?? false,
             };
 
             context.Songs.Add(song);
@@ -240,6 +242,7 @@ public sealed class SongsController(
         song.Artist = artist;
         song.Album = album;
         song.Genre = string.IsNullOrWhiteSpace(request.Genre) ? null : request.Genre.Trim();
+        if (request.IsAi is { } isAi) song.IsAi = isAi;
         await context.SaveChangesAsync(cancellationToken);
         return Ok(await GetSongResponse(song.Id, cancellationToken));
     }
