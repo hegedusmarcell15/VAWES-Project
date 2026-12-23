@@ -17,9 +17,49 @@ export function createAudioEngine() {
   let failed = false
   const gains = []
   const filters = {}
-  let analyser = null
   let eq = normalizeEq(null)
   const fadeTimers = new Map()
+  // Live remix: all decks -> bass boost -> EQ, and next to it bass boost -> echo of a hall -> EQ.
+  let remix = null
+  let remixBass = null
+  let reverb = null
+  let reverbLevel = null
+  let eqInput = null
+
+  /** The echo of a big hall: noise that fades out over 2.5 seconds. */
+  function hallSound() {
+    const length = Math.round(context.sampleRate * 2.5)
+    const sound = context.createBuffer(2, length, context.sampleRate)
+    for (let channel = 0; channel < 2; channel += 1) {
+      const data = sound.getChannelData(channel)
+      for (let i = 0; i < length; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 3
+    }
+    return sound
+  }
+
+  function applyRemix() {
+    if (!context) return
+    const now = context.currentTime
+    remixBass.gain.setTargetAtTime(remix?.bass ?? 0, now, 0.05)
+    // The hall costs some work, so it only exists once someone uses it.
+    if (remix?.reverb > 0 && !reverb) {
+      reverb = context.createConvolver()
+      reverb.buffer = hallSound()
+      reverbLevel = context.createGain()
+      reverbLevel.gain.value = 0
+      reverb.connect(reverbLevel)
+      reverbLevel.connect(eqInput)
+      remixBass.connect(reverb)
+    }
+    reverbLevel?.gain.setTargetAtTime(remix?.reverb ?? 0, now, 0.05)
+    if (!remix?.reverb && reverb) {
+      remixBass.disconnect(reverb)
+      reverb.disconnect()
+      reverbLevel.disconnect()
+      reverb = null
+      reverbLevel = null
+    }
+  }
 
   function build() {
     if (context || failed) return context
@@ -39,16 +79,16 @@ export function createAudioEngine() {
         if (band.q) filter.Q.value = band.q
         filter.gain.value = eq[band.key]
         filter.connect(input)
-        if (input === context.destination) {
-          // Tap the end of the chain for the profile effects' music signal.
-          analyser = context.createAnalyser()
-          analyser.fftSize = 2048
-          analyser.smoothingTimeConstant = 0.72
-          filter.connect(analyser)
-        }
         filters[band.key] = filter
         input = filter
       }
+      eqInput = input
+      remixBass = context.createBiquadFilter()
+      remixBass.type = 'lowshelf'
+      remixBass.frequency.value = 110
+      remixBass.gain.value = 0
+      remixBass.connect(eqInput)
+      input = remixBass
       decks.forEach((deck, index) => {
         const source = context.createMediaElementSource(deck)
         const gain = context.createGain()
@@ -57,6 +97,7 @@ export function createAudioEngine() {
         gain.connect(input)
         gains[index] = gain
       })
+      applyRemix()
     } catch {
       failed = true
       context = null
@@ -119,12 +160,13 @@ export function createAudioEngine() {
       if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {})
       return Boolean(ctx)
     },
-    /** The AnalyserNode at the end of the chain, or null before the first play. */
-    get analyser() {
-      return analyser
-    },
     get canBlend() {
       return Boolean(context)
+    },
+    /** Remix settings from src/remix/remix.js, or null. Speed is set by the player. */
+    setRemix(value) {
+      remix = value
+      applyRemix()
     },
     setLevel,
     ramp,

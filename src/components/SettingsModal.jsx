@@ -3,6 +3,7 @@ import { useLanguage } from '../LanguageContext.jsx'
 import { usePlayerActions, usePlayerState, usePlayerTime } from '../PlayerContext.jsx'
 import { useTheme } from '../ThemeContext.jsx'
 import { fmtClock } from '../catalogUtils.js'
+import { useText } from '../text.js'
 import { toast } from '../toast.js'
 import ColorPicker from './ColorPicker.jsx'
 import { CoverBackdropSwitch } from './CoverBackdrop.jsx'
@@ -11,6 +12,16 @@ import PlaybackSettings from './PlaybackSettings.jsx'
 import '../settings.css'
 
 const PLAYBACK_TITLE = { hu: 'Lejátszás', en: 'Playback', zh: '播放' }
+const SHORTCUT_TEXT = {
+  search: { hu: 'Gyorskereső', en: 'Quick search', zh: '快速搜索' },
+  undo: { hu: 'Visszavonás', en: 'Undo', zh: '撤销' },
+  duck: { hu: 'Halkabban, majd vissza', en: 'Play quieter, and back', zh: '调低音量 / 恢复' },
+  queue: { hu: 'Lejátszási sor megnyitása vagy bezárása', en: 'Open or close the queue panel', zh: '打开或关闭播放队列' },
+  menu: { hu: 'Dal, album vagy lista lehetőségei', en: 'Options for a song, album or playlist', zh: '歌曲、专辑或歌单的选项' },
+  select: { hu: 'Több dal kijelölése', en: 'Select several songs', zh: '选择多首歌曲' },
+  rightClick: { hu: 'Jobb klikk', en: 'Right-click', zh: '右键点击' },
+  click: { hu: 'Kattintás', en: 'Click', zh: '点击' },
+}
 const SPEEDS = [0.75, 1, 1.25, 1.5]
 const SLEEP_MINUTES = [0, 15, 30, 60]
 
@@ -160,20 +171,26 @@ function PlaybackPage() {
 
 function ShortcutsPage() {
   const { t } = useLanguage()
+  const say = useText(SHORTCUT_TEXT)
   const shortcuts = [
+    [['Ctrl', 'K'], say('search')],
+    [['Ctrl', 'Z'], say('undo')],
     [['Space'], t('shortcutPlayPause')],
     [['←', '→'], t('shortcutSeek')],
     [['Shift', '←', '→'], t('shortcutSeekLong')],
     [['↑', '↓'], t('shortcutVolume')],
     [['N', 'P'], t('shortcutNextPrev')],
     [['M'], t('shortcutMute')],
+    [['D'], say('duck')],
     [['S'], t('shortcutShuffle')],
     [['R'], t('shortcutRepeat')],
     [['0', '–', '9'], t('shortcutJump')],
-    [['Q'], t('shortcutQueue')],
+    [['Q'], say('queue')],
     [['F'], t('shortcutFavorite')],
     [['/'], t('shortcutSearch')],
     [['?'], t('shortcutHelp')],
+    [[say('rightClick')], say('menu')],
+    [['Ctrl / Shift', say('click')], say('select')],
   ]
 
   return (

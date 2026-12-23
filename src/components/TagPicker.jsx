@@ -1,14 +1,12 @@
-import { useState } from 'react'
 import ProfileTag from '../profile/ProfileTag.jsx'
 import { labelFor, uiText } from '../profile/catalog.js'
 import { MAX_SHOWN, TAGS, shownTags } from '../profile/tags.js'
 
 /**
  * The customizer's tag section: your own tags as toggles (up to three show), and the earned tags you
- * don't have yet with what it takes. Tags rest still unless they're on, hovered or focused.
+ * don't have yet with what it takes.
  */
 export default function TagPicker({ owned, draft, onChange, language }) {
-  const [live, setLive] = useState('')
   const shown = shownTags(owned, draft)
   const full = shown.length >= MAX_SHOWN
   const mine = TAGS.filter((tag) => owned.includes(tag.id))
@@ -37,12 +35,8 @@ export default function TagPicker({ owned, draft, onChange, language }) {
                 disabled={blocked}
                 title={blocked ? uiText('tagsHint', language) : labelFor(tag.label, language)}
                 onClick={() => toggle(tag.id)}
-                onPointerEnter={() => setLive(tag.id)}
-                onPointerLeave={() => setLive((current) => (current === tag.id ? '' : current))}
-                onFocus={() => setLive(tag.id)}
-                onBlur={() => setLive((current) => (current === tag.id ? '' : current))}
               >
-                <ProfileTag id={tag.id} still={!on && live !== tag.id} />
+                <ProfileTag id={tag.id} />
               </button>
             )
           })}
@@ -54,7 +48,7 @@ export default function TagPicker({ owned, draft, onChange, language }) {
           <ul className="pfc-tag-locked">
             {toEarn.map((tag) => (
               <li key={tag.id}>
-                <ProfileTag id={tag.id} still />
+                <ProfileTag id={tag.id} />
                 <span>{labelFor(tag.hint, language)}</span>
               </li>
             ))}

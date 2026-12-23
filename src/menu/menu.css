@@ -1,0 +1,49 @@
+/* ---- The song menu ---- */
+.sm-menu { position: fixed; z-index: 1001; box-sizing: border-box; width: min(272px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); padding: .35rem; overflow-y: auto; overscroll-behavior: contain; color: var(--app-ink); border: 1px solid var(--glass-border); border-radius: 18px; background: var(--menu-bg); box-shadow: 0 20px 50px rgba(0, 0, 0, .42), inset 0 1px 0 color-mix(in srgb, var(--app-ink) 18%, transparent); animation: sm-menu-in .14s ease-out; }
+.sm-menu:focus { outline: none; }
+.sm-menu [role=group] + [role=group], .sm-title + [role=group] { margin-top: .3rem; padding-top: .3rem; border-top: 1px solid color-mix(in srgb, var(--app-ink) 12%, transparent); }
+.sm-menu button { display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 36px; padding: .3rem .65rem; color: var(--app-ink); font: inherit; font-size: .88rem; text-align: left; border: 0; border-radius: 12px; background: transparent; cursor: pointer; }
+.sm-menu button:is(:hover, :focus-visible), .sm-playlists.has-query > button:first-child { background: color-mix(in srgb, var(--app-ink) 12%, transparent); }
+.sm-menu button:focus-visible { outline: 3px solid var(--cyan); outline-offset: -3px; }
+.sm-menu .icon { flex: none; color: var(--text-dim); }
+.sm-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sm-menu small { color: var(--text-dim); font-size: .78rem; font-variant-numeric: tabular-nums; }
+.sm-title { margin: 0; padding: .45rem .65rem .4rem; overflow: hidden; font-size: .88rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+
+.sm-search { display: flex; align-items: center; gap: .55rem; min-height: 40px; margin-bottom: .35rem; padding: 0 .65rem; border-radius: 12px; background: color-mix(in srgb, var(--app-ink) 9%, transparent); }
+.sm-search:focus-within { outline: 3px solid var(--cyan); outline-offset: -3px; }
+.sm-search input { flex: 1; min-width: 0; padding: 0; color: var(--app-ink); font: inherit; font-size: .88rem; border: 0; outline: none; background: transparent; }
+.sm-search input::placeholder { color: var(--text-dim); }
+.sm-playlists { max-height: min(320px, 50dvh); overflow-y: auto; overscroll-behavior: contain; }
+.sm-empty { margin: 0; padding: .5rem .65rem .7rem; color: var(--text-dim); font-size: .85rem; }
+
+/* ---- Selected and dimmed songs ---- */
+/* The playing row is cyan, so selected rows are violet. */
+[data-song-id][data-selected]:not(tr) { background: color-mix(in srgb, var(--violet) 34%, transparent); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--violet) 75%, var(--app-ink)); }
+tr.row[data-selected] { outline: 1px solid color-mix(in srgb, var(--violet) 70%, var(--app-ink)); outline-offset: -1px; border-radius: 12px; }
+tr.row[data-selected] td, tr.row[data-selected]:hover td { background: color-mix(in srgb, var(--violet) 34%, transparent); }
+tr.row.is-dimmed > td { opacity: .45; }
+tr.row.is-dimmed:is(:hover, :focus-within) > td { opacity: .75; }
+
+/* ---- The bar for selected songs ---- */
+.sm-bar { position: fixed; z-index: 40; display: flex; align-items: center; gap: .2rem; max-width: calc(100vw - 16px); padding: .35rem; color: var(--app-ink); border: 1px solid var(--glass-border); border-radius: 999px; background: var(--menu-bg); box-shadow: 0 16px 40px rgba(0, 0, 0, .38), inset 0 1px 0 color-mix(in srgb, var(--app-ink) 18%, transparent); transform: translateX(-50%); animation: sm-bar-in .18s ease-out; }
+.sm-bar strong { padding: 0 .7rem 0 .9rem; font-size: .9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sm-bar button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-width: 40px; height: 40px; padding: 0 .65rem; color: var(--app-ink); font: inherit; font-size: .86rem; font-weight: 600; white-space: nowrap; border: 0; border-radius: 999px; background: transparent; cursor: pointer; }
+.sm-bar button:hover { background: color-mix(in srgb, var(--app-ink) 12%, transparent); }
+.sm-bar button:focus-visible { outline: 3px solid var(--cyan); outline-offset: -1px; }
+.sm-bar button[aria-pressed=true] .icon { fill: currentColor; color: var(--pink); }
+
+@media (max-width: 1100px) {
+  .sm-bar button span { display: none; }
+}
+@media (max-width: 420px) {
+  .sm-bar { gap: 0; }
+  .sm-bar strong { padding: 0 .3rem 0 .6rem; font-size: .82rem; }
+  .sm-bar button { min-width: 38px; padding: 0 .4rem; }
+}
+@media (pointer: coarse) {
+  .sm-menu button { min-height: 44px; }
+}
+@keyframes sm-menu-in { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes sm-bar-in { from { opacity: 0; transform: translate(-50%, 8px); } }
+@media (prefers-reduced-motion: reduce) { .sm-menu, .sm-bar { animation: none; } }

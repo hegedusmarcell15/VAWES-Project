@@ -16,11 +16,11 @@ export default function Toaster() {
       setItems((current) => current.filter((item) => item.id !== id))
     }
     const onToast = (event) => {
-      const { message, tone = 'success' } = event.detail ?? {}
+      const { message, tone = 'success', action = null } = event.detail ?? {}
       if (!message) return
       const id = ++nextId
-      setItems((current) => [...current.slice(-2), { id, message, tone }])
-      timers.current.set(id, window.setTimeout(() => dismiss(id), 2800))
+      setItems((current) => [...current.slice(-2), { id, message, tone, action }])
+      timers.current.set(id, window.setTimeout(() => dismiss(id), action ? 7000 : 2800))
     }
     window.addEventListener(toastEventName, onToast)
     return () => {
@@ -38,6 +38,18 @@ export default function Toaster() {
         <div key={item.id} className={`toast glass toast-${item.tone}`} role="status">
           <span className="toast-icon"><Icon name={item.tone === 'error' ? 'close' : 'check'} size={14} /></span>
           <span>{item.message}</span>
+          {item.action && (
+            <button
+              className="toast-action"
+              type="button"
+              onClick={() => {
+                item.action.run()
+                setItems((current) => current.filter((other) => other.id !== item.id))
+              }}
+            >
+              {item.action.label}
+            </button>
+          )}
         </div>
       ))}
     </div>

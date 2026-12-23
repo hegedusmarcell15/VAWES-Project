@@ -1,14 +1,14 @@
 {
   "name": "vawes",
   "private": true,
-  "version": "1.7.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "dev:test": "vite --mode test --port 5174 --strictPort",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test tests/catalogUtils.test.js tests/colorUtils.test.js tests/adminAccess.test.js tests/lyrics.test.js tests/changelog.test.js tests/live.test.js tests/player.test.js tests/profileCatalog.test.js tests/musicLevel.test.js tests/profileTags.test.js tests/followList.test.js tests/songDrag.test.js tests/resume.test.js tests/authCode.test.js tests/desktopPresence.test.js tests/updateNotes.test.js tests/catalogStamp.test.js"
+    "test": "node --test tests/catalogUtils.test.js tests/colorUtils.test.js tests/adminAccess.test.js tests/lyrics.test.js tests/changelog.test.js tests/live.test.js tests/player.test.js tests/profileCatalog.test.js tests/profileTags.test.js tests/followList.test.js tests/songDrag.test.js tests/resume.test.js tests/authCode.test.js tests/desktopPresence.test.js tests/updateNotes.test.js tests/catalogStamp.test.js tests/library.test.js tests/queue.test.js tests/prefs.test.js tests/wrapped.test.js tests/quicksearch.test.js tests/remix.test.js tests/devices.test.js tests/selection.test.js tests/movein.test.js tests/history.test.js tests/split.test.js tests/fill.test.js tests/lyricsearch.test.js"
   },
   "dependencies": {
     "@microsoft/signalr": "^8.0.29",

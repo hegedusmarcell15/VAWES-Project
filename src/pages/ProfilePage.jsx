@@ -12,14 +12,13 @@ import Cover, { resolveCoverSrc } from '../components/Cover.jsx'
 import Icon from '../components/Icon.jsx'
 import ProfileCustomizer from '../components/ProfileCustomizer.jsx'
 import ProfileAvatar from '../profile/ProfileAvatar.jsx'
-import ProfileBackdrop from '../profile/ProfileBackdrop.jsx'
-import ProfileBanner from '../profile/ProfileBanner.jsx'
 import ProfileName from '../profile/ProfileName.jsx'
 import ProfileTag from '../profile/ProfileTag.jsx'
 import { DEFAULT_STYLE, normalizeStyle, styleEquals, uiText } from '../profile/catalog.js'
 import { shownTags } from '../profile/tags.js'
 import '../profile/profile.css'
 import ListeningNowCard from '../components/ListeningNowCard.jsx'
+import WrappedCard from '../wrapped/WrappedCard.jsx'
 
 const FRIEND_TEXT = {
   friends: { hu: 'Barátok', en: 'Friends', zh: '好友' },
@@ -50,7 +49,7 @@ export default function ProfilePage() {
   const { t, language } = useLanguage()
   const { catalog } = useCatalog()
   const dragProps = useSongDragProps()
-  const { current } = usePlayerState()
+  const { current, playing } = usePlayerState()
   const { play } = usePlayerActions()
   const [profile, setProfile] = useState(null)
   const [status, setStatus] = useState('loading')
@@ -105,12 +104,13 @@ export default function ProfilePage() {
       })
       .catch(() => {
         if (!active) return
+        setRecentTracks([])
         setRecentStatus('error')
       })
     return () => { active = false }
   }, [profile])
 
-  const recentSongs = resolveRecentSongs(recentTracks, catalog.songs, 6)
+  const recentSongs = resolveRecentSongs(recentTracks, catalog.songs, 12)
   if (status === 'loading') return <CatalogSkeleton rows={4} />
   if (status === 'error' || !profile) {
     return (
@@ -125,14 +125,14 @@ export default function ProfilePage() {
   const avatarSrc = profile.avatarUrl ? resolveCoverSrc(profile.avatarUrl) : null
   const bannerSrc = profile.coverUrl ? resolveCoverSrc(profile.coverUrl) : null
   const initial = (profile.username ?? '?').trim().charAt(0).toUpperCase() || '?'
-  const savedStyle = normalizeStyle(profile.style, profile.isOwner)
+  const savedStyle = normalizeStyle(profile.style)
   const style = styleDraft ?? savedStyle
   const tags = shownTags(profile.tags ?? [], style)
   const picture = <SafeImage src={avatarSrc} fallback={<span className="pf-initial" aria-hidden="true">{initial}</span>} />
 
   const openCustomizer = () => { setEditingBio(false); setStyleDraft(savedStyle) }
   const closeCustomizer = () => setStyleDraft(null)
-  const changeStyle = (patch) => setStyleDraft((draft) => normalizeStyle({ ...(draft ?? savedStyle), ...patch }, profile.isOwner))
+  const changeStyle = (patch) => setStyleDraft((draft) => normalizeStyle({ ...(draft ?? savedStyle), ...patch }))
   const submitStyle = async () => {
     if (savingStyle || !styleDraft) return
     setSavingStyle(true)
@@ -234,9 +234,8 @@ export default function ProfilePage() {
 
   return (
     <section className="profile-page" data-accent={style.accent}>
-      <ProfileBackdrop backdrop={style.backdrop} />
-      <ProfileBanner style={style} className={uploading === 'banner' ? 'is-busy' : ''}>
-        <SafeImage src={bannerSrc} />
+      <header className={`profile-banner ${uploading === 'banner' ? 'is-busy' : ''}`}>
+        <div className="profile-banner-art"><SafeImage src={bannerSrc} /></div>
         {isSelf && (
           <div className="profile-banner-actions">
             <label className="chip">
@@ -248,11 +247,11 @@ export default function ProfilePage() {
             )}
           </div>
         )}
-      </ProfileBanner>
+      </header>
 
       <div className="profile-head">
         <div className="pf-avatar-wrap">
-          <ProfileAvatar style={style}>
+          <ProfileAvatar key={`${style.avatarShape} ${style.avatarFrame}`} style={style} playing={playing}>
             {isSelf ? (
               <label className={`pf-avatar is-editable ${uploading === 'avatar' ? 'is-busy' : ''}`} title={t('changePhoto')}>
                 {picture}
@@ -271,7 +270,6 @@ export default function ProfilePage() {
         </div>
 
         <div className="profile-identity">
-          <p className="profile-eyebrow">{t('profile')}</p>
           <div className="pf-name-row">
             <ProfileName name={profile.username} effect={style.nameEffect} />
             {tags.map((id) => <ProfileTag key={id} id={id} />)}
@@ -312,8 +310,6 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      <ListeningNowCard userId={profile.id} name={profile.username} isSelf={isSelf} />
-
       {(profile.bio || isSelf) && (
         <div className="profile-bio">
           {editingBio ? (
@@ -348,10 +344,12 @@ export default function ProfilePage() {
         </div>
       )}
 
+      <ListeningNowCard userId={profile.id} name={profile.username} isSelf={isSelf} />
+      <WrappedCard isSelf={isSelf} />
+
       {isSelf && styleDraft && (
         <ProfileCustomizer
           draft={styleDraft}
-          isOwner={Boolean(profile.isOwner)}
           ownedTags={profile.tags ?? []}
           initial={initial}
           busy={savingStyle}
@@ -359,7 +357,7 @@ export default function ProfilePage() {
           onChange={changeStyle}
           onSave={submitStyle}
           onCancel={closeCustomizer}
-          onReset={() => setStyleDraft(normalizeStyle(DEFAULT_STYLE, profile.isOwner))}
+          onReset={() => setStyleDraft(normalizeStyle(DEFAULT_STYLE))}
         />
       )}
 
@@ -368,7 +366,7 @@ export default function ProfilePage() {
       <section className="profile-section">
         <h2>{t('publicPlaylists')}</h2>
         {profile.playlists?.length ? (
-          <div className="grid">
+          <div className="profile-row">
             {profile.playlists.map((p) => (
               <Link key={p.id} className="card" to={`/lista/${p.id}`}>
                 <div className="art" style={{ '--c': `var(--${p.color || 'violet'})` }}>
@@ -385,7 +383,7 @@ export default function ProfilePage() {
       {recentSongs.length > 0 && (
         <section className="profile-section">
           <h2>{t('recent')}</h2>
-          <div className="recent-row">
+          <div className="profile-row">
             {recentSongs.map((song) => {
               const playlist = catalog.playlists.find((p) => String(p.id) === String(song.playlist))
               return (

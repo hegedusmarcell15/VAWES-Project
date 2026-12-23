@@ -174,7 +174,8 @@ export default function LyricsPanel({ song }) {
     const viewportRect = viewport.getBoundingClientRect()
     const elementRect = element.getBoundingClientRect()
     const delta = elementRect.top - viewportRect.top - viewportRect.height / 2 + elementRect.height / 2
-    viewport.scrollTo({ top: viewport.scrollTop + delta, behavior: 'smooth' })
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    viewport.scrollTo({ top: viewport.scrollTop + delta, behavior: still ? 'auto' : 'smooth' })
   }, [activeLine, synced])
 
   const pauseFollow = () => {

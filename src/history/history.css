@@ -1,0 +1,35 @@
+/* The history window of a playlist (src/history/PlaylistHistory.jsx) */
+.history-modal { width: min(540px, calc(100vw - 2rem)); }
+.history-state { display: grid; justify-items: center; gap: 1rem; margin: 0; padding: 2rem 1rem; color: var(--text-dim); line-height: 1.5; text-align: center; }
+.history-state p { margin: 0; }
+
+/* A line down the side with a dot at every change. */
+.history-list { margin: 0; padding: 0; list-style: none; }
+.history-list > li { position: relative; padding: 0 0 1.4rem 1.6rem; }
+.history-list > li::before { content: ''; position: absolute; top: .4rem; left: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--cyan); }
+.history-list > li:not(:last-child)::after { content: ''; position: absolute; top: 1.3rem; bottom: .1rem; left: 4px; width: 2px; border-radius: 2px; background: color-mix(in srgb, var(--app-ink) 14%, transparent); }
+.history-list p { margin: 0; overflow-wrap: anywhere; }
+.history-what { font-weight: 600; line-height: 1.4; }
+.history-names { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; margin-top: .15rem !important; font-size: .9rem; }
+.history-list time { color: var(--text-dim); font-size: .85rem; }
+
+.history-list summary { display: flex; align-items: center; gap: .3rem; width: fit-content; min-height: 36px; color: var(--text-dim); font-size: .88rem; list-style: none; border-radius: 8px; cursor: pointer; }
+.history-list summary::-webkit-details-marker { display: none; }
+.history-list summary:hover { color: var(--app-ink); }
+.history-list details[open] summary .icon { transform: rotate(180deg); }
+.history-list h3 { margin: .3rem 0 .3rem; color: var(--text-dim); font-size: .82rem; font-weight: 600; }
+.history-list details ul { max-height: 220px; margin: 0 0 .6rem; padding: 0; overflow-y: auto; list-style: none; }
+.history-list details li { padding: .25rem 0; font-size: .9rem; overflow-wrap: anywhere; }
+.history-list details small { color: var(--text-dim); font-size: .84rem; }
+
+.history-restore { display: block; min-height: 36px; padding: 0; color: var(--app-ink); font: inherit; font-size: .88rem; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--app-ink) 35%, transparent); text-underline-offset: 4px; border: 0; border-radius: 8px; background: none; cursor: pointer; }
+.history-restore:hover { text-decoration-color: currentColor; }
+.history-restore:disabled { opacity: .5; cursor: default; }
+.history-confirm { margin-top: .5rem; padding: .9rem 1rem; font-size: .9rem; line-height: 1.5; border: 1px solid var(--glass-border); border-radius: 16px; background: color-mix(in srgb, var(--app-ink) 6%, transparent); }
+.history-confirm > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-top: .8rem; }
+.history-error { margin-top: .5rem !important; color: #ff8d95; }
+:root[data-theme-tone=light] .history-error { color: #b3202c; }
+:is(.history-list summary, .history-restore):focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+
+/* The button next to History is a link. */
+.playlist-actions a.chip { text-decoration: none; }

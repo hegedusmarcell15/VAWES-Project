@@ -1,0 +1,163 @@
+/* ==========================================================================
+   Library page (src/pages/Library.jsx)
+   The glass here is drawn, not live: a tile's frosted label is a second,
+   blurred copy of its cover. It never changes, so scrolling stays smooth.
+   ========================================================================== */
+.lib-head { align-items: center; margin-bottom: 1.4rem; }
+.lib-head h1 { margin: 0; font-size: 2.5rem; line-height: 1.1; letter-spacing: -.03em; }
+.lib-head p { margin: .3rem 0 0; color: var(--text-dim); font-size: .9rem; }
+
+.lib-head-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+.lib-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  min-height: 44px; padding: 0 1.2rem; color: var(--app-ink); font: inherit; font-size: .9rem; font-weight: 600; text-decoration: none; white-space: nowrap;
+  border: 1px solid var(--glass-border); border-radius: 999px; background: var(--glass-bg);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--app-ink) 20%, transparent); cursor: pointer; transition: transform .15s, filter .15s;
+}
+.lib-button:hover { filter: brightness(1.12); }
+.lib-button:active { transform: scale(.97); }
+.lib-button:disabled { opacity: .5; cursor: default; }
+.lib-button.is-main { color: var(--app-bg); border-color: transparent; background: var(--app-ink); }
+.lib-button.is-danger { color: #fff; border-color: transparent; background: #cf3b46; }
+
+/* ---- One glass bar with every option ---- */
+.lib-bar {
+  position: relative; z-index: 5; display: flex; align-items: center; gap: .5rem; margin-bottom: 1.5rem; padding: .4rem;
+  border: 1px solid var(--glass-border); border-radius: 20px; background: var(--glass-bg);
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--shadow) 55%, transparent), inset 0 1px 0 color-mix(in srgb, var(--app-ink) 20%, transparent);
+}
+.lib-search { display: flex; flex: 1; align-items: center; gap: .6rem; min-width: 0; min-height: 42px; padding: 0 .4rem 0 .8rem; color: var(--text-dim); border-radius: 14px; }
+.lib-search:focus-within { color: var(--app-ink); background: color-mix(in srgb, var(--app-ink) 8%, transparent); }
+.lib-search input { flex: 1; min-width: 0; height: 42px; padding: 0; color: var(--app-ink); font: inherit; font-size: .95rem; border: 0; outline: 0; background: none; text-overflow: ellipsis; }
+.lib-search input::placeholder { color: var(--text-dim); }
+.lib-search button { display: grid; place-items: center; width: 32px; height: 32px; color: inherit; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.lib-search button:hover { background: color-mix(in srgb, var(--app-ink) 12%, transparent); }
+
+.lib-switch { display: flex; flex: none; gap: 2px; padding: 3px; border-radius: 14px; background: color-mix(in srgb, var(--app-ink) 7%, transparent); }
+.lib-switch button { display: flex; align-items: center; gap: .45rem; min-height: 36px; padding: 0 .8rem; color: var(--text-dim); font: inherit; font-size: .86rem; white-space: nowrap; border: 0; border-radius: 11px; background: none; cursor: pointer; transition: background .15s, color .15s; }
+.lib-switch button:hover { color: var(--app-ink); }
+.lib-switch button[aria-pressed=true] { color: var(--app-ink); background: color-mix(in srgb, var(--app-ink) 17%, transparent); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--app-ink) 28%, transparent), 0 3px 10px color-mix(in srgb, var(--shadow) 60%, transparent); }
+.lib-switch small { font-size: .76rem; opacity: .7; }
+
+.lib-bar .sort-picker { flex: none; width: auto; margin: 0; }
+.lib-bar .sort-trigger { width: 168px; height: 42px; color: var(--app-ink); border-color: transparent; border-radius: 14px; background: none; box-shadow: none; }
+.lib-bar .sort-trigger:hover, .lib-bar .sort-picker.open .sort-trigger { background: color-mix(in srgb, var(--app-ink) 10%, transparent); }
+.lib-bar .sort-picker::after { border-color: var(--text-dim); }
+.lib-bar .sort-menu { width: 200px; }
+.lib-bar .sort-option { min-height: 40px; color: var(--app-ink); font-size: .88rem; }
+
+/* ---- Pieces both views share ---- */
+.lib-grid, .lib-list { margin: 0; padding: 0; list-style: none; }
+.lib-item { position: relative; }
+.lib-art { display: grid; place-items: center; overflow: hidden; color: rgba(255, 255, 255, .8); background: radial-gradient(circle at 25% 15%, color-mix(in srgb, var(--c) 60%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 45%, #0c0e18)); }
+.lib-art img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; }
+.lib-art img[hidden] { display: none; }
+.lib-art.is-mosaic { grid-template: 1fr 1fr / 1fr 1fr; }
+.lib-name { display: block; overflow: hidden; color: inherit; font-weight: 700; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.lib-name::after { content: ''; position: absolute; inset: 0; border-radius: inherit; } /* makes the whole item clickable */
+.lib-name:focus-visible { outline: none; }
+.lib-name:focus-visible::after { outline: 3px solid var(--cyan); outline-offset: 2px; }
+.lib-meta { margin: .15rem 0 0; overflow: hidden; font-size: .82rem; text-overflow: ellipsis; white-space: nowrap; }
+.lib-play, .lib-more { position: relative; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; cursor: pointer; }
+.lib-play .playing-bars { position: absolute; transition: opacity .15s; }
+.lib-play .playing-bars + .icon { opacity: 0; transition: opacity .15s; }
+.lib-play:is(:hover, :focus-visible) .playing-bars { opacity: 0; }
+.lib-play:is(:hover, :focus-visible) .playing-bars + .icon { opacity: 1; }
+.lib-play:disabled { display: none; }
+.lib-grid .lib-play .playing-bars i { background: #14161f; box-shadow: none; }
+
+/* ---- Grid: the cover fills the tile, the name sits on a frosted label ---- */
+.lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 1.2rem; }
+.lib-grid .lib-item { overflow: hidden; aspect-ratio: 1 / 1.12; color: #fff; border-radius: 24px; box-shadow: 0 14px 30px color-mix(in srgb, var(--shadow) 80%, transparent); transition: transform .25s cubic-bezier(.2, .8, .3, 1); }
+.lib-grid .lib-item::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .35); }
+.lib-grid .lib-item.is-active::after { box-shadow: inset 0 0 0 2px var(--cyan); }
+.lib-grid .lib-art { position: absolute; inset: 0; }
+.lib-grid .lib-art > .icon { margin-bottom: 72px; }
+.lib-grid .lib-frost { inset: -24px; filter: blur(18px) saturate(1.5) brightness(.62); clip-path: inset(calc(100% - 96px) 0 0 0); }
+.lib-grid .lib-frost > .icon { display: none; }
+.lib-grid .lib-copy { position: absolute; inset: auto 0 0; display: flex; flex-direction: column; justify-content: center; height: 72px; padding: 0 4.4rem 0 1rem; border-top: 1px solid rgba(255, 255, 255, .22); background: linear-gradient(rgba(255, 255, 255, .1), rgba(10, 12, 24, .22)); }
+.lib-grid .lib-meta { color: rgba(255, 255, 255, .84); }
+.lib-grid .lib-play { position: absolute; right: .8rem; bottom: 13px; width: 46px; height: 46px; color: #14161f; background: #fff; box-shadow: 0 6px 16px rgba(0, 0, 0, .3); transition: transform .15s; }
+.lib-grid .lib-play:hover { transform: scale(1.07); }
+.lib-grid .lib-more { position: absolute; top: .7rem; right: .7rem; width: 40px; height: 40px; color: #fff; background: rgba(14, 16, 28, .58); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); }
+.lib-grid .lib-more:hover { background: rgba(14, 16, 28, .8); }
+.lib-grid .lib-badges { position: absolute; top: .7rem; left: .7rem; display: flex; gap: .3rem; }
+.lib-grid .lib-badges span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(14, 16, 28, .58); }
+
+/* With a mouse the buttons wait for you; on touch screens they are always there. */
+@media (hover: hover) {
+  .lib-grid .lib-item:hover { transform: translateY(-4px); }
+  .lib-item:not(:hover, :focus-within, .is-active) .lib-play, .lib-item:not(:hover, :focus-within) .lib-more { opacity: 0; }
+  .lib-list .lib-item:hover { background: color-mix(in srgb, var(--app-ink) 8%, transparent); }
+}
+
+/* ---- List: compact rows ---- */
+.lib-list .lib-item { display: flex; align-items: center; gap: .9rem; padding: .5rem .6rem; border-radius: 16px; }
+.lib-list .lib-art { flex: none; width: 54px; height: 54px; border-radius: 12px; }
+.lib-list .lib-art > .icon { width: 24px; }
+.lib-list .lib-frost { display: none; }
+.lib-list .lib-copy { flex: 1; min-width: 0; }
+.lib-list .lib-meta, .lib-list .lib-badges { color: var(--text-dim); }
+.lib-list .is-active .lib-name { color: var(--cyan); }
+.lib-list .lib-badges { display: flex; gap: .5rem; }
+.lib-list :is(.lib-play, .lib-more) { flex: none; width: 42px; height: 42px; color: var(--app-ink); background: none; }
+.lib-list :is(.lib-play, .lib-more):hover { background: color-mix(in srgb, var(--app-ink) 12%, transparent); }
+
+:is(.lib-button, .lib-play, .lib-more, .lib-switch button, .lib-search button):focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+
+/* ---- Nothing to show ---- */
+.lib-empty { display: grid; justify-items: center; gap: .9rem; padding: 4rem 1rem; color: var(--text-dim); text-align: center; }
+.lib-empty p { max-width: 38ch; margin: 0; }
+
+/* ---- Options menu and dialog ---- */
+.lib-menu { width: 236px; padding: .4rem; border-radius: 18px; }
+.lib-menu button { min-height: 40px; color: var(--app-ink); font-size: .88rem; }
+.lib-menu button:is(:hover, :focus-visible) { color: var(--app-ink); background: color-mix(in srgb, var(--app-ink) 12%, transparent); }
+.lib-menu .icon { color: var(--text-dim); }
+.lib-menu .is-danger, .lib-menu .is-danger:is(:hover, :focus-visible), .lib-menu .is-danger .icon { color: #ff7d86; }
+:root[data-theme-tone=light] .lib-menu .is-danger, :root[data-theme-tone=light] .lib-menu .is-danger .icon { color: #b3202c; }
+
+.lib-dialog { width: min(420px, calc(100vw - 2rem)); padding: 1.5rem; color: var(--app-ink); border: 1px solid var(--glass-border); border-radius: 26px; background: var(--menu-bg); box-shadow: 0 30px 80px rgba(0, 0, 0, .5), inset 0 1px 0 color-mix(in srgb, var(--app-ink) 22%, transparent); }
+.lib-dialog::backdrop { background: rgba(6, 8, 16, .55); }
+.lib-dialog[open] { animation: lib-in .22s cubic-bezier(.2, .9, .3, 1); }
+@keyframes lib-in { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+.lib-dialog h2 { margin: 0 0 1.1rem; font-size: 1.35rem; }
+.lib-dialog p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.lib-dialog form > label { display: grid; gap: .45rem; color: var(--text-dim); font-size: .85rem; }
+.lib-dialog form input { height: 48px; padding: 0 1rem; color: var(--app-ink); font: inherit; font-size: 1rem; border: 1px solid var(--glass-border); border-radius: 14px; outline: 0; background: color-mix(in srgb, var(--app-ink) 8%, transparent); }
+.lib-dialog form input:focus { border-color: var(--cyan); }
+.lib-dialog .lib-dialog-error { margin-top: .7rem; color: #ff8d95; font-size: .88rem; }
+:root[data-theme-tone=light] .lib-dialog .lib-dialog-error { color: #b3202c; }
+.lib-dialog-actions { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1.3rem; }
+.lib-import { display: flex; align-items: center; gap: .9rem; margin-top: 1.3rem; padding: .9rem 1rem; border: 1px dashed color-mix(in srgb, var(--app-ink) 28%, transparent); border-radius: 16px; cursor: pointer; }
+.lib-import:is(:hover, :focus-within) { background: color-mix(in srgb, var(--app-ink) 7%, transparent); }
+.lib-import span { display: grid; gap: .1rem; font-size: .9rem; }
+.lib-import small { color: var(--text-dim); font-size: .8rem; }
+.lib-import input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+/* ---- Smaller windows and phones ---- */
+@media (max-width: 1240px) {
+  .lib-bar { flex-wrap: wrap; }
+  .lib-search { flex-basis: 100%; }
+  .lib-bar .sort-picker { margin-left: auto; }
+}
+@media (max-width: 720px) {
+  .lib-head { flex-wrap: nowrap; align-items: flex-start; }
+  .lib-head-actions { flex: none; flex-wrap: nowrap; }
+  .lib-head .lib-button { width: 44px; padding: 0; font-size: 0; }
+  .lib-head .is-split { display: none; }
+  .lib-filters { order: 3; flex: 1 0 100%; overflow-x: auto; scrollbar-width: none; }
+  .lib-filters button { flex: 1 0 auto; justify-content: center; gap: .3rem; padding: 0 .55rem; }
+  .lib-search input { font-size: 1rem; }
+  .lib-bar .sort-picker { flex: 1; }
+  .lib-bar .sort-trigger { width: 100%; }
+  .lib-bar .sort-menu { right: auto; left: 0; }
+  .lib-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+  .lib-grid .lib-item { aspect-ratio: 1 / 1.24; border-radius: 20px; }
+  .lib-grid .lib-copy { padding: 0 3.5rem 0 .8rem; }
+  .lib-grid .lib-play { right: .6rem; bottom: 15px; width: 42px; height: 42px; }
+  .lib-name { font-size: .92rem; }
+  .lib-meta { font-size: .76rem; }
+}
+@media (prefers-reduced-motion: reduce) { .lib-item, .lib-dialog, .lib-play { animation: none !important; transition: none !important; } }

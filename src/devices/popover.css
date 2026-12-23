@@ -1,0 +1,48 @@
+/* The small window of the remix and devices buttons (Popover.jsx). */
+.pop{
+  --pop-width:22rem;
+  position:fixed;
+  z-index:80;
+  top:var(--pop-top,auto);
+  bottom:var(--pop-bottom,auto);
+  right:clamp(.75rem,var(--pop-right,1rem) - var(--pop-width) / 2,100vw - var(--pop-width) - .75rem);
+  width:var(--pop-width);
+  max-height:min(36rem,var(--pop-space,80dvh));
+  padding:1rem 1.1rem 1.1rem;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  color:var(--app-ink);
+  border:1px solid var(--glass-border);
+  border-radius:22px;
+  background:var(--menu-bg);
+  box-shadow:0 22px 60px rgba(0,0,0,.38),inset 0 1px 0 color-mix(in srgb,var(--app-ink) 18%,transparent);
+  outline:none;
+  scrollbar-width:thin;
+  animation:pop-in .18s ease-out;
+}
+@keyframes pop-in{from{opacity:0; transform:translateY(8px)}}
+.pop-head{display:flex; align-items:center; justify-content:space-between; gap:.75rem; margin-bottom:.8rem}
+.pop-head h2{margin:0; font-size:1.05rem; font-weight:650; letter-spacing:-.01em}
+.pop h3{margin:1.1rem 0 .4rem; font-size:.9rem; font-weight:650}
+.pop-note{margin:0; color:var(--text-dim); font-size:.85rem; line-height:1.5}
+
+.pop-icon{display:grid; place-items:center; flex:none; width:36px; height:36px; padding:0; color:inherit; border:0; border-radius:50%; background:none; cursor:pointer}
+.pop-button{display:inline-flex; align-items:center; justify-content:center; gap:.4rem; min-height:36px; padding:0 .9rem; color:var(--app-ink); font:inherit; font-size:.85rem; font-weight:600; border:0; border-radius:999px; background:color-mix(in srgb,var(--app-ink) 10%,transparent); cursor:pointer}
+.pop-button.is-main{color:var(--app-bg); background:var(--app-ink)}
+.pop-button:disabled{opacity:.5; cursor:default}
+.pop-input{flex:1; min-width:0; height:38px; padding:0 .8rem; color:var(--app-ink); font:inherit; font-size:.9rem; border:1px solid var(--glass-border); border-radius:12px; background:color-mix(in srgb,var(--app-ink) 7%,transparent)}
+.pop-form{display:flex; gap:.5rem; margin-top:.6rem}
+:is(.pop-icon,.pop-button,.pop-input):focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
+@media (hover:hover){
+  .pop-icon:hover{background:color-mix(in srgb,var(--app-ink) 12%,transparent)}
+  .pop-button:not(:disabled,.is-main):hover{background:color-mix(in srgb,var(--app-ink) 18%,transparent)}
+}
+
+@media (max-width:720px) and (min-height:501px){
+  .pop{top:auto; right:.6rem; bottom:calc(.6rem + env(safe-area-inset-bottom)); left:.6rem; width:auto; max-height:75dvh; border-radius:26px}
+  .pop-input{font-size:16px} /* smaller text makes iPhones zoom in */
+  .pop-icon{width:44px; height:44px}
+  .pop-button{min-height:44px}
+  @keyframes pop-in{from{transform:translateY(100%)}}
+}
+@media (prefers-reduced-motion:reduce){.pop{animation:none}}

@@ -13,12 +13,18 @@ import FavoriteButton from '../components/FavoriteButton.jsx'
 import Icon from '../components/Icon.jsx'
 import SoundWave from '../components/SoundWave.jsx'
 import { AlbumLink, ArtistLink } from '../components/TrackLinks.jsx'
+import DevicesButton from '../devices/DevicesButton.jsx'
+import { useDevices } from '../devices/DevicesProvider.jsx'
+import { TEXT as DEVICE_TEXT } from '../devices/text.js'
+import RemixButton from '../remix/RemixButton.jsx'
+import { useText } from '../text.js'
 import { toast } from '../toast.js'
 import LyricsPanel from './LyricsPanel.jsx'
 import SeekBar, { SleepTime } from './SeekBar.jsx'
 import Shelf from './Shelf.jsx'
 import { sleeveColors } from './Sleeve.jsx'
 import UpNext from './UpNext.jsx'
+import useThrowCover from './useThrowCover.js'
 import './nowplaying.css'
 
 const SPEEDS = [0.75, 1, 1.25, 1.5]
@@ -79,12 +85,15 @@ function Volume() {
 
 function SpeedButton() {
   const { t } = useLanguage()
-  const { speed } = usePlayerState()
-  const { setSpeed } = usePlayerActions()
+  const { speed: normalSpeed, remix } = usePlayerState()
+  const { setSpeed, setRemix } = usePlayerActions()
+  // A remix has its own speed. The button shows and changes the one you hear.
+  const speed = remix?.speed ?? normalSpeed
   const nextSpeed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]
+  const change = () => (remix ? setRemix({ ...remix, speed: nextSpeed }) : setSpeed(nextSpeed))
 
   return (
-    <button type="button" className="np-speed" aria-label={`${t('playbackSpeed')}: ${speed}×`} title={t('playbackSpeed')} onClick={() => setSpeed(nextSpeed)}>
+    <button type="button" className="np-speed" aria-label={`${t('playbackSpeed')}: ${speed}×`} title={t('playbackSpeed')} onClick={change}>
       {speed}×
     </button>
   )
@@ -92,7 +101,7 @@ function SpeedButton() {
 
 function AddToPlaylist({ song }) {
   const { user } = useAuth()
-  const { catalog, updatePlaylist } = useCatalog()
+  const { catalog, addSongsToPlaylist } = useCatalog()
   const { t, playlistName } = useLanguage()
   const playlists = catalog.playlists.filter((playlist) => playlist.type === 'mine')
 
@@ -104,8 +113,7 @@ function AddToPlaylist({ song }) {
       return
     }
     try {
-      await updatePlaylist(playlist.id, { song_ids: [...songIds, song.id] })
-      toast(t('playlistAddSuccess'))
+      await addSongsToPlaylist(playlist.id, [song.id])
     } catch (error) {
       toast(error.message, 'error')
     }
@@ -133,6 +141,10 @@ export default function NowPlaying({ onClose, playStyle }) {
   const [view, setView] = useState(() => localStorage.getItem(VIEW_KEY) ?? 'covers')
   const windowRef = useRef(null)
   const touchStart = useRef(0)
+  const say = useText(DEVICE_TEXT)
+  const { online, throwSong } = useDevices()
+  const canThrow = online.length > 0
+  const { showHint, ...throwTouches } = useThrowCover({ enabled: canThrow, flies: online.length === 1, onThrow: () => throwSong(current) })
 
   // Focus the window (not a button), so Space still plays and pauses.
   useEffect(() => {
@@ -175,7 +187,7 @@ export default function NowPlaying({ onClose, playStyle }) {
   const coverSrc = resolveCoverSrc(current.cover_url)
 
   return createPortal(
-    <section className={`np view-${view} ${playing ? 'is-playing' : ''}`} role="dialog" aria-modal="true" aria-labelledby="np-title" tabIndex={-1} ref={windowRef}>
+    <section className={`np view-${view} ${playing ? 'is-playing' : ''} ${canThrow ? 'can-throw' : ''}`} role="dialog" aria-modal="true" aria-labelledby="np-title" tabIndex={-1} ref={windowRef}>
       <div className="np-light" style={{ backgroundColor: coverSrc ? undefined : sleeveColors(current)[0] }} aria-hidden="true">
         {coverSrc && <CoverBlur key={coverSrc} src={coverSrc} calm />}
         {christmas && <Snow />}
@@ -188,11 +200,19 @@ export default function NowPlaying({ onClose, playStyle }) {
           onTouchMove={onTouchMove}
           onTouchEnd={onTouchEnd}
         >
-          <p>{t('nowPlaying')}</p>
-          <button type="button" aria-label={t('close')} title={t('close')} onClick={onClose}><Icon name="down" size={24} /></button>
+          <p>
+            {t('nowPlaying')}
+            {showHint && view === 'covers' && <small className="np-throw-hint">{online.length === 1 ? say('flick', online[0].name) : say('flickMany')}</small>}
+          </p>
+          <div className="np-top-buttons">
+            <RemixButton className="" />
+            <DevicesButton className="" />
+            <button type="button" aria-label={t('close')} title={t('close')} onClick={onClose}><Icon name="down" size={24} /></button>
+          </div>
         </header>
 
-        <Shelf upcoming={upcoming} />
+        {/* Phone: flick the cover up to play the song on another device. */}
+        <div className="np-throw" {...throwTouches}><Shelf upcoming={upcoming} /></div>
         {view === 'lyrics' && <div className="np-view glass"><LyricsPanel song={current} /></div>}
         {view === 'queue' && <div className="np-view glass"><UpNext songs={upcoming} /></div>}
       </div>

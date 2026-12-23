@@ -3,8 +3,11 @@ import { createPortal, flushSync } from 'react-dom'
 import { useCatalog } from '../CatalogContext.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import Cover from '../components/Cover.jsx'
+import { inVisibleOrder } from '../menu/selection.js'
+import { getSelection, idsIn, isSelected, rowsIn } from '../menu/selectionStore.js'
 import { toast } from '../toast.js'
 import { HOLD_MS, dragIntent, edgeScroll, hitTarget, reorderIndex, reorderShifts, springStep, tiltFor } from './songDrag.js'
+import './drag.css'
 
 /*
  * Dragging songs into playlists, the same way on every page. One drag at a time:
@@ -15,6 +18,8 @@ import { HOLD_MS, dragIntent, edgeScroll, hitTarget, reorderIndex, reorderShifts
  * Rows that can be reordered (playlist edit mode, the queue) pass `{ list, index, move }`. Dragging
  * one slides the other rows apart to show where it will land; dragging it left out of the list
  * opens the playlist tray instead.
+ *
+ * Dragging one of several selected songs (src/menu) takes all of them into a playlist.
  */
 
 const DragContext = createContext(null)
@@ -37,17 +42,18 @@ function scrollParent(element) {
 }
 
 export function SongDragProvider({ children }) {
-  const { catalog, addToPlaylist } = useCatalog()
+  const { catalog, addSongsToPlaylist } = useCatalog()
   const { t } = useLanguage()
   const [song, setSong] = useState(null)
+  const [count, setCount] = useState(1)
   const [trayOpen, setTrayOpen] = useState(false)
   const cardRef = useRef(null)
   const targets = useRef(new Map())
   const press = useRef(null)
   const drag = useRef(null)
-  // The latest catalog and text, for handlers created once.
+  // The latest functions, for handlers created once.
   const latest = useRef({})
-  latest.current = { catalog, addToPlaylist, t }
+  latest.current = { addSongsToPlaylist, t }
 
   const own = useMemo(() => catalog.playlists.filter((playlist) => playlist.type === 'mine'), [catalog.playlists])
 
@@ -74,7 +80,7 @@ export function SongDragProvider({ children }) {
     if (!current) return
     cancelAnimationFrame(current.frame)
     current.reorder?.items.forEach((item) => { item.style.transform = '' })
-    current.row?.removeAttribute('data-dragging')
+    current.rows.forEach((row) => row.removeAttribute('data-dragging'))
     if (current.hover) targets.current.get(current.hover)?.el.removeAttribute('data-drop-hover')
     delete document.body.dataset.songDragging
     drag.current = null
@@ -82,16 +88,12 @@ export function SongDragProvider({ children }) {
     else setSong(null)
   }, [])
 
-  const add = useCallback(async (dropped, playlistId) => {
-    const { catalog: now, addToPlaylist: addSong, t: text } = latest.current
-    const playlist = now.playlists.find((item) => String(item.id) === String(playlistId))
-    if ((playlist?.song_ids ?? []).map(String).includes(String(dropped.id))) {
-      toast(text('playlistAddDuplicate'), 'info')
-      return
-    }
+  const add = useCallback(async (songIds, playlistId) => {
+    const { addSongsToPlaylist: addSongs, t: text } = latest.current
     try {
-      await addSong(playlistId, dropped.id)
-      toast(text('playlistAddSuccess'))
+      // Added songs show their own message, with an Undo button.
+      const added = await addSongs(playlistId, songIds)
+      if (!added) toast(text('playlistAddDuplicate'), 'info')
     } catch (error) {
       toast(error.message, 'error')
     }
@@ -147,7 +149,7 @@ export function SongDragProvider({ children }) {
       return
     }
     const rect = target.el.getBoundingClientRect()
-    void add(current.song, target.playlistId)
+    void add(current.songIds, target.playlistId)
     land({ x: rect.left + rect.width / 2 - GRAB.x * 0.3, y: rect.top + rect.height / 2 - GRAB.y * 0.3, scale: 0.25 }, () => {
       target.el.setAttribute('data-drop-done', '')
       setTimeout(() => target.el.removeAttribute('data-drop-done'), 650)
@@ -216,10 +218,16 @@ export function SongDragProvider({ children }) {
   const begin = useCallback((pending, x, y) => {
     const rect = pending.row.getBoundingClientRect()
     const start = { x: Math.min(x - GRAB.x, rect.left + 8), y: rect.top + (rect.height - 52) / 2 }
-    const reorder = pending.reorder ? reorderState(pending.reorder, pending.row) : null
+    // Pressing one of the selected songs takes all of them, and never reorders the list.
+    const { ids, list } = getSelection()
+    const group = ids.length > 1 && isSelected(pending.row)
+    const songIds = group ? inVisibleOrder(ids, idsIn(list)) : [String(pending.song.id)]
+    const rows = group ? rowsIn(list).filter((row) => ids.includes(row.dataset.songId)) : [pending.row]
+    const reorder = pending.reorder && !group ? reorderState(pending.reorder, pending.row) : null
     drag.current = {
-      song: pending.song,
+      songIds,
       row: pending.row,
+      rows,
       scroller: scrollParent(pending.row),
       pointer: { x, y },
       pos: { ...start, vx: 0, vy: 0 },
@@ -232,11 +240,12 @@ export function SongDragProvider({ children }) {
       reorder,
       tray: !reorder,
     }
-    pending.row.setAttribute('data-dragging', '')
+    rows.forEach((row) => row.setAttribute('data-dragging', ''))
     document.body.dataset.songDragging = ''
     // The release after a drag must not also count as a click on the row.
     pending.swallowClick = true
     setTrayOpen(drag.current.tray)
+    setCount(songIds.length)
     setSong(pending.song)
     drag.current.frame = requestAnimationFrame(frame)
   }, [frame])
@@ -349,6 +358,7 @@ export function SongDragProvider({ children }) {
                 <strong>{song.title}</strong>
                 <small>{song.artist}</small>
               </span>
+              {count > 1 && <b className="song-drag-count">{count}</b>}
             </div>
           </div>
         </>,
@@ -369,6 +379,7 @@ export function useSongDragProps() {
     onPointerDown: (event) => controller.press(event, song, reorder),
     onDragStart: (event) => event.preventDefault(),
     'data-song-drag': '',
+    'data-song-id': String(song.id),
     ...(reorder ? { 'data-reorder-list': reorder.list, 'data-reorder-index': reorder.index } : {}),
   } : {}), [controller])
 }

@@ -1,0 +1,58 @@
+/* Your devices: the list, "continue on this device" and choosing where to play. */
+.dev-icon{flex:none}
+.dev-toggle.is-quiet{opacity:.6}
+.dev-toggle.is-quiet:is(:hover,:focus-visible,[aria-expanded=true]){opacity:1}
+
+.dev-list{margin:0; padding:0; list-style:none}
+.dev-list li{margin-top:.7rem; padding-top:.7rem; border-top:1px solid color-mix(in srgb,var(--app-ink) 12%,transparent)}
+.dev-row{display:flex; align-items:center; gap:.7rem; min-height:44px}
+.dev-row p{flex:1; min-width:0; margin:0}
+.dev-row :is(strong,small){display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.dev-row strong{font-size:.92rem; font-weight:600}
+.dev-row small{color:var(--text-dim); font-size:.8rem}
+.dev-row+.pop-note{margin-top:.6rem}
+.dev-rename{margin:0}
+.dev-actions{display:flex; flex-wrap:wrap; gap:.45rem; margin-top:.35rem}
+
+.dev-card{
+  position:fixed;
+  z-index:60; /* also above the full-screen player */
+  right:1.4rem;
+  bottom:6.6rem;
+  display:flex;
+  align-items:center;
+  gap:.8rem;
+  width:max-content;
+  max-width:min(34rem,100vw - 2.8rem);
+  padding:.6rem .5rem .6rem 1rem;
+  color:var(--app-ink);
+  border:1px solid var(--glass-border);
+  border-radius:20px;
+  background:var(--menu-bg);
+  box-shadow:0 16px 44px rgba(0,0,0,.32),inset 0 1px 0 color-mix(in srgb,var(--app-ink) 18%,transparent);
+  animation:dev-card-in .25s ease-out;
+}
+@keyframes dev-card-in{from{opacity:0; transform:translateY(10px)}}
+.dev-card p{flex:1; min-width:0; margin:0}
+.dev-card :is(strong,p span){display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.dev-card strong{font-size:.9rem; font-weight:650}
+.dev-card p span{color:var(--text-dim); font-size:.82rem}
+.dev-card-main{flex:none; min-height:38px; padding:0 1rem; color:var(--app-bg); font:inherit; font-size:.86rem; font-weight:650; border:0; border-radius:999px; background:var(--app-ink); cursor:pointer}
+.dev-card-close{display:grid; place-items:center; flex:none; width:36px; height:36px; padding:0; color:inherit; border:0; border-radius:50%; background:none; cursor:pointer}
+.dev-card-close:hover{background:color-mix(in srgb,var(--app-ink) 12%,transparent)}
+
+.dev-choices{display:grid; gap:.5rem}
+.dev-choices p{margin:0}
+.dev-choices button{display:flex; align-items:center; gap:.8rem; min-height:52px; padding:0 1rem; color:inherit; font:inherit; font-weight:600; text-align:left; border:0; border-radius:14px; background:color-mix(in srgb,var(--app-ink) 8%,transparent); cursor:pointer}
+.dev-choices button:hover{background:color-mix(in srgb,var(--app-ink) 15%,transparent)}
+:is(.dev-card-main,.dev-card-close,.dev-choices button):focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
+
+@media (max-width:720px) and (min-height:501px){
+  .player .dev-toggle{display:none} /* it is in the full-screen player there */
+  .dev-card{right:.8rem; bottom:calc(10.2rem + env(safe-area-inset-bottom)); left:.8rem; width:auto; max-width:none}
+  .dev-card>.dev-icon{display:none}
+  .dev-card p span{white-space:normal}
+  .dev-card-main{min-height:44px}
+  .dev-card-close{width:44px; height:44px}
+}
+@media (prefers-reduced-motion:reduce){.dev-card{animation:none}}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { apiGet } from '../api/client.js'
 import { fmt, shuffleSongs } from '../catalogUtils.js'
 import { useCatalog } from '../CatalogContext.jsx'
@@ -17,18 +17,31 @@ import { useAuth } from '../AuthContext.jsx'
 import { exportPlaylistJson, exportPlaylistText } from '../api/playlistIO.js'
 import CollaboratorsPanel from '../components/CollaboratorsPanel.jsx'
 import { useSongDragProps } from '../drag/SongDrag.jsx'
+import { rememberPlayed } from '../library/libraryUtils.js'
+import { ColumnsIcon, HistoryIcon } from '../library/icons.jsx'
+import PlaylistHistory from '../history/PlaylistHistory.jsx'
+import { useText } from '../text.js'
+import { useSongVisibility } from '../menu/useSongVisibility.js'
+
+const TEXT = {
+  history: { hu: 'Előzmények', en: 'History', zh: '历史记录' },
+  split: { hu: 'Két lista egymás mellett', en: 'Side by side', zh: '并排编辑' },
+}
 
 export default function Playlist() {
   const { id } = useParams()
-  const { catalog, status, updatePlaylist, deletePlaylist, playlistError, setPlaylistCover, addToPlaylist, uploadPlaylistCover } = useCatalog()
+  const { catalog, status, updatePlaylist, deletePlaylist, playlistError, setPlaylistCover, addToPlaylist, removeSongsFromPlaylist, uploadPlaylistCover } = useCatalog()
   const dragProps = useSongDragProps()
+  const { dimTitle } = useSongVisibility()
   const { user } = useAuth()
   const { current, playing } = usePlayerState()
   const { play, playQueue } = usePlayerActions()
   const { t } = useLanguage()
+  const say = useText(TEXT)
   const navigate = useNavigate()
   const [editing, setEditing] = useState(false)
   const [draftName, setDraftName] = useState('')
+  const [historyOpen, setHistoryOpen] = useState(false)
   const [notice, setNotice] = useState('')
   const coverFileRef = useRef(null)
   // The order just chosen, shown until the saved playlist comes back.
@@ -96,12 +109,13 @@ export default function Playlist() {
       setNotice(error.message)
     }
   }
-  const updateSongs = async (nextSongs) => {
+  // The catalog shows a message with an Undo button when it's saved.
+  const updateSongs = async (nextSongs, save = (ids) => updatePlaylist(playlist.id, { song_ids: ids })) => {
     const ids = nextSongs.map((song) => song.id)
     setOrder(ids)
     try {
-      await updatePlaylist(playlist.id, { song_ids: ids })
-      setNotice(t('playlistUpdated'))
+      await save(ids)
+      setNotice('')
     } catch (error) {
       setNotice(error.message)
     } finally {
@@ -124,6 +138,10 @@ export default function Playlist() {
     next.splice(toIndex, 0, moved)
     void updateSongs(next)
   }
+
+  // Playing from here also moves the playlist up in the Library.
+  const playList = (list) => { playQueue(list); rememberPlayed(user?.id, playlist.id) }
+  const playSong = (song) => { play(song, songs); rememberPlayed(user?.id, playlist.id) }
 
   const isOwner = Boolean(user && localPlaylist && playlist.type === 'mine' && playlist.is_owner !== false)
   const canEdit = Boolean(user && localPlaylist && playlist.type === 'mine' && playlist.can_edit !== false)
@@ -202,9 +220,11 @@ export default function Playlist() {
           {!editing && (
             <div className="playlist-actions">
                 <button className="chip" type="button" onClick={share} title={t('copyLink')}><Icon name="upload" size={15} />{t('copyLink')}</button>
-              <button className="chip on" type="button" disabled={!songs.length} onClick={() => playQueue(songs)}>{t('playAll')}</button>
-              <button className="chip" type="button" disabled={!songs.length} onClick={() => playQueue(shuffleSongs(songs))}><Icon name="shuffle" size={15} />{t('shuffle')}</button>
+              <button className="chip on" type="button" disabled={!songs.length} onClick={() => playList(songs)}>{t('playAll')}</button>
+              <button className="chip" type="button" disabled={!songs.length} onClick={() => playList(shuffleSongs(songs))}><Icon name="shuffle" size={15} />{t('shuffle')}</button>
               {canEdit && <button className="chip" type="button" onClick={startEditing}><Icon name="edit" size={15} />{t('playlistEdit')}</button>}
+              {canEdit && <button className="chip" type="button" onClick={() => setHistoryOpen(true)}><HistoryIcon size={15} />{say('history')}</button>}
+              {canEdit && <Link className="chip" to={`/ket-lista?a=${encodeURIComponent(playlist.id)}`}><ColumnsIcon size={15} />{say('split')}</Link>}
               <button className="chip" type="button" disabled={!songs.length} onClick={() => exportPlaylistJson(playlist, songs)} title={t('exportJson')}><Icon name="download" size={15} />{t('exportJson')}</button>
               <button className="chip" type="button" disabled={!songs.length} onClick={() => exportPlaylistText(playlist, songs)} title={t('exportText')}><Icon name="download" size={15} />{t('exportText')}</button>
             </div>
@@ -224,7 +244,7 @@ export default function Playlist() {
               )}
               <PlaylistPicker
                 songs={catalog.songs.filter((song) => !songs.some((item) => String(item.id) === String(song.id)))}
-                onAdd={(songId) => { void addToPlaylist(playlist.id, songId).then(() => setNotice(t('playlistUpdated'))).catch((error) => setNotice(error.message)) }}
+                onAdd={(songId) => { void addToPlaylist(playlist.id, songId).then(() => setNotice('')).catch((error) => setNotice(error.message)) }}
                 label={t('addToPlaylist')}
                 placeholder={t('search')}
                 emptyLabel={t('catalogEmpty')}
@@ -239,14 +259,16 @@ export default function Playlist() {
           )}
         </div>
       </section>
+      {historyOpen && canEdit && <PlaylistHistory playlist={playlist} onClose={() => setHistoryOpen(false)} />}
       {songs.length === 0 ? <p className="empty">{t('catalogEmpty')}</p> : (
         <table>
           <thead><tr><th className="col-index">#</th><th>{t('title')}</th><th className="col-album">{t('album')}</th><th>{t('duration')}</th><th /></tr></thead>
           <tbody>{songs.map((song, index) => (
             <tr
               key={song.id}
-              className={`row ${current.id === song.id ? 'playing' : ''}`}
-              onClick={() => play(song, songs)}
+              className={`row ${current.id === song.id ? 'playing' : ''} ${dimTitle(song) ? 'is-dimmed' : ''}`}
+              title={dimTitle(song)}
+              onClick={() => playSong(song)}
               {...dragProps(song, editing ? { list: `playlist-${playlist.id}`, index, move: moveSongTo } : undefined)}
             >
               <td className="col-index">{current.id === song.id ? <PlayingBars active={playing} /> : (<><span className="idx-num">{index + 1}</span><span className="idx-play"><Icon name="play" size={13} /></span></>)}</td>
@@ -260,7 +282,7 @@ export default function Playlist() {
                   <>
                     <button className="icon-action" type="button" aria-label={`${t('moveUp')}: ${song.title}`} disabled={index === 0} onClick={(event) => { event.stopPropagation(); moveSong(index, -1) }}><Icon name="up" size={16} /></button>
                     <button className="icon-action" type="button" aria-label={`${t('moveDown')}: ${song.title}`} disabled={index === songs.length - 1} onClick={(event) => { event.stopPropagation(); moveSong(index, 1) }}><Icon name="down" size={16} /></button>
-                    <button className="icon-action remove-track" type="button" aria-label={`${t('removeFromPlaylist')}: ${song.title}`} onClick={(event) => { event.stopPropagation(); updateSongs(songs.filter((item) => item.id !== song.id)) }}><Icon name="close" size={16} /></button>
+                    <button className="icon-action remove-track" type="button" aria-label={`${t('removeFromPlaylist')}: ${song.title}`} onClick={(event) => { event.stopPropagation(); void updateSongs(songs.filter((item) => item.id !== song.id), () => removeSongsFromPlaylist(playlist.id, [song.id])) }}><Icon name="close" size={16} /></button>
                   </>
                 )}
               </td>

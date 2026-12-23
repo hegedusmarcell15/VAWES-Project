@@ -6,10 +6,22 @@ import { useCatalog } from '../CatalogContext.jsx'
 import Cover from './Cover.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import Icon from './Icon.jsx'
+import DevicesButton from '../devices/DevicesButton.jsx'
+import RemixButton from '../remix/RemixButton.jsx'
+import SidePanelButton from '../sidepanel/SidePanelButton.jsx'
+import { isDesktop, showSidePanel, toggleSidePanel } from '../sidepanel/panelState.js'
+import '../sidepanel/sidepanel.css'
+import OffRecordButton from '../smart/OffRecordButton.jsx'
 import { AlbumLink, ArtistLink } from './TrackLinks.jsx'
 import SoundWave from './SoundWave.jsx'
 import MiniPlayer from './MiniPlayer.jsx'
+import { useText } from '../text.js'
 import { toast } from '../toast.js'
+
+const TEXT = {
+  duck: { hu: 'D: halkabban', en: 'D: play quieter', zh: 'D：调低音量' },
+  ducked: { hu: 'Most halkabban szól. Kattints ide, vagy nyomd meg a D billentyűt a rendes hangerőhöz.', en: 'Playing quieter. Click here or press D for the normal volume.', zh: '当前音量已调低。点击此处或按 D 键恢复正常音量。' },
+}
 
 // The full-screen player is downloaded the first time it is opened.
 const NowPlaying = lazy(() => import('../nowplaying/NowPlaying.jsx'))
@@ -49,11 +61,12 @@ function PlayerProgress() {
 
 export default function Player() {
   const { catalog, favorites, toggleFavorite } = useCatalog()
-  const { current, playing, volume, muted, status, shuffle, repeat, queue } = usePlayerState()
-  const { toggle, next, prev, changeVolume, toggleMute, toggleShuffle, cycleRepeat } = usePlayerActions()
+  const { current, playing, volume, muted, status, shuffle, repeat, queue, ducked } = usePlayerState()
+  const { toggle, next, prev, changeVolume, toggleMute, toggleShuffle, cycleRepeat, toggleDuck } = usePlayerActions()
   const [playStyle, setPlayStyle] = useState(() => localStorage.getItem('vawes-play-style') ?? 'prism')
   const [panelOpen, setPanelOpen] = useState(false)
   const { t } = useLanguage()
+  const say = useText(TEXT)
   const { pathname } = useLocation()
   const closePanel = useCallback(() => setPanelOpen(false), [])
 
@@ -67,7 +80,17 @@ export default function Player() {
   }, [])
 
   useEffect(() => {
-    const openQueue = () => setPanelOpen((open) => !open)
+    // On desktop the queue is in the side panel, on phones in the full-screen player.
+    const openQueue = () => {
+      if (!isDesktop()) {
+        setPanelOpen((open) => !open)
+      } else if (panelOpen) {
+        setPanelOpen(false)
+        showSidePanel('queue')
+      } else {
+        toggleSidePanel('queue')
+      }
+    }
     const toggleFavoriteCurrent = () => {
       if (!current) return
       const isFavorite = favorites.some((id) => String(id) === String(current.id))
@@ -81,7 +104,7 @@ export default function Player() {
       window.removeEventListener('vawes-open-queue', openQueue)
       window.removeEventListener('vawes-toggle-favorite', toggleFavoriteCurrent)
     }
-  }, [current, favorites, t, toggleFavorite])
+  }, [current, favorites, panelOpen, t, toggleFavorite])
 
   useEffect(() => {
     if (!current) return undefined
@@ -93,6 +116,9 @@ export default function Player() {
 
   if (!current) return null
 
+  const silent = muted || volume === 0
+  const quieter = ducked && !silent
+  const muteLabel = silent ? t('unmute') : t('mute')
   const color = catalog.playlists.find((p) => String(p.id) === String(current.playlist))?.color ?? 'violet'
   const repeatLabel = repeat === 'one' ? t('repeatOne') : repeat === 'all' ? t('repeatAll') : t('repeatOff')
   const playbackMessage = status === 'loading'
@@ -146,9 +172,20 @@ export default function Player() {
           <MiniPlayer />
         </div>
         <PlayerProgress />
-        <div className="volume-control">
-          <button aria-label={muted || volume === 0 ? t('unmute') : t('mute')} onClick={toggleMute}>
-            <Icon name={muted || volume === 0 ? 'volumeMuted' : 'volume'} />
+        <div className="player-extras">
+          <OffRecordButton />
+          <RemixButton />
+          <DevicesButton />
+          <SidePanelButton />
+        </div>
+        <div className={`volume-control ${quieter ? 'is-ducked' : ''}`}>
+          <button
+            className={quieter ? 'is-ducked' : ''}
+            aria-label={quieter ? say('ducked') : muteLabel}
+            title={quieter ? say('ducked') : `${muteLabel} (M) · ${say('duck')}`}
+            onClick={quieter ? toggleDuck : toggleMute}
+          >
+            <Icon name={silent ? 'volumeMuted' : 'volume'} />
           </button>
           <input
             type="range"

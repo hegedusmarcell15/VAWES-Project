@@ -11,11 +11,13 @@ import { AlbumLink } from '../components/TrackLinks.jsx'
 import TrackTitle, { AlbumCell } from '../components/TrackTitle.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import { useSongDragProps } from '../drag/SongDrag.jsx'
+import { useSongVisibility } from '../menu/useSongVisibility.js'
 
 export default function Artist() {
   const { id } = useParams()
   const { catalog, status } = useCatalog()
   const dragProps = useSongDragProps()
+  const { withoutAi, dimTitle, onlyAiText } = useSongVisibility()
   const { current, playing } = usePlayerState()
   const { play, playQueue } = usePlayerActions()
   const { t } = useLanguage()
@@ -30,7 +32,7 @@ export default function Artist() {
   if (status === 'loading') return <CatalogSkeleton rows={8} />
   if (!artist) return <p className="empty">{t('catalogEmpty')}</p>
 
-  const popular = [...tracks].sort((a, b) => b.duration_sec - a.duration_sec).slice(0, 8)
+  const popular = [...withoutAi(tracks)].sort((a, b) => b.duration_sec - a.duration_sec).slice(0, 8)
   return (
     <>
       <section className="artist-hero">
@@ -46,11 +48,11 @@ export default function Artist() {
           <h2>{t('popularTracks')}</h2>
           {popular.length > 0 && <button className="chip" type="button" onClick={() => playQueue(popular)}>{t('playAll')}</button>}
         </div>
-        {popular.length === 0 ? <p className="empty">{t('catalogEmpty')}</p> : (
+        {popular.length === 0 ? <p className="empty">{tracks.length ? onlyAiText : t('catalogEmpty')}</p> : (
           <table>
             <thead><tr><th>{t('title')}</th><th className="col-album">{t('album')}</th><th>{t('duration')}</th><th /></tr></thead>
             <tbody>{popular.map((song) => (
-              <tr key={song.id} {...dragProps(song)} className={`row ${current.id === song.id ? 'playing' : ''}`} onClick={() => play(song, popular)}>
+              <tr key={song.id} {...dragProps(song)} className={`row ${current.id === song.id ? 'playing' : ''} ${dimTitle(song) ? 'is-dimmed' : ''}`} title={dimTitle(song)} onClick={() => play(song, popular)}>
                 <td><TrackTitle song={song} active={current.id === song.id} playing={playing} showArtist={false} /></td>
                 <td className="col-album"><AlbumCell song={song} /></td>
                 <td>{fmt(song.duration_sec)}</td>

@@ -654,6 +654,8 @@ mark{background:none; color:var(--pink); font-weight:bold}
 .track-link:hover{text-decoration:underline; text-underline-offset:2px}
 .track-link:focus-visible{outline:2px solid var(--cyan); outline-offset:2px; border-radius:4px}
 .release .release-play{flex-shrink:0; padding:.2rem; border:0; background:transparent; cursor:pointer}
+/* Text for screen readers only. */
+.sr-only{position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
 .favorite-button,.icon-action{display:grid; place-items:center; min-width:2rem; min-height:2rem; padding:.3rem; color:var(--text-dim); border:0; border-radius:50%; background:transparent; cursor:pointer; transition:color .18s,background .18s,transform .18s}
 .favorite-button:hover,.icon-action:hover{color:#fff; background:rgba(255,255,255,.1); transform:scale(1.08)}
 .favorite-button.is-favorite{color:var(--pink)}
@@ -669,9 +671,6 @@ mark{background:none; color:var(--pink); font-weight:bold}
 .rename-form .field{width:min(300px,100%)}
 .inline-notice{margin:.55rem 0 0; color:var(--cyan); font-size:.75rem}
 .library-heading-actions{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
-.playlist-create-form{display:flex;align-items:flex-end;gap:.6rem;flex-wrap:wrap;margin:0 0 1.2rem;padding:1rem;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:rgba(255,255,255,.045)}
-.playlist-create-field{display:grid;gap:.4rem;flex:1;min-width:min(100%,220px);color:var(--text-dim);font-size:.76rem}
-.playlist-create-field input{width:100%}
 .playlist-add-track{display:grid;gap:.4rem;width:min(100%,420px);margin-top:.8rem;color:var(--text-dim);font-size:.76rem}
 .playlist-add-track select{padding:.55rem .65rem;color:#fff;border:1px solid var(--glass-border);border-radius:10px;background:color-mix(in srgb,var(--field-base) 75%,transparent);font:inherit}
 .playlist-add-track option{color:#fff;background:var(--app-bg)}
@@ -756,6 +755,7 @@ button.track-info:hover .track-info-open{opacity:1; transform:translateY(-2px)}
 
 .toaster{position:fixed; top:calc(.9rem + env(safe-area-inset-top)); left:50%; z-index:90; display:grid; gap:.4rem; width:min(92vw,420px); transform:translateX(-50%); pointer-events:none}
 .toast{display:flex; align-items:center; gap:.55rem; padding:.6rem .85rem; color:var(--app-ink); border-radius:999px; font-size:.78rem; box-shadow:0 14px 34px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.2); animation:toast-in .22s cubic-bezier(.22,1,.36,1) both}
+.toast-action{margin-left:auto; padding:.35rem .8rem; color:var(--app-bg); font:inherit; font-weight:700; border:0; border-radius:999px; background:var(--app-ink); cursor:pointer; pointer-events:auto}
 .toast-icon{display:grid; place-items:center; width:1.35rem; height:1.35rem; flex-shrink:0; color:var(--cyan); border-radius:50%; background:color-mix(in srgb,var(--cyan) 18%,transparent)}
 .toast-error .toast-icon{color:var(--pink); background:color-mix(in srgb,var(--pink) 18%,transparent)}
 .toast-info .toast-icon{color:var(--accent); background:color-mix(in srgb,var(--accent) 18%,transparent)}
@@ -875,11 +875,8 @@ button.track-info:hover .track-info-open{opacity:1; transform:translateY(-2px)}
 
 /* ---- Profiles ---- */
 .profile-page{display:flex;flex-direction:column;gap:1.2rem}
-.profile-banner{position:relative;min-height:clamp(210px,20vw,290px);border-radius:18px;overflow:hidden;background:linear-gradient(135deg,color-mix(in srgb,var(--cyan) 20%,transparent),color-mix(in srgb,var(--app-bg) 80%,#000 10%));border:1px solid var(--app-rim);transition:opacity .2s}
-.profile-banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.profile-banner.is-busy{opacity:.7}
 .profile-banner-actions{position:absolute;right:.7rem;top:.7rem;z-index:2;display:flex;gap:.45rem;flex-wrap:wrap;justify-content:flex-end}
-.profile-banner-actions .chip{background:rgba(10,10,14,.6);backdrop-filter:blur(8px)}
+.profile-banner-actions .chip{color:#fff;background:rgba(10,10,14,.72)}
 .profile-banner-actions input[type=file],.pf-avatar input[type=file]{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
 .profile-head{--pf-size:clamp(130px,15vw,210px);display:flex;align-items:flex-end;gap:clamp(1rem,2vw,1.6rem);flex-wrap:wrap;margin-top:calc(var(--pf-size) * -.5);padding:0 .6rem;position:relative;z-index:1}
 .profile-head .pf-avatar{width:var(--pf-size);height:var(--pf-size);border-width:4px}
@@ -899,8 +896,7 @@ button.track-info:hover .track-info-open{opacity:1; transform:translateY(-2px)}
 .pf-avatar-remove{position:absolute;top:-2px;right:-2px;display:grid;place-items:center;width:24px;height:24px;padding:0;border-radius:50%;border:1px solid var(--app-rim);background:rgba(10,10,14,.85);color:#fff;cursor:pointer;transition:background .15s}
 .pf-avatar-remove:hover{background:rgba(255,80,80,.7)}
 .profile-identity{flex:1;min-width:160px}
-.profile-eyebrow{margin:0 0 .2rem;font-size:.85rem;font-weight:600;color:var(--text,#e9f4f6)}
-.profile-identity h1{margin:0 0 .6rem;font-size:clamp(2rem,5.2vw,4.5rem);font-weight:800;line-height:1.05;letter-spacing:-.02em;overflow-wrap:anywhere}
+.profile-identity h1{margin:0 0 .6rem;font-size:clamp(1.9rem,4vw,3.4rem);font-weight:800;line-height:1.05;letter-spacing:-.02em;overflow-wrap:anywhere}
 .profile-stats{display:flex;gap:1.1rem;flex-wrap:wrap;color:var(--text-dim);font-size:.9rem;margin-top:.3rem}
 .profile-stats strong{color:var(--text,#e9f4f6)}
 .profile-stats .stat-link{color:inherit; text-decoration:none}
@@ -920,7 +916,7 @@ button.track-info:hover .track-info-open{opacity:1; transform:translateY(-2px)}
 .profile-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:.4rem}
 .profile-search .grid{transition:opacity .15s}
 .profile-search .grid.is-refreshing{opacity:.55}
-@media (max-width:560px){.profile-head{--pf-size:112px}.profile-banner{min-height:170px}}
+@media (max-width:560px){.profile-head{--pf-size:112px}}
 
 /* playlist visibility */
 .visibility-pill{display:inline-flex;align-items:center;gap:.3rem;margin-left:.6rem;padding:.12rem .55rem;border-radius:999px;font-size:.7rem;border:1px solid var(--app-rim);color:var(--text-dim);vertical-align:middle}

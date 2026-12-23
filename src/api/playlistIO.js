@@ -1,4 +1,4 @@
-import { apiGet } from './client.js'
+import { buildIndex, chosenIds, matchRows } from '../movein/matchSongs.js'
 
 // Serialize a playlist + its songs to a portable JSON object.
 export function serializePlaylist(playlist, songs) {
@@ -50,34 +50,13 @@ export function exportPlaylistText(playlist, songs) {
   downloadBlob(`${safeFilename(playlist.name)}.txt`, text, 'text/plain')
 }
 
-// Normalize an imported song record for matching against the catalog.
-function normKey(s) {
-  return (s || '').toLowerCase().trim().replace(/\s+/g, ' ')
-}
-
-// Match an imported song to a catalog song by id first, then title+artist, then title.
-export function matchCatalogSong(catalogSongs, imported) {
-  const byId = imported.id && catalogSongs.find((s) => String(s.id) === String(imported.id))
-  if (byId) return byId
-
-  const titleKey = normKey(imported.title)
-  const artistKey = normKey(imported.artist)
-
-  const exact = catalogSongs.find((s) =>
-    normKey(s.title) === titleKey && normKey(s.artist) === artistKey)
-  if (exact) return exact
-
-  const titleOnly = catalogSongs.find((s) => normKey(s.title) === titleKey)
-  return titleOnly ?? null
+export function downloadText(name, text) {
+  downloadBlob(`${safeFilename(name)}.txt`, text, 'text/plain')
 }
 
 // Create a new playlist from imported data and add matching catalog songs.
 // `createPlaylist`, `updatePlaylist` are passed in from CatalogContext.
-export async function importPlaylistJson(
-  jsonText,
-  catalogSongs,
-  { createPlaylist, updatePlaylist },
-) {
+export async function importPlaylistJson(jsonText, catalogSongs, { createPlaylist, updatePlaylist }) {
   let data
   try {
     data = JSON.parse(jsonText)
@@ -85,38 +64,19 @@ export async function importPlaylistJson(
     throw new Error('Invalid JSON file.')
   }
 
-  const name = (data.name || 'Imported playlist').trim() || 'Imported playlist'
-  const importedSongs = Array.isArray(data.songs) ? data.songs : []
+  const name = String(data?.name || 'Imported playlist').trim().slice(0, 150) || 'Imported playlist'
+  const rows = (Array.isArray(data?.songs) ? data.songs : []).map((song) => ({
+    id: String(song?.id ?? ''),
+    title: String(song?.title ?? ''),
+    artist: String(song?.artist ?? ''),
+    album: String(song?.album ?? ''),
+    durationSec: Number(song?.duration_sec) || 0,
+  }))
+  const results = matchRows(buildIndex(catalogSongs), rows)
+  const unmatched = results.filter((result) => !result.song).map((result) => result.row.title || 'Unknown track')
 
-  // Resolve which imported songs exist in this catalog.
-  const matchedIds = []
-  const unmatched = []
-  for (const imported of importedSongs) {
-    const match = matchCatalogSong(catalogSongs, imported)
-    if (match) matchedIds.push(String(match.id))
-    else unmatched.push(imported.title || 'Unknown track')
-  }
-
-  // Create the playlist.
   const created = await createPlaylist(name)
-  const playlistId = created?.id
+  await updatePlaylist(created.id, { song_ids: chosenIds(results), is_public: Boolean(data?.isPublic) }, { undo: false })
 
-  if (playlistId && matchedIds.length > 0) {
-    // Set song order + membership in one shot.
-    await updatePlaylist(playlistId, {
-      song_ids: matchedIds,
-      name,
-      isPublic: Boolean(data.isPublic),
-    })
-  } else if (playlistId && data.isPublic) {
-    await updatePlaylist(playlistId, { name, is_public: true })
-  }
-
-  return {
-    name,
-    matched: matchedIds.length,
-    unmatched,
-    total: importedSongs.length,
-    playlistId,
-  }
+  return { name, matched: rows.length - unmatched.length, unmatched, total: rows.length, playlistId: created.id }
 }

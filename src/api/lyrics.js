@@ -75,7 +75,15 @@ function writeCache(key, value) {
   }
 }
 
-async function request(path) {
+// After "too many requests" we stay quiet for as long as LRCLib asks.
+let quietUntil = 0
+
+/** The answer, or null when there is none. `trouble.failed` is set when LRCLib could not be asked properly. */
+async function request(path, trouble) {
+  if (Date.now() < quietUntil) {
+    trouble.failed = true
+    return null
+  }
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
   try {
@@ -83,9 +91,17 @@ async function request(path) {
       signal: controller.signal,
       headers: { Accept: 'application/json' },
     })
-    if (!response.ok) return null
+    if (response.status === 429) {
+      const seconds = Number(response.headers.get('Retry-After'))
+      quietUntil = Date.now() + (seconds > 0 ? seconds : 60) * 1000
+    }
+    if (!response.ok) {
+      if (response.status === 429 || response.status >= 500) trouble.failed = true
+      return null
+    }
     return await response.json()
   } catch {
+    trouble.failed = true
     return null
   } finally {
     clearTimeout(timer)
@@ -151,8 +167,19 @@ function toResult(record) {
   }
 }
 
+/** Lyrics already on this device: undefined = never looked up, null = LRCLib has none. Never uses the network. */
+export function savedLyrics(song) {
+  const key = cacheKey(song)
+  if (normalizedCache.has(key)) return normalizedCache.get(key)
+  const cached = readCache(key)
+  if (!cached) return undefined
+  normalizedCache.set(key, cached.value)
+  return cached.value
+}
+
 export async function fetchLyrics(song) {
   if (!song) return null
+  const trouble = { failed: false }
   const key = cacheKey(song)
   if (normalizedCache.has(key)) return normalizedCache.get(key)
   const cached = readCache(key)
@@ -170,25 +197,27 @@ export async function fetchLyrics(song) {
   }
 
   // Exact match first; it is the cheapest and most accurate when it exists.
-  let record = await request(`/get?${base.toString()}`)
+  let record = await request(`/get?${base.toString()}`, trouble)
   if (usable(record) && !record.syncedLyrics) {
     // The exact match is text only; another listing of the same song may have timings.
     const search = new URLSearchParams({ artist_name: artist, track_name: title })
-    const better = bestMatch([record, ...((await request(`/search?${search.toString()}`)) ?? [])], song)
+    const better = bestMatch([record, ...((await request(`/search?${search.toString()}`, trouble)) ?? [])], song)
     if (better?.syncedLyrics && scoreRecord(better, song) >= 60 + 40) record = better
   }
   if (!usable(record)) {
     // Search without the album/duration constraint (many uploads have those
     // slightly wrong), then fall back to a free-text query.
     const search = new URLSearchParams({ artist_name: artist, track_name: title })
-    record = bestMatch(await request(`/search?${search.toString()}`), song)
+    record = bestMatch(await request(`/search?${search.toString()}`, trouble), song)
     if (!usable(record) && artist) {
       const free = new URLSearchParams({ q: `${artist} ${title}` })
-      record = bestMatch(await request(`/search?${free.toString()}`), song)
+      record = bestMatch(await request(`/search?${free.toString()}`, trouble), song)
     }
   }
 
   const result = usable(record) ? toResult(record) : null
+  // "Could not ask" is not "has no lyrics", so it must not be remembered as that.
+  if (!result && trouble.failed) return null
   writeCache(key, result)
   normalizedCache.set(key, result)
   return result

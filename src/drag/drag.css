@@ -1,0 +1,2 @@
+/* How many songs the dragged card carries. */
+.song-drag-count { display: grid; place-items: center; flex: none; min-width: 26px; height: 26px; margin-left: auto; padding: 0 .45rem; color: var(--app-bg); font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums; border-radius: 999px; background: var(--app-ink); }

@@ -6,6 +6,8 @@ import WhatsNew from './components/WhatsNew.jsx'
 import { ListeningProvider } from './ListeningContext.jsx'
 import { LanguageProvider } from './LanguageContext.jsx'
 import { CatalogProvider } from './CatalogContext.jsx'
+import { PrefsProvider } from './prefs/PrefsContext.jsx'
+import DevicesProvider from './devices/DevicesProvider.jsx'
 import { AuthProvider, useAuth } from './AuthContext.jsx'
 import { ThemeProvider } from './ThemeContext.jsx'
 import { isAllowedAdmin } from './adminAccess.js'
@@ -25,8 +27,9 @@ const ResetPassword = lazy(() => import('./pages/ResetPassword.jsx'))
 const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'))
 const FollowListPage = lazy(() => import('./pages/FollowListPage.jsx'))
 const AllSongs = lazy(() => import('./pages/AllSongs.jsx'))
-// Development-only page with every profile option at every size.
-const ProfileGallery = import.meta.env.DEV ? lazy(() => import('./pages/ProfileGallery.jsx')) : null
+const WrappedPage = lazy(() => import('./wrapped/WrappedPage.jsx'))
+const SplitPage = lazy(() => import('./split/SplitPage.jsx'))
+const MoveInPage = lazy(() => import('./movein/MoveInPage.jsx'))
 // Desktop app only (set by the vawes-desktop build): shows the song on Discord.
 const DiscordPresence = import.meta.env.VITE_DESKTOP === '1' ? lazy(() => import('./desktop/DiscordPresence.jsx')) : null
 // Desktop app only: popup for a new app version, with its changelog and an update button.
@@ -59,8 +62,10 @@ export default function App() {
       <AuthProvider>
         <CatalogProvider>
           <LanguageProvider>
+            <PrefsProvider>
             <PlayerProvider>
              <ListeningProvider>
+             <DevicesProvider>
               <Suspense fallback={<RouteFallback />}>
                 <Routes>
                   <Route path="/login" element={<AuthPage />} />
@@ -68,7 +73,6 @@ export default function App() {
                   <Route path="/forgot-password" element={<ForgotPassword />} />
                   <Route path="/reset-password" element={<ResetPassword />} />
                   <Route path="/admin/login" element={<AdminLogin />} />
-                  {ProfileGallery && <Route path="/dev/profile-gallery" element={<ProfileGallery />} />}
                   <Route element={<RequireAdmin />}>
                     <Route path="/admin" element={<AdminDashboard />} />
                   </Route>
@@ -86,6 +90,10 @@ export default function App() {
                       <Route path="dalok" element={<AllSongs />} />
                       <Route path="eloado/:id" element={<Artist />} />
                       <Route path="album/:id" element={<Album />} />
+                      <Route path="wrapped" element={<WrappedPage />} />
+                      <Route path="wrapped/:year" element={<WrappedPage />} />
+                      <Route path="ket-lista" element={<SplitPage />} />
+                      <Route path="atkoltozes" element={<MoveInPage />} />
                     </Route>
                   </Route>
                 </Routes>
@@ -93,8 +101,10 @@ export default function App() {
               <WhatsNew />
               {DiscordPresence && <Suspense fallback={null}><DiscordPresence /></Suspense>}
               {UpdatePopup && <Suspense fallback={null}><UpdatePopup /></Suspense>}
+             </DevicesProvider>
              </ListeningProvider>
             </PlayerProvider>
+            </PrefsProvider>
           </LanguageProvider>
         </CatalogProvider>
       </AuthProvider>

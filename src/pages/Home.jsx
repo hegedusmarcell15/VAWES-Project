@@ -17,6 +17,16 @@ import ChristmasBanner from '../christmas/ChristmasBanner.jsx'
 import FriendsListening from '../components/FriendsListening.jsx'
 import { clearRecentlyPlayed, fetchRecentlyPlayed } from '../api/client.js'
 import { RECENT_EVENT, resolveRecentIds, resolveRecentSongs } from '../recentUtils.js'
+import { useText } from '../text.js'
+import { toast } from '../toast.js'
+
+const CLEARED = {
+  cleared: {
+    hu: 'Előzmények törölve. Az éves összefoglalód megmarad, azt annak az oldalán törölheted.',
+    en: 'History cleared. Your Wrapped totals are kept; you can delete them on the Wrapped page.',
+    zh: '历史已清除。年度回顾的数据会保留，可在年度回顾页面删除。',
+  },
+}
 
 function getGreeting(t) {
   const hour = new Date().getHours()
@@ -41,6 +51,7 @@ function DiscoverHome() {
   const dragProps = useSongDragProps()
   const { current, playing, recent } = usePlayerState()
   const { play, toggle, clearRecent } = usePlayerActions()
+  const say = useText(CLEARED)
   const { user } = useAuth()
   const { language, t, playlistName } = useLanguage()
   const displayName = user?.username ?? t('account')
@@ -84,6 +95,7 @@ function DiscoverHome() {
     setApiRecent([])
     try {
       await clearRecentlyPlayed()
+      toast(say('cleared'), 'info')
     } catch {
       // Local history is already cleared; the server copy is best-effort.
     }

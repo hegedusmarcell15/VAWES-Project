@@ -1,0 +1,72 @@
+/* Bringing playlists from elsewhere (src/movein). Buttons come from library.css. */
+.movein { max-width: 880px; }
+.movein-head h1 { margin: 0; }
+.movein-head p { margin: .3rem 0 0; color: var(--text-dim); font-size: .95rem; }
+
+.movein-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.6rem; margin: 0 0 1.6rem; padding: 0; list-style: none; counter-reset: step; }
+.movein-steps li { counter-increment: step; }
+.movein-steps strong { display: flex; align-items: center; gap: .6rem; }
+.movein-steps strong::before { content: counter(step); display: grid; place-items: center; flex: none; width: 28px; height: 28px; font-size: .88rem; border-radius: 50%; background: color-mix(in srgb, var(--app-ink) 12%, transparent); }
+.movein-steps p { margin: .6rem 0 0; color: var(--text-dim); font-size: .88rem; line-height: 1.5; }
+
+.movein-drop { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8rem; min-height: 190px; padding: 1.5rem; text-align: center; border: 2px dashed color-mix(in srgb, var(--app-ink) 28%, transparent); border-radius: 24px; cursor: pointer; }
+.movein-drop.is-small { flex-direction: row; min-height: 68px; padding: .7rem 1.2rem; text-align: left; border-width: 1px; border-radius: 18px; }
+.movein-drop:is(:hover, .is-over) { background: color-mix(in srgb, var(--app-ink) 6%, transparent); }
+.movein-drop.is-over { border-color: var(--cyan); }
+.movein-drop:focus-within { outline: 3px solid var(--cyan); outline-offset: 2px; }
+.movein-drop span { display: grid; gap: .2rem; }
+.movein-drop small { color: var(--text-dim); font-size: .85rem; }
+.movein-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+.movein-problems { margin: 1rem 0 0; padding: .8rem 1rem; font-size: .9rem; line-height: 1.6; list-style: none; border: 1px solid color-mix(in srgb, #cf3b46 55%, transparent); border-radius: 14px; background: color-mix(in srgb, #cf3b46 12%, transparent); overflow-wrap: anywhere; }
+
+.movein-list { margin-top: 1rem; padding: 1rem 1.1rem; border: 1px solid var(--glass-border); border-radius: 20px; background: color-mix(in srgb, var(--app-ink) 4%, transparent); }
+.movein-list.is-off .movein-name { opacity: .6; }
+.movein-list header { display: flex; align-items: center; gap: .8rem; }
+.movein-list input[type=checkbox] { flex: none; width: 22px; height: 22px; margin: 7px; accent-color: var(--accent); cursor: pointer; }
+.movein-name { flex: 1; min-width: 0; }
+.movein-name strong { display: block; font-size: 1.1rem; overflow-wrap: anywhere; }
+.movein-name input { width: 100%; height: 40px; padding: 0 .6rem; margin-left: -.6rem; color: var(--app-ink); font: inherit; font-size: 1.1rem; font-weight: 700; text-overflow: ellipsis; border: 1px solid transparent; border-radius: 10px; background: none; }
+.movein-name input:is(:hover, :focus):not(:disabled) { border-color: var(--glass-border); background: color-mix(in srgb, var(--app-ink) 6%, transparent); }
+.movein-name p { margin: 0; color: var(--text-dim); font-size: .9rem; }
+.movein-state { color: var(--text-dim); font-size: .9rem; }
+.movein-remove { display: grid; place-items: center; flex: none; width: 38px; height: 38px; color: var(--text-dim); border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.movein-remove:hover { color: var(--app-ink); background: color-mix(in srgb, var(--app-ink) 10%, transparent); }
+.movein-error { margin: .6rem 0 0; color: #ff8d95; font-size: .9rem; }
+:root[data-theme-tone=light] .movein-error { color: #b3202c; }
+.movein-note { margin: .2rem 0 .6rem; color: var(--text-dim); font-size: .88rem; }
+
+.movein-maybe { margin-top: 1rem; }
+.movein-maybe h2 { margin: 0; font-size: .98rem; }
+.movein-maybe ul { max-height: 420px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.movein-maybe li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: center; gap: 1rem; padding: .5rem 0; }
+.movein-maybe li + li { border-top: 1px solid color-mix(in srgb, var(--app-ink) 9%, transparent); }
+.movein-list small { display: block; color: var(--text-dim); font-size: .82rem; }
+.movein-wanted { font-size: .92rem; overflow-wrap: anywhere; }
+.movein-options { display: grid; gap: .3rem; }
+.movein-options button { display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 52px; padding: .3rem .8rem .3rem .4rem; color: var(--app-ink); font: inherit; font-size: .92rem; text-align: left; border: 1px solid var(--glass-border); border-radius: 14px; background: none; cursor: pointer; }
+.movein-options button > span:not(.cover) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.movein-options button:hover:not(:disabled) { background: color-mix(in srgb, var(--app-ink) 7%, transparent); }
+.movein-options button[aria-pressed=true] { border-color: var(--cyan); background: color-mix(in srgb, var(--cyan) 14%, transparent); }
+
+.movein-list summary { display: flex; align-items: center; gap: .3rem; width: fit-content; min-height: 40px; font-size: .92rem; list-style: none; border-radius: 8px; cursor: pointer; }
+.movein-list header + details { margin-top: .4rem; }
+.movein-list summary::-webkit-details-marker { display: none; }
+.movein-list details[open] summary .icon { transform: rotate(180deg); }
+.movein-rows { max-height: 340px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.movein-rows li { padding: .35rem 0; font-size: .92rem; overflow-wrap: anywhere; content-visibility: auto; contain-intrinsic-size: auto 48px; }
+.movein-tools { display: flex; flex-wrap: wrap; gap: .5rem; margin: .2rem 0 .7rem; }
+.movein-tools .lib-button { min-height: 38px; font-size: .86rem; }
+
+/* Stays in reach under a long page of playlists. */
+.movein-create { position: sticky; z-index: 4; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 1rem; margin-top: 1.2rem; padding: .7rem; font-size: .9rem; border: 1px solid var(--glass-border); border-radius: 20px; background: var(--menu-bg); }
+.movein-create progress { width: 180px; accent-color: var(--accent); }
+:is(.movein-remove, .movein-options button, .movein-list summary, .movein-name input, .movein-list input[type=checkbox]):focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+
+@media (max-width: 720px) {
+  .movein-steps { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .movein-maybe li { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  .movein-create { bottom: 0; }
+  .movein-create .lib-button { flex: 1; }
+  .movein-name input { font-size: 1rem; }
+}

@@ -1,4 +1,5 @@
 import { useCatalog } from '../CatalogContext.jsx'
+import AiLabel from '../smart/AiLabel.jsx'
 import Cover from './Cover.jsx'
 import PlayingBars from './PlayingBars.jsx'
 import { AlbumLink, ArtistLink } from './TrackLinks.jsx'
@@ -12,7 +13,7 @@ export default function TrackTitle({ song, active = false, playing = false, show
     <div className="t-cell">
       <span className="cover-ring"><Cover color={playlist?.color ?? 'violet'} size="sm" image={song.cover_url} /></span>
       <span className="t">
-        <span className="title-with-bars">{active && showBars && <PlayingBars active={playing} />}{song.title}</span>
+        <span className="title-with-bars">{active && showBars && <PlayingBars active={playing} />}{song.title}<AiLabel song={song} /></span>
         {showArtist && <small className="result-artist"><ArtistLink id={song.artist_id}>{song.artist}</ArtistLink></small>}
       </span>
     </div>

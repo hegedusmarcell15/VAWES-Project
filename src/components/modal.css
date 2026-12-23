@@ -1,0 +1,17 @@
+/* The shared window (src/components/Modal.jsx) and its buttons. */
+.modal { width: min(460px, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: 0; overflow: hidden; color: var(--app-ink); border: 1px solid var(--glass-border); border-radius: 24px; background: var(--menu-bg); box-shadow: 0 30px 80px rgba(0, 0, 0, .45); }
+.modal[open] { animation: modal-in .2s ease-out; }
+.modal::backdrop { background: rgba(4, 4, 18, .5); }
+.modal-body { max-height: calc(100dvh - 2rem); padding: 1.3rem; overflow-y: auto; }
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.modal-head h2 { margin: 0; font-size: 1.3rem; letter-spacing: -.02em; }
+.modal-close { display: grid; place-items: center; flex: none; width: 38px; height: 38px; padding: 0; color: var(--app-ink); border: 0; border-radius: 50%; background: color-mix(in srgb, var(--app-ink) 9%, transparent); cursor: pointer; }
+.modal-close:hover { background: color-mix(in srgb, var(--app-ink) 17%, transparent); }
+.modal-button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 42px; padding: 0 1.1rem; color: var(--app-ink); font: inherit; font-size: .92rem; font-weight: 600; text-decoration: none; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--app-ink) 10%, transparent); cursor: pointer; }
+.modal-button:hover { background: color-mix(in srgb, var(--app-ink) 18%, transparent); }
+.modal-button.is-main { color: var(--app-bg); background: var(--app-ink); }
+.modal-button.is-danger { color: #fff; background: #cf3b46; }
+.modal-button:disabled { opacity: .5; cursor: default; }
+:is(.modal-close, .modal-button):focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+@keyframes modal-in { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .modal[open] { animation: none; } }

@@ -10,6 +10,7 @@ import TrackTitle, { AlbumCell } from '../components/TrackTitle.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import Icon from '../components/Icon.jsx'
 import { useSongDragProps } from '../drag/SongDrag.jsx'
+import { useSongVisibility } from '../menu/useSongVisibility.js'
 
 const SORTS = ['newest', 'name', 'artist', 'length']
 const NEWEST = { hu: 'Legújabb', en: 'Newest', zh: '最新' }
@@ -24,6 +25,7 @@ const uploadedAt = (song) => {
 export default function AllSongs() {
   const { catalog, status } = useCatalog()
   const dragProps = useSongDragProps()
+  const { withoutAi, dimTitle, onlyAiText } = useSongVisibility()
   const { current, playing } = usePlayerState()
   const { play, playQueue } = usePlayerActions()
   const { t, language } = useLanguage()
@@ -46,14 +48,14 @@ export default function AllSongs() {
 
   const songs = useMemo(() => {
     const needle = norm(query.trim())
-    return catalog.songs
+    return withoutAi(catalog.songs)
       .filter((song) => !needle || [song.title, song.artist, song.album].some((field) => norm(field).includes(needle)))
       .sort((a, b) =>
         sort === 'name' ? a.title.localeCompare(b.title, 'hu')
           : sort === 'artist' ? String(a.artist).localeCompare(String(b.artist), 'hu')
             : sort === 'length' ? b.duration_sec - a.duration_sec
               : uploadedAt(b) - uploadedAt(a))
-  }, [catalog.songs, query, sort])
+  }, [catalog.songs, query, sort, withoutAi])
 
   if (status === 'loading') return <CatalogSkeleton rows={8} />
   return (
@@ -86,11 +88,11 @@ export default function AllSongs() {
           label={t('sortBy')}
         />
       </div>
-      {songs.length === 0 ? <p className="empty">{t('noResults')} <b>{query.trim()}</b>. {t('tryAgain')}</p> : (
+      {songs.length === 0 && !query.trim() && catalog.songs.length > 0 ? <p className="empty">{onlyAiText}</p> : songs.length === 0 ? <p className="empty">{t('noResults')} <b>{query.trim()}</b>. {t('tryAgain')}</p> : (
         <table>
           <thead><tr><th>{t('title')}</th><th className="col-album">{t('album')}</th><th>{t('duration')}</th><th /></tr></thead>
           <tbody>{songs.map((song) => (
-            <tr key={song.id} {...dragProps(song)} className={`row ${current.id === song.id ? 'playing' : ''}`} onClick={() => play(song, songs)}>
+            <tr key={song.id} {...dragProps(song)} className={`row ${current.id === song.id ? 'playing' : ''} ${dimTitle(song) ? 'is-dimmed' : ''}`} title={dimTitle(song)} onClick={() => play(song, songs)}>
               <td><TrackTitle song={song} active={current.id === song.id} playing={playing} /></td>
               <td className="col-album"><AlbumCell song={song} /></td>
               <td>{fmt(song.duration_sec)}</td>

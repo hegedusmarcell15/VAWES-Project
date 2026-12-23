@@ -21,7 +21,6 @@ test('every tag has three labels and a glyph; every earned tag has three hints',
   for (const tag of TAGS) {
     assert.ok(['role', 'given', 'earned'].includes(tag.kind), `${tag.id} has kind ${tag.kind}`)
     assert.ok(Array.isArray(tag.glyph) && tag.glyph.length > 0, `${tag.id} has no glyph`)
-    assert.ok(Number.isInteger(tag.bits) && tag.bits >= 0, `${tag.id} has no bit count`)
     for (const language of ['hu', 'en', 'zh']) {
       assert.ok(tag.label?.[language]?.trim(), `${tag.id} is missing its ${language} label`)
       if (tag.kind === 'earned') assert.ok(tag.hint?.[language]?.trim(), `${tag.id} is missing its ${language} hint`)
@@ -55,15 +54,14 @@ test('normalizeTags cleans a pick', () => {
 })
 
 test('normalizeStyle keeps the tag pick', () => {
-  assert.deepEqual(normalizeStyle({ tags: ['vip'] }, false).tags, ['vip'])
-  assert.equal(normalizeStyle({}, false).tags, null)
+  assert.deepEqual(normalizeStyle({ tags: ['vip'] }).tags, ['vip'])
+  assert.equal(normalizeStyle({}).tags, null)
 })
 
-test('profile.css styles every tag and stills them for reduced motion', async () => {
+test('profile.css styles every tag, and tags never move', async () => {
   const css = await readFile(new URL('../src/profile/profile.css', import.meta.url), 'utf8')
   for (const { id } of TAGS) assert.ok(css.includes(`.ptag[data-tag=${id}]`), `tag ${id} has no CSS`)
-  const reduced = css.split('@media (prefers-reduced-motion: reduce)').slice(1).join('')
-  assert.ok(reduced.includes('.ptag'), 'reduced motion does not still the tags')
+  assert.ok(!/\.ptag[^{}]*\{[^}]*animation/.test(css), 'a tag is animated')
 })
 
 // WCAG relative luminance and contrast, for checking each label against every colour in its pill.

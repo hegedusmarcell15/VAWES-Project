@@ -1,11 +1,41 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { apiGet, emptyCatalog, loadCatalog, loadCatalogStamp } from './api/client.js'
 import { useAuth } from './AuthContext.jsx'
+import { songChange, undoSongChange } from './menu/playlistChanges.js'
+import { toast } from './toast.js'
+import { pushUndo, undoEntry } from './undo.js'
 
 const CatalogContext = createContext(null)
 
 // How often an open page looks for newly released music.
 const NEW_MUSIC_CHECK_MS = 30_000
+
+const TEXT = {
+  undo: { hu: 'Visszavonás', en: 'Undo', zh: '撤销' },
+  added: {
+    hu: (count, name) => (count === 1 ? `Hozzáadva ehhez: ${name}` : `${count} szám hozzáadva ehhez: ${name}`),
+    en: (count, name) => (count === 1 ? `Added to ${name}` : `${count} songs added to ${name}`),
+    zh: (count, name) => (count === 1 ? `已添加到“${name}”` : `已将 ${count} 首歌曲添加到“${name}”`),
+  },
+  removed: {
+    hu: (count, name) => (count === 1 ? `Eltávolítva innen: ${name}` : `${count} szám eltávolítva innen: ${name}`),
+    en: (count, name) => (count === 1 ? `Removed from ${name}` : `${count} songs removed from ${name}`),
+    zh: (count, name) => (count === 1 ? `已从“${name}”移除` : `已从“${name}”移除 ${count} 首歌曲`),
+  },
+  moved: { hu: 'Új sorrend mentve', en: 'New order saved', zh: '新顺序已保存' },
+  renamed: { hu: (name) => `Új név: ${name}`, en: (name) => `Renamed to ${name}`, zh: (name) => `已重命名为“${name}”` },
+  changed: { hu: (name) => `${name} módosítva`, en: (name) => `${name} updated`, zh: (name) => `“${name}”已更新` },
+  tooLate: {
+    hu: 'A lista azóta megváltozott, ezt már nem lehet visszavonni.',
+    en: 'The playlist has changed since then, so this can no longer be undone.',
+    zh: '播放列表已有新的更改，无法再撤销此操作。',
+  },
+}
+// The language provider sits inside this one, so the language is read where it is saved.
+const say = (key, ...values) => {
+  const text = TEXT[key][localStorage.getItem('vawes-language') ?? 'hu'] ?? TEXT[key].en
+  return typeof text === 'function' ? text(...values) : text
+}
 
 export function CatalogProvider({ children }) {
   const { user, status: authStatus } = useAuth()
@@ -20,6 +50,12 @@ export function CatalogProvider({ children }) {
   const [favoriteError, setFavoriteError] = useState('')
   const [myPlaylists, setMyPlaylists] = useState([])
   const [playlistError, setPlaylistError] = useState('')
+  // The newest values, for an undo that runs long after the change.
+  const latest = useRef({ favorites: [], myPlaylists: [], playlists: [], songs: [] })
+  const changeMyPlaylists = (change) => {
+    latest.current.myPlaylists = change(latest.current.myPlaylists)
+    setMyPlaylists(latest.current.myPlaylists)
+  }
   const [playlistOverrides, setPlaylistOverrides] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('vawes-playlist-overrides') ?? '{}')
@@ -116,15 +152,15 @@ export function CatalogProvider({ children }) {
     let active = true
     if (authStatus !== 'ready') return () => { active = false }
     if (!userId) {
-      setMyPlaylists([])
+      changeMyPlaylists(() => [])
       setPlaylistError('')
       return () => { active = false }
     }
-    setMyPlaylists([])
+    changeMyPlaylists(() => [])
     setPlaylistError('')
     apiGet('playlists/mine').then((items) => {
       if (active) {
-        setMyPlaylists(items)
+        changeMyPlaylists(() => items)
         setPlaylistError('')
       }
     }).catch((error) => {
@@ -133,26 +169,100 @@ export function CatalogProvider({ children }) {
     return () => { active = false }
   }, [authStatus, userId])
 
-  const toggleFavorite = async (songId) => {
-    if (!user) return false
-    const id = String(songId)
-    const isFavorite = favorites.some((favoriteId) => String(favoriteId) === id)
-    try {
-      setFavoriteError('')
-      await apiGet(`favorites/${encodeURIComponent(id)}`, { method: isFavorite ? 'DELETE' : 'PUT' })
-      setFavorites((current) => isFavorite
-        ? current.filter((favoriteId) => String(favoriteId) !== id)
-        : [...current, id])
-      return true
-    } catch (error) {
-      setFavoriteError(error.message)
-      return false
+  /** Saves likes without adding an undo step. Returns the ids that were saved. */
+  const saveFavorites = async (songIds, liked) => {
+    const saved = []
+    let failed = null
+    setFavoriteError('')
+    // A few at a time, so liking a long list doesn't flood the server.
+    for (let at = 0; at < songIds.length && !failed; at += 5) {
+      await Promise.all(songIds.slice(at, at + 5).map((id) =>
+        apiGet(`favorites/${encodeURIComponent(id)}`, { method: liked ? 'PUT' : 'DELETE' })
+          .then(() => { saved.push(id) })
+          .catch((error) => { failed = error })))
     }
+    const changed = new Set(saved)
+    setFavorites((current) => {
+      const others = current.filter((id) => !changed.has(String(id)))
+      return liked ? [...others, ...saved] : others
+    })
+    if (failed) setFavoriteError(failed.message)
+    return saved
   }
-  const updatePlaylist = async (playlistId, changes) => {
-    const personal = myPlaylists.find((playlist) => String(playlist.id) === String(playlistId))
+  /** Likes or unlikes many songs as one undo step. Returns false if something could not be saved. */
+  const setFavoriteSongs = async (songIds, liked) => {
+    if (!user) return false
+    const now = new Set(latest.current.favorites.map(String))
+    const ids = [...new Set(songIds.map(String))].filter((id) => now.has(id) !== liked)
+    const saved = await saveFavorites(ids, liked)
+    if (saved.length) pushUndo({ undo: () => { void saveFavorites(saved, !liked) } })
+    return saved.length === ids.length
+  }
+  const toggleFavorite = (songId) => {
+    const isFavorite = latest.current.favorites.some((id) => String(id) === String(songId))
+    return setFavoriteSongs([songId], !isFavorite)
+  }
+
+  const findPlaylist = (playlistId) =>
+    latest.current.myPlaylists.find((playlist) => String(playlist.id) === String(playlistId))
+    ?? latest.current.playlists.find((playlist) => String(playlist.id) === String(playlistId))
+
+  /** The playlist as the server has it now: in a shared one somebody else may have changed it. */
+  const loadPlaylist = async (playlistId) => {
+    const local = findPlaylist(playlistId)
+    if (!latest.current.myPlaylists.includes(local)) return local
+    const saved = await apiGet(`playlists/${encodeURIComponent(playlistId)}`)
+    return { ...local, name: saved.name, song_ids: saved.song_ids, is_public: saved.is_public }
+  }
+
+  /** Adds an undo step for a saved change, and shows it with an Undo button. */
+  const rememberChange = (playlistId, before, changes) => {
+    const beforeIds = before.song_ids ?? []
+    const afterIds = changes.song_ids ?? beforeIds
+    const { added, removed, moved } = songChange(beforeIds, afterIds)
+    const songsChanged = added.length > 0 || removed.length > 0 || moved
+    const renamed = changes.name != null && changes.name !== before.name
+    if (!songsChanged && !renamed) return
+
+    const undo = async () => {
+      try {
+        const now = await loadPlaylist(playlistId)
+        if (!now) return
+        const nowIds = (now.song_ids ?? []).map(String)
+        const songIds = songsChanged ? undoSongChange(nowIds, beforeIds, afterIds) : nowIds
+        if (!renamed && songIds.join() === nowIds.join()) {
+          toast(say('tooLate'), 'info')
+          return
+        }
+        await savePlaylist(playlistId, { name: renamed ? before.name : now.name, is_public: now.is_public, song_ids: songIds })
+      } catch (error) {
+        toast(error.message, 'error')
+      }
+    }
+    const entry = pushUndo({ undo: () => { void undo() } })
+
+    const name = changes.name ?? before.name
+    const kinds = [added.length > 0, removed.length > 0, renamed].filter(Boolean).length
+    const message = kinds > 1 ? say('changed', name)
+      : renamed ? say('renamed', name)
+        : added.length ? say('added', added.length, name)
+          : removed.length ? say('removed', removed.length, name)
+            : say('moved')
+    toast(message, 'success', { label: say('undo'), run: () => undoEntry(entry) })
+  }
+
+  /** undo: false is for filling a playlist that was just made: no message and no undo step. */
+  const updatePlaylist = async (playlistId, changes, { undo = true } = {}) => {
+    const before = findPlaylist(playlistId)
+    await savePlaylist(playlistId, changes)
+    if (undo && before) rememberChange(playlistId, before, changes)
+  }
+
+  /** Saves a playlist without adding an undo step. */
+  const savePlaylist = async (playlistId, changes) => {
+    const personal = latest.current.myPlaylists.find((playlist) => String(playlist.id) === String(playlistId))
     if (personal && user) {
-      const byId = new Map(state.catalog.songs.map((song) => [String(song.id), song]))
+      const byId = new Map(latest.current.songs.map((song) => [String(song.id), song]))
       const next = { ...personal, ...changes }
       if (changes.song_ids) {
         const ids = changes.song_ids.map(String)
@@ -168,7 +278,7 @@ export function CatalogProvider({ children }) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ name: next.name, songIds: next.song_ids ?? [], isPublic: next.is_public ?? false }),
         })
-        setMyPlaylists((current) => current.map((playlist) =>
+        changeMyPlaylists((current) => current.map((playlist) =>
           String(playlist.id) === String(playlistId) ? next : playlist))
       } catch (error) {
         setPlaylistError(error.message)
@@ -182,7 +292,7 @@ export function CatalogProvider({ children }) {
       const previous = current[key] ?? {}
       const nextOverride = { ...previous, ...changes }
       if (changes.song_ids) {
-        const byId = new Map(state.catalog.songs.map((song) => [String(song.id), song]))
+        const byId = new Map(latest.current.songs.map((song) => [String(song.id), song]))
         const tracks = changes.song_ids.map((id) => byId.get(String(id))).filter(Boolean)
         nextOverride.tracks = tracks.length
         nextOverride.minutes = Math.round(tracks.reduce((total, song) => total + song.duration_sec, 0) / 60)
@@ -198,7 +308,7 @@ export function CatalogProvider({ children }) {
     const previous = myPlaylists.find((playlist) => String(playlist.id) === key)
     const nextCover = coverUrl || null
     // Optimistic local update; persist via the dedicated cover endpoint.
-    setMyPlaylists((current) => current.map((playlist) =>
+    changeMyPlaylists((current) => current.map((playlist) =>
       String(playlist.id) === key ? { ...playlist, cover_url: nextCover } : playlist))
     try {
       setPlaylistError('')
@@ -209,7 +319,7 @@ export function CatalogProvider({ children }) {
       })
     } catch (error) {
       // Roll back on failure.
-      setMyPlaylists((current) => current.map((playlist) =>
+      changeMyPlaylists((current) => current.map((playlist) =>
         String(playlist.id) === key ? { ...playlist, cover_url: previous?.cover_url ?? null } : playlist))
       setPlaylistError(error.message)
       throw error
@@ -226,7 +336,7 @@ export function CatalogProvider({ children }) {
       const result = await apiGet(`playlists/${encodeURIComponent(playlistId)}/cover/upload`, { method: 'POST', body: form })
       const uploaded = result?.coverUrl ?? result?.cover_url ?? null
       const nextCover = uploaded ? `${uploaded}${uploaded.includes('?') ? '&' : '?'}v=${Date.now()}` : null
-      setMyPlaylists((current) => current.map((playlist) =>
+      changeMyPlaylists((current) => current.map((playlist) =>
         String(playlist.id) === key ? { ...playlist, cover_url: nextCover } : playlist))
       return nextCover
     } catch (error) {
@@ -235,27 +345,42 @@ export function CatalogProvider({ children }) {
     }
   }
 
-  const addToPlaylist = async (playlistId, songId) => {
-    const key = String(playlistId)
+  /** Adds many songs with one save and one undo step. Returns how many were new. */
+  const addSongsToPlaylist = async (playlistId, songIds) => {
     try {
       setPlaylistError('')
-      await apiGet(`playlists/${encodeURIComponent(playlistId)}/songs`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ songId: String(songId) }),
-      })
-      // Reflect addition locally if we have the song.
-      const song = state.catalog.songs.find((item) => String(item.id) === String(songId))
-      if (song) {
-        setMyPlaylists((current) => current.map((playlist) => {
-          if (String(playlist.id) !== key) return playlist
-          const ids = playlist.song_ids ?? []
-          if (ids.map(String).includes(String(songId))) return playlist
-          const songIds = [...ids, songId]
-          return { ...playlist, song_ids: songIds, tracks: songIds.length }
-        }))
+      const before = await loadPlaylist(playlistId)
+      const beforeIds = (before?.song_ids ?? []).map(String)
+      const added = [...new Set(songIds.map(String))].filter((id) => !beforeIds.includes(id))
+      const changes = { song_ids: [...beforeIds, ...added], name: before?.name, is_public: before?.is_public }
+      if (before && added.length) {
+        await savePlaylist(playlistId, changes)
+        rememberChange(playlistId, before, changes)
       }
-      return true
+      return added.length
+    } catch (error) {
+      setPlaylistError(error.message)
+      throw error
+    }
+  }
+  const addToPlaylist = async (playlistId, songId) => {
+    await addSongsToPlaylist(playlistId, [songId])
+    return true
+  }
+
+  /** Removes many songs with one save and one undo step. */
+  const removeSongsFromPlaylist = async (playlistId, songIds) => {
+    try {
+      setPlaylistError('')
+      const before = await loadPlaylist(playlistId)
+      const removing = new Set(songIds.map(String))
+      const changes = {
+        song_ids: (before?.song_ids ?? []).map(String).filter((id) => !removing.has(id)),
+        name: before?.name,
+        is_public: before?.is_public,
+      }
+      await savePlaylist(playlistId, changes)
+      rememberChange(playlistId, before, changes)
     } catch (error) {
       setPlaylistError(error.message)
       throw error
@@ -265,12 +390,14 @@ export function CatalogProvider({ children }) {
   const createPlaylist = async (name) => {
     try {
       setPlaylistError('')
-      const created = await apiGet('playlists', {
+      const saved = await apiGet('playlists', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name }),
       })
-      setMyPlaylists((current) => [...current, created])
+      // The answer doesn't say who owns the new playlist, so without this it couldn't be edited until a reload.
+      const created = { ...saved, is_owner: true, can_edit: true }
+      changeMyPlaylists((current) => [...current, created])
       return created
     } catch (error) {
       setPlaylistError(error.message)
@@ -280,7 +407,7 @@ export function CatalogProvider({ children }) {
 
   const deletePlaylist = async (playlistId) => {
     await apiGet(`playlists/${encodeURIComponent(playlistId)}`, { method: 'DELETE' })
-    setMyPlaylists((current) => current.filter((playlist) => String(playlist.id) !== String(playlistId)))
+    changeMyPlaylists((current) => current.filter((playlist) => String(playlist.id) !== String(playlistId)))
   }
 
   const refreshCatalog = async () => {
@@ -303,6 +430,10 @@ export function CatalogProvider({ children }) {
       ...playlistOverrides[String(playlist.id)],
     })),
   }), [myPlaylists, playlistOverrides, state.catalog])
+  latest.current.favorites = favorites
+  latest.current.playlists = catalog.playlists
+  latest.current.songs = state.catalog.songs
+
   const value = useMemo(() => ({
     ...state,
     catalog,
@@ -310,11 +441,14 @@ export function CatalogProvider({ children }) {
     favoriteError,
     playlistError,
     toggleFavorite,
+    setFavoriteSongs,
     updatePlaylist,
     createPlaylist,
     deletePlaylist,
     setPlaylistCover,
     addToPlaylist,
+    addSongsToPlaylist,
+    removeSongsFromPlaylist,
     uploadPlaylistCover,
     refreshCatalog,
   }), [catalog, favorites, favoriteError, myPlaylists, playlistError, playlistOverrides, state, refreshCatalog])

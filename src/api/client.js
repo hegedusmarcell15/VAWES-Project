@@ -53,7 +53,7 @@ export async function apiList(resource, { search = '', page = 1, size = pageSize
   return apiGet(`${resource}?${params}`, { signal })
 }
 
-export async function uploadSong({ file, title, artist, album, genre, onProgress }) {
+export async function uploadSong({ file, title, artist, album, genre, isAi = false, onProgress }) {
   if (!apiBaseUrl) throw new ApiError('VITE_API_BASE_URL is not configured')
 
   const form = new FormData()
@@ -61,6 +61,7 @@ export async function uploadSong({ file, title, artist, album, genre, onProgress
   for (const [name, value] of Object.entries({ title, artist, album, genre })) {
     if (value?.trim()) form.append(name, value.trim())
   }
+  form.append('is_ai', isAi ? 'true' : 'false')
 
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest()
@@ -116,6 +117,16 @@ export function streamUrl(id) {
 export async function recordPlay(songId) {
   if (!apiBaseUrl) throw new ApiError('VITE_API_BASE_URL is not configured')
   return apiGet(`playback/${encodeURIComponent(songId)}/play`, { method: 'POST' })
+}
+
+/** Adds listening time to a counted play. keepalive: also arrives when the page is closing. */
+export async function reportListened(playId, seconds) {
+  return apiGet(`playback/plays/${encodeURIComponent(playId)}/listened`, {
+    method: 'POST',
+    keepalive: true,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ seconds }),
+  })
 }
 
 export async function fetchRecentlyPlayed(userId, { page = 1, pageSize = 50, signal } = {}) {
@@ -188,7 +199,9 @@ export async function loadCatalog(signal) {
     ])
     // A track without an audio source is a database record, not playable music.
     // Keep it out of the catalog so deleted or placeholder entries cannot resurface.
-    const playableSongs = songs.filter((song) => Boolean(audioUrlForSong(song)))
+    const playableSongs = songs
+      .filter((song) => Boolean(audioUrlForSong(song)))
+      .map((song) => ({ ...song, is_ai: Boolean(song.is_ai) }))
     const artistIds = new Set(playableSongs.map((song) => String(song.artist_id ?? '')))
     const albumIds = new Set(playableSongs.map((song) => String(song.album_id ?? '')))
     const catalog = {

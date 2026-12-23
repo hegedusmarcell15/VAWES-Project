@@ -6,6 +6,17 @@ import { useLanguage } from './LanguageContext.jsx'
 import { useCatalog } from './CatalogContext.jsx'
 import Dropdown from './components/Dropdown.jsx'
 import Icon from './components/Icon.jsx'
+import AiLabel from './smart/AiLabel.jsx'
+import { useText } from './text.js'
+
+const TEXT = {
+  ai: { hu: 'MI-vel készült', en: 'Made with AI', zh: '由 AI 制作' },
+  aiText: {
+    hu: 'Jelöld be, ha az éneket vagy a zenét részben vagy egészben mesterséges intelligencia hozta létre. A hallgatók látni fogják, és elrejthetik az ilyen dalokat.',
+    en: 'Tick this if AI created the vocals or the music, fully or partly. Listeners will see it and can hide such songs.',
+    zh: '如果人声或音乐全部或部分由 AI 生成，请勾选。听众会看到此标记，并可隐藏这类歌曲。',
+  },
+}
 
 const pageSize = 100
 const maximumFileBytes = 50 * 1024 * 1024
@@ -63,6 +74,7 @@ export default function UploadPage() {
   const { user, status } = useAuth()
   const { refreshCatalog } = useCatalog()
   const { language, setLanguage, t } = useLanguage()
+  const say = useText(TEXT)
   const translationRef = useRef(t)
   translationRef.current = t
   const fileInputRef = useRef(null)
@@ -140,6 +152,7 @@ export default function UploadPage() {
           id: crypto.randomUUID(),
           file,
           metadata,
+          isAi: false,
           status: metadataError ? 'failed' : 'waiting',
           progress: 0,
           error: metadataError,
@@ -174,6 +187,7 @@ export default function UploadPage() {
           await uploadSong({
             file: item.file,
             ...item.metadata,
+            isAi: item.isAi,
             onProgress: (progress) => updateQueuedFile(item.id, { progress }),
           })
           completed += 1
@@ -403,6 +417,15 @@ export default function UploadPage() {
                       </label>
                     ))}
                   </div>
+                  <label className="upload-ai">
+                    <input
+                      type="checkbox"
+                      checked={item.isAi}
+                      onChange={(event) => updateQueuedFile(item.id, { isAi: event.target.checked })}
+                      disabled={busy || item.status === 'completed'}
+                    />
+                    <span><strong>{say('ai')}</strong><small>{say('aiText')}</small></span>
+                  </label>
                   <progress className="upload-item-progress" max="100" value={item.status === 'completed' ? 100 : item.progress} />
                   {item.error && <p className="upload-item-error" role="alert">{item.error}</p>}
                 </li>
@@ -429,7 +452,7 @@ export default function UploadPage() {
               {tracks.map((song) => (
                 <li className="upload-track" key={song.id}>
                   <div className="upload-track-info">
-                    <strong>{song.title}</strong>
+                    <strong>{song.title} <AiLabel song={song} /></strong>
                     <span>{song.artist}{song.album ? ` · ${song.album}` : ''}</span>
                   </div>
                   <audio controls preload="none" src={audioUrlForSong(song)} aria-label={`${t('uploadPreview')}: ${song.title}`} />

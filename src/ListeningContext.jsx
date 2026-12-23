@@ -6,6 +6,7 @@ import { useLanguage } from './LanguageContext.jsx'
 import { usePlayerActions, usePlayerState } from './PlayerContext.jsx'
 import { apiBaseUrl, apiGet } from './api/client.js'
 import { hubUrl, livePosition, sameSongId, shouldResync } from './listening/live.js'
+import { usePrefs } from './prefs/PrefsContext.jsx'
 import { toast } from './toast.js'
 
 const HEARTBEAT_MS = 15_000
@@ -30,6 +31,7 @@ export function ListeningProvider({ children }) {
   const { user } = useAuth()
   const { catalog } = useCatalog()
   const { language } = useLanguage()
+  const { offRecord } = usePrefs()
   const player = usePlayerState()
   const actions = usePlayerActions()
 
@@ -144,7 +146,7 @@ export function ListeningProvider({ children }) {
   // ---- Hosting: publish our own playback ----
 
   const publishRef = useRef({ played: false, lastSentAt: 0, lastPosition: 0, lastSongId: null, lastPlaying: false })
-  const sharing = user?.shareListening !== false
+  const sharing = user?.shareListening !== false && !offRecord
 
   const publish = useCallback((force = false) => {
     const { player: p, actions: a } = live.current
@@ -255,8 +257,8 @@ export function ListeningProvider({ children }) {
     }
   }, [connection, connected])
 
-  const value = useMemo(() => ({ connected, following, listeners, join, leave, watch }),
-    [connected, following, listeners, join, leave, watch])
+  const value = useMemo(() => ({ connection, connected, following, listeners, join, leave, watch }),
+    [connection, connected, following, listeners, join, leave, watch])
   return <ListeningContext.Provider value={value}>{children}</ListeningContext.Provider>
 }
 

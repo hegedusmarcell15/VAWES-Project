@@ -1,6 +1,7 @@
 import { CROSSFADE_MAX, usePlayerActions, usePlayerState } from '../PlayerContext.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import EqCurve from './EqCurve.jsx'
+import ListeningSettings from '../smart/ListeningSettings.jsx'
 import { EQ_BANDS, EQ_LIMIT, EQ_PRESETS, presetFor } from '../player/eq.js'
 
 const TEXT = {
@@ -22,7 +23,7 @@ const TEXT = {
 }
 const PRESET_LABEL = { flat: 'flat', bass: 'bassPreset', vocal: 'vocal', treble: 'treblePreset', loudness: 'loudness' }
 
-/** Crossfade, autoplay and equalizer rows for the Settings window. */
+/** Crossfade, autoplay, "what you hear" and equalizer rows for the Settings window. */
 export default function PlaybackSettings() {
   const { crossfade, autoplay, eq } = usePlayerState()
   const { setCrossfade, setAutoplay, setEq } = usePlayerActions()
@@ -65,6 +66,8 @@ export default function PlaybackSettings() {
           <span className="switch-thumb" />
         </button>
       </div>
+
+      <ListeningSettings />
 
       <p className="appearance-label">{say('eq')}</p>
       <EqCurve eq={eq} />

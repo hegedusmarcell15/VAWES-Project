@@ -1,60 +1,29 @@
-import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useLanguage } from '../LanguageContext.jsx'
 import Icon from './Icon.jsx'
 import ProfileAvatar from '../profile/ProfileAvatar.jsx'
-import ProfileBackdrop from '../profile/ProfileBackdrop.jsx'
-import ProfileBanner from '../profile/ProfileBanner.jsx'
 import ProfileName from '../profile/ProfileName.jsx'
 import TagPicker from './TagPicker.jsx'
-import { GROUPS, TABS, isOwnerOnly, labelFor, uiText } from '../profile/catalog.js'
+import { GROUPS, labelFor, optionOf, uiText } from '../profile/catalog.js'
 
-const AVATAR_GROUPS = new Set(['avatarShape', 'avatarFrame', 'aura', 'avatarExtra'])
-const BANNER_GROUPS = new Set(['bannerFrame', 'bannerEffect'])
-
-// A small live sample of each option, so people choose by looking. Samples stay still (one rest
-// frame, no animation loop) unless the option is hovered, focused or selected.
-function Swatch({ group, option, initial, draft, still }) {
-  const id = option.id
+// A small sample of each option, so people choose by looking.
+function Swatch({ group, id, initial, draft }) {
   if (group === 'accent') return <span className="pfc-dot" data-accent={id} />
-  if (AVATAR_GROUPS.has(group)) {
-    // Each sample shows only its own group on the shape picked so far.
-    const style = { avatarShape: draft.avatarShape, accent: draft.accent, [group]: id }
-    return (
-      <ProfileAvatar style={style} size={44} still={still} className="pfc-avatar">
-        <span className="pfc-initial">{initial}</span>
-      </ProfileAvatar>
-    )
-  }
-  if (BANNER_GROUPS.has(group)) {
-    const style = { bannerFrame: 'none', bannerEffect: 'none', accent: draft.accent, [group]: id }
-    return <ProfileBanner as="span" style={style} still={still} className="pfc-banner" />
-  }
-  if (group === 'backdrop') {
-    return <span className="pfc-back"><ProfileBackdrop backdrop={id} still={still} /></span>
-  }
-  return <ProfileName as="span" name="Aa" effect={id} still={still} className="pfc-name" />
-}
-
-/** The little marks in an option's corner: reacts to music, makes the avatar round, owner only. */
-function Badges({ option, language }) {
-  const owner = option.owner || isOwnerOnly(option.id)
-  if (!option.music && !option.round && !owner) return null
+  if (group === 'nameEffect') return <ProfileName as="span" name="Aa" effect={id} className="pfc-name" />
+  const style = { avatarShape: draft.avatarShape, [group]: id }
   return (
-    <span className="pfc-badges">
-      {option.music && <span title={uiText('music', language)} aria-label={uiText('music', language)}>♪</span>}
-      {option.round && <span title={uiText('round', language)} aria-label={uiText('round', language)}>◯</span>}
-      {owner && <span className="pfc-crown" title={uiText('ownerOnly', language)} aria-label={uiText('ownerOnly', language)}>♛</span>}
-    </span>
+    <ProfileAvatar style={style} size={54} playing className="pfc-avatar">
+      <span className="pfc-initial">{initial}</span>
+    </ProfileAvatar>
   )
 }
 
-export default function ProfileCustomizer({ draft, isOwner, ownedTags = [], initial, busy, dirty, onChange, onSave, onCancel, onReset }) {
+export default function ProfileCustomizer({ draft, ownedTags = [], initial, busy, dirty, onChange, onSave, onCancel, onReset }) {
   const { language } = useLanguage()
-  const [tab, setTab] = useState('avatar')
-  const [live, setLive] = useState('') // "group:id" of the hovered or focused option
-  const groups = GROUPS.filter((group) => group.tab === tab)
-  return (
-    <aside className="pf-customizer" role="dialog" aria-label={uiText('title', language)}>
+  const roundFrame = optionOf('avatarFrame', draft.avatarFrame)?.round
+  // Rendered on <body>, so the player and the phone tab bar can't cover it.
+  return createPortal(
+    <aside className="pf-customizer" role="dialog" aria-label={uiText('title', language)} data-accent={draft.accent}>
       <header className="pfc-head">
         <div>
           <strong>{uiText('title', language)}</strong>
@@ -63,50 +32,30 @@ export default function ProfileCustomizer({ draft, isOwner, ownedTags = [], init
         <button className="pfc-close" type="button" onClick={onCancel} aria-label={uiText('cancel', language)}><Icon name="close" size={16} /></button>
       </header>
 
-      <div className="pfc-tabs" role="tablist">
-        {TABS.map((item) => (
-          <button key={item.key} type="button" role="tab" aria-selected={tab === item.key} className={`pfc-tab ${tab === item.key ? 'on' : ''}`} onClick={() => setTab(item.key)}>
-            {labelFor(item.title, language)}
-          </button>
-        ))}
-      </div>
-
       <div className="pfc-body">
-        {groups.map((group) => (
+        {GROUPS.map((group) => (
           <section key={group.key} className="pfc-group" data-group={group.key}>
             <h3>{labelFor(group.title, language)}</h3>
             <div className="pfc-options">
-              {group.options.map((option) => {
-                const owner = option.owner || isOwnerOnly(option.id)
-                const locked = owner && !isOwner
-                const selected = draft[group.key] === option.id
-                const key = `${group.key}:${option.id}`
-                const label = labelFor(option.label, language)
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    className={`pfc-option ${selected ? 'selected' : ''} ${locked ? 'locked' : ''}`}
-                    aria-pressed={selected}
-                    disabled={locked}
-                    title={locked ? uiText('ownerOnly', language) : label}
-                    onClick={() => onChange({ [group.key]: option.id })}
-                    onPointerEnter={() => setLive(key)}
-                    onPointerLeave={() => setLive((current) => (current === key ? '' : current))}
-                    onFocus={() => setLive(key)}
-                    onBlur={() => setLive((current) => (current === key ? '' : current))}
-                  >
-                    <Swatch group={group.key} option={option} initial={initial} draft={draft} still={!selected && live !== key} />
-                    <span className="pfc-label">{label}</span>
-                    <Badges option={option} language={language} />
-                  </button>
-                )
-              })}
+              {group.options.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  title={labelFor(option.label, language)}
+                  className={`pfc-option ${draft[group.key] === option.id ? 'selected' : ''}`}
+                  aria-pressed={draft[group.key] === option.id}
+                  onClick={() => onChange({ [group.key]: option.id })}
+                >
+                  <Swatch group={group.key} id={option.id} initial={initial} draft={draft} />
+                  <span className="pfc-label">{labelFor(option.label, language)}</span>
+                </button>
+              ))}
             </div>
+            {group.key === 'avatarShape' && roundFrame && <p className="pfc-note">{uiText('round', language)}</p>}
           </section>
         ))}
 
-        {tab === 'name' && <TagPicker owned={ownedTags} draft={draft} onChange={onChange} language={language} />}
+        <TagPicker owned={ownedTags} draft={draft} onChange={onChange} language={language} />
       </div>
 
       <footer className="pfc-foot">
@@ -115,6 +64,7 @@ export default function ProfileCustomizer({ draft, isOwner, ownedTags = [], init
         <button className="chip" type="button" onClick={onCancel} disabled={busy}>{uiText('cancel', language)}</button>
         <button className="chip on" type="button" onClick={onSave} disabled={busy || !dirty}>{uiText('save', language)}</button>
       </footer>
-    </aside>
+    </aside>,
+    document.body,
   )
 }

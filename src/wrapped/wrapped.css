@@ -1,0 +1,172 @@
+/* Wrapped. The page around the story is as calm as the rest of the app; the card itself is
+   flat colour from your covers (--bg, --pop) with text that is always readable on it (--ink, --pop-ink). */
+.wr { height: 100%; min-height: 27rem; container: wr / size; }
+.wr-layout { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 1.25rem; height: 100%; }
+.wr-side { grid-area: 1 / 1; min-width: 0; }
+.wr-side h1 { margin: 0 0 .9rem; font-size: 1.6rem; line-height: 1.15; letter-spacing: -.02em; }
+.wr-years { display: flex; flex-wrap: wrap; gap: .4rem; }
+.wr-years a { display: grid; place-items: center; min-height: 38px; padding: 0 .95rem; color: var(--app-ink); font-weight: 600; text-decoration: none; border-radius: 999px; background: color-mix(in srgb, var(--app-ink) 9%, transparent); }
+.wr-years a:hover { background: color-mix(in srgb, var(--app-ink) 17%, transparent); }
+.wr-years a.is-on { color: var(--app-bg); background: var(--app-ink); }
+.wr-privacy { grid-area: 3 / 1; color: var(--text-dim); font-size: .84rem; line-height: 1.45; }
+.wr-privacy p { display: flex; gap: .5rem; max-width: 17rem; margin: 0; }
+.wr-privacy .icon { margin-top: .12rem; }
+.wr-privacy button { min-height: 36px; padding: 0; color: inherit; font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; border: 0; background: none; cursor: pointer; }
+.wr-privacy button:hover { color: var(--app-ink); }
+:is(.wr-years a, .wr-privacy button, .wr-arrow, .wr-entry):focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+
+/* Loading, not enough yet, errors */
+.wr-message { grid-area: 2 / 1 / 3 / -1; place-self: center; display: grid; justify-items: center; gap: .9rem; max-width: 27rem; padding: 1rem 0; text-align: center; }
+.wr-message h2 { margin: 0; font-size: 1.9rem; line-height: 1.12; letter-spacing: -.025em; text-wrap: balance; }
+.wr-message p { margin: 0; color: var(--text-dim); line-height: 1.5; }
+.wr-loading { width: 54px; height: 54px; border: 5px solid color-mix(in srgb, var(--app-ink) 14%, transparent); border-top-color: var(--app-ink); border-radius: 50%; animation: wr-turn 1s linear infinite; }
+.wr-needed { display: grid; gap: .8rem; width: 100%; margin: .4rem 0; }
+.wr-needed div { display: grid; grid-template-columns: 1fr auto; gap: .35rem; font-weight: 600; }
+.wr-needed dd { margin: 0; font-variant-numeric: tabular-nums; }
+.wr-needed span { grid-column: 1 / -1; height: 8px; overflow: hidden; border-radius: 99px; background: color-mix(in srgb, var(--app-ink) 12%, transparent); }
+.wr-needed i { display: block; height: 100%; border-radius: inherit; background: var(--app-ink); transform-origin: left; }
+.wr-modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; margin-top: 1.2rem; }
+
+/* The story: a 9:16 card as tall as the page allows, with the arrows beside it */
+.wr-stage { grid-area: 1 / 2 / -1 / 3; display: flex; align-items: center; justify-content: center; gap: .9rem; }
+.wr-card { --h: min(100cqh, (100cqw - 36rem) * 16 / 9); position: relative; flex: none; width: calc(var(--h) * 9 / 16); height: var(--h); overflow: hidden; color: var(--ink); border-radius: 26px; background: var(--bg); container-type: size; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.wr-arrow { display: grid; place-items: center; flex: none; width: 48px; height: 48px; padding: 0; color: var(--app-ink); border: 0; border-radius: 50%; background: color-mix(in srgb, var(--app-ink) 10%, transparent); cursor: pointer; }
+.wr-arrow:hover { background: color-mix(in srgb, var(--app-ink) 19%, transparent); }
+.wr-arrow:disabled { opacity: .3; cursor: default; }
+.wr-arrow:not(.is-next) .icon { transform: rotate(180deg); }
+
+.wr-top { position: absolute; z-index: 2; top: 0; right: 0; left: 0; padding: 12px 14px 0; }
+.wr-progress { display: flex; gap: 4px; }
+.wr-progress span { flex: 1; height: 4px; overflow: hidden; border-radius: 4px; background: color-mix(in srgb, var(--ink) 30%, transparent); }
+.wr-progress span.is-done { background: var(--ink); }
+.wr-progress i { display: block; height: 100%; background: var(--ink); transform-origin: left; animation: wr-fill 7s linear both; }
+.wr-controls { display: flex; align-items: center; height: 46px; font-size: .84rem; font-weight: 700; }
+.wr-controls span { flex: 1; }
+.wr-controls button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; color: inherit; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.wr-controls button:hover { background: color-mix(in srgb, var(--ink) 16%, transparent); }
+.wr-card :is(button, a):focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* Everything on a screen is measured in --u, one hundredth of the width of a 9:16 card,
+   so every screen keeps its proportions on a small phone and on a large monitor. */
+.wr-card { --u: min(1cqw, .5625cqh); }
+.wr-slide { position: absolute; inset: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 2); padding: 70px calc(var(--u) * 7) calc(var(--u) * 7); overflow: hidden; }
+.wr-slide :is(h2, p, ol, dl, dd) { margin: 0; }
+.wr-lead { font-size: max(14px, calc(var(--u) * 4.6)); font-weight: 600; line-height: 1.25; }
+.wr-text { font-size: max(14px, calc(var(--u) * 4.4)); font-weight: 600; line-height: 1.32; }
+.wr-small { font-size: max(13px, calc(var(--u) * 3.7)); font-weight: 500; line-height: 1.32; }
+.wr-big { display: -webkit-box; flex: none; overflow: hidden; padding-bottom: .06em; font-size: calc(var(--u) * 11); font-weight: 800; line-height: 1.08; letter-spacing: -.035em; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.wr-big.is-smaller { font-size: calc(var(--u) * 8.5); }
+.wr-big small { font-size: .5em; font-weight: 700; letter-spacing: -.01em; }
+.wr-one-line, .wr-row-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wr-one-line { flex: none; }
+.wr-row-text { display: grid; flex: 1; min-width: 0; text-align: left; }
+.wr-panel { margin: auto calc(var(--u) * -7) calc(var(--u) * -7); padding: calc(var(--u) * 6) calc(var(--u) * 7) calc(var(--u) * 7); color: var(--pop-ink); background: var(--pop); }
+.wr-actions { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; margin-top: calc(var(--u) * 1.5); font-size: max(14px, calc(var(--u) * 4.2)); }
+.wr-button { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 42px; padding: 0 1.05rem; color: var(--bg); font: inherit; font-size: .92rem; font-weight: 700; border: 0; border-radius: 999px; background: var(--ink); cursor: pointer; }
+.wr-button:hover { opacity: .88; }
+.wr-button:disabled { opacity: .5; cursor: default; }
+.wr-slide .cover { display: block; border-radius: 0; background: var(--pop); box-shadow: none; }
+
+/* Opening */
+.wr-year { flex: 1; font-size: calc(var(--u) * 74); font-weight: 800; line-height: .76; letter-spacing: -.07em; font-variant-numeric: lining-nums; }
+.wr-year span { display: block; margin-left: -.05em; }
+.is-opening .wr-big { -webkit-line-clamp: 1; }
+
+/* Time */
+.wr-number { flex: none; font-size: calc(var(--u) * min(44, 140 / var(--letters))); font-weight: 800; line-height: .95; letter-spacing: -.055em; white-space: nowrap; }
+.is-time .wr-panel { display: flex; flex: 1 1 0; flex-direction: column; gap: calc(var(--u) * 4); min-height: 0; margin-top: calc(var(--u) * 3); }
+.wr-dots { flex: 1 1 0; width: 100%; min-height: 0; fill: currentColor; }
+
+/* Top song */
+.wr-hero { flex: 1 1 0; min-height: 0; max-height: 100cqw; margin: 0 calc(var(--u) * -7) calc(var(--u) * 2); }
+.wr-hero .cover { width: 100%; height: 100%; }
+.is-topSong .wr-lead { margin-top: auto; }
+
+/* Lists */
+.wr-songs, .wr-artists { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; padding: 0; list-style: none; }
+.wr-songs { justify-content: space-evenly; }
+.wr-songs button { display: flex; align-items: center; gap: calc(var(--u) * 3.5); width: 100%; padding: 0; color: inherit; font: inherit; border: 0; border-radius: 6px; background: none; cursor: pointer; }
+.wr-songs button:hover strong { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.wr-songs .cover { width: calc(var(--u) * 21); height: calc(var(--u) * 21); }
+.wr-rank { flex: none; width: 1.05ch; font-size: calc(var(--u) * 12); font-weight: 800; line-height: 1; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.wr-row-text strong { font-size: max(15px, calc(var(--u) * 5.2)); line-height: 1.3; }
+.wr-row-text small { font-size: max(13px, calc(var(--u) * 3.7)); font-weight: 500; line-height: 1.35; }
+.wr-artists { gap: calc(var(--u) * 3); }
+.wr-artists li:not(.is-first) { display: flex; flex: none; align-items: center; gap: calc(var(--u) * 4); }
+.wr-artists .is-first { display: flex; flex: 1 1 0; flex-direction: column; align-items: flex-start; justify-content: flex-end; min-height: 0; margin-block: 0 calc(var(--u) * 1); padding-block: calc(var(--u) * 5); }
+.wr-artists .is-first .cover { flex: 0 1 calc(var(--u) * 44); min-height: 0; aspect-ratio: 1; margin-bottom: calc(var(--u) * 3); border-radius: 50%; }
+.wr-artists .is-first small { font-size: max(14px, calc(var(--u) * 4.2)); font-weight: 600; }
+
+/* Listener type: the day as a clock */
+.wr-clock { flex: 1 1 0; width: 100%; min-height: 0; }
+.wr-clock-face { fill: var(--pop); }
+.wr-clock path { fill: color-mix(in srgb, var(--pop-ink) 42%, var(--pop)); }
+.wr-clock path.is-on { fill: var(--pop-ink); }
+.wr-clock text { fill: var(--pop-ink); font-size: 11px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+
+/* Months */
+.wr-month::first-letter { text-transform: uppercase; }
+.wr-bars { display: flex; flex: 1 1 0; gap: calc(var(--u) * 1.4); min-height: 0; margin-block: calc(var(--u) * 3); }
+.wr-bars div { position: relative; display: flex; flex: 1; align-items: flex-end; min-width: 0; padding-bottom: 1.6rem; text-align: center; }
+.wr-bars i { width: 100%; background: color-mix(in srgb, var(--ink) 45%, var(--bg)); transform-origin: bottom; animation: wr-grow .6s calc(.15s + var(--order) * 30ms) cubic-bezier(.2, .8, .3, 1) both; }
+.wr-bars .is-best i { background: var(--ink); }
+.wr-bars span { position: absolute; right: 0; bottom: 0; left: 0; font-size: max(12px, calc(var(--u) * 3.4)); font-weight: 600; line-height: 1.5rem; }
+.wr-bars .is-best span { font-weight: 800; }
+.wr-facts { display: grid; flex: none; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 4); }
+.wr-facts dt { font-size: max(13px, calc(var(--u) * 3.6)); font-weight: 500; }
+.wr-facts dd { font-size: max(15px, calc(var(--u) * 5)); font-weight: 800; line-height: 1.25; }
+.wr-facts dd.wr-small { font-size: max(13px, calc(var(--u) * 3.6)); font-weight: 500; }
+
+/* First song: its cover is the label of a record */
+.wr-record { position: relative; display: grid; flex: none; place-items: center; align-self: center; width: calc(var(--u) * 72); height: calc(var(--u) * 72); margin-block: auto; border-radius: 50%; background: var(--pop); }
+.wr-record::before { content: ""; position: absolute; inset: 11%; border: 2px solid color-mix(in srgb, var(--pop-ink) 32%, var(--pop)); border-radius: 50%; }
+.wr-record::after { content: ""; position: absolute; width: 5%; height: 5%; border-radius: 50%; background: var(--bg); }
+.wr-record .cover { width: 52%; height: 52%; border-radius: 50%; background: var(--ink); }
+
+/* Share card */
+.wr-preview { flex: 1 1 0; align-self: center; min-height: 0; max-width: 100%; aspect-ratio: 9 / 16; object-fit: contain; border-radius: calc(var(--u) * 3); }
+.is-share .wr-actions { justify-content: center; }
+
+/* One entrance per screen: the big shape first, the texts follow. */
+.wr-in { animation: wr-in .5s cubic-bezier(.2, .8, .3, 1) both; }
+.wr-in:nth-child(2) { animation-delay: .07s; }
+.wr-in:nth-child(3) { animation-delay: .14s; }
+.wr-in:nth-child(4) { animation-delay: .21s; }
+.wr-in:nth-child(n + 5) { animation-delay: .28s; }
+.wr-rise { animation: wr-rise .6s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes wr-in { from { opacity: 0; transform: translateY(22px); } }
+@keyframes wr-rise { from { opacity: 0; transform: translateY(14%); } }
+@keyframes wr-grow { from { transform: scaleY(0); } }
+@keyframes wr-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes wr-turn { to { transform: rotate(360deg); } }
+
+/* Narrow page (small window or an open side panel): the texts go above and below the card. */
+@container wr (max-width: 960px) {
+  .wr-layout { grid-template-columns: minmax(0, 1fr); gap: .7rem; }
+  .wr-side, .wr-privacy { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .2rem 1rem; }
+  .wr-side h1 { margin: 0; font-size: 1.35rem; }
+  .wr-privacy p { max-width: none; }
+  .wr-stage { grid-area: 2 / 1; min-height: 0; }
+  .wr-card { --h: min(100cqh - 8rem, (100cqw - 9rem) * 16 / 9); }
+}
+
+/* Phones: the card is as wide as the page and the arrows sit under it. */
+@media (max-width: 720px) and (min-height: 501px) {
+  .wr { height: auto; min-height: 0; container-type: inline-size; }
+  .wr-layout { display: flex; flex-direction: column; height: auto; }
+  .wr-stage { flex-wrap: wrap; }
+  .wr-card { order: -1; width: 100%; height: max(29rem, calc(100dvh - 15rem)); }
+  .wr-message { place-self: auto; min-height: 50dvh; margin: auto; align-content: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wr-in, .wr-rise, .wr-bars i { animation: none; }
+  .wr-loading { animation-duration: 4s; }
+}
+
+/* The quiet way in, on your own profile */
+.wr-entry { display: flex; align-items: center; gap: 1rem; min-height: 64px; padding: .7rem 1.1rem; color: var(--app-ink); text-decoration: none; border: 1px solid var(--glass-border); border-radius: 18px; background: color-mix(in srgb, var(--app-ink) 5%, transparent); }
+.wr-entry:hover { background: color-mix(in srgb, var(--app-ink) 10%, transparent); }
+.wr-entry-year { font-size: 1.9rem; font-weight: 800; line-height: 1; letter-spacing: -.05em; }
+.wr-entry-text { display: grid; flex: 1; min-width: 0; gap: .1rem; }
+.wr-entry-text small { color: var(--text-dim); font-size: .85rem; }

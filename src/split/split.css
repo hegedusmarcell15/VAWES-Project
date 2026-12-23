@@ -1,0 +1,75 @@
+/* Two playlists side by side (src/split). The search field and switch come from library.css. */
+.split-page { display: flex; flex-direction: column; height: 100%; min-height: 430px; }
+.split-head { flex: none; align-items: center; }
+.split-head h1 { margin: 0; }
+.split-head p { margin: .3rem 0 0; color: var(--text-dim); font-size: .9rem; }
+
+.split-columns { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); flex: 1; gap: .7rem; min-height: 0; }
+.split-column { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: .7rem; border: 1px solid var(--glass-border); border-radius: 20px; background: color-mix(in srgb, var(--app-ink) 4%, transparent); }
+.split-column.is-over { border-color: var(--cyan); }
+.split-column h2 { margin: .4rem .5rem .8rem; font-size: 1.05rem; }
+
+.split-top { position: relative; z-index: 3; display: flex; flex-wrap: wrap; gap: .4rem; }
+.split-top .dropdown { flex: 1 1 170px; min-width: 0; }
+.split-top .dropdown-trigger { min-height: 42px; color: var(--app-ink); font-weight: 600; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.split-top .dropdown-trigger > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.split-top .dropdown-option { min-height: 38px; color: var(--app-ink); overflow-wrap: anywhere; }
+.split-top .lib-search { flex: 1 1 190px; background: color-mix(in srgb, var(--app-ink) 6%, transparent); }
+
+.split-bar { display: flex; align-items: center; gap: .7rem; min-height: 44px; padding: 0 .4rem; color: var(--text-dim); font-size: .86rem; }
+.split-bar button { min-height: 36px; padding: 0 .6rem; color: var(--app-ink); font: inherit; border: 0; border-radius: 10px; background: none; cursor: pointer; }
+.split-bar button:hover:not(:disabled) { background: color-mix(in srgb, var(--app-ink) 10%, transparent); }
+.split-bar button:disabled { opacity: .35; cursor: default; }
+.split-steps { display: flex; margin-left: auto; }
+.split-steps button { display: grid; place-items: center; width: 36px; padding: 0; }
+.split-bar small { margin-left: auto; font-size: .82rem; }
+
+.split-list, .split-choices { flex: 1; min-height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; overscroll-behavior: contain; }
+.split-row { position: relative; display: flex; align-items: center; gap: .7rem; min-height: 54px; padding: .3rem .6rem .3rem .2rem; border-radius: 12px; cursor: grab; user-select: none; -webkit-user-select: none; content-visibility: auto; contain-intrinsic-size: auto 54px; }
+.split-row:hover { background: color-mix(in srgb, var(--app-ink) 7%, transparent); }
+.split-row.is-selected { background: color-mix(in srgb, var(--cyan) 17%, transparent); }
+.split-row:is(.is-drop-before, .is-drop-after)::after { content: ''; position: absolute; right: .3rem; left: .3rem; height: 3px; border-radius: 3px; background: var(--cyan); pointer-events: none; }
+.split-row.is-drop-before::after { top: 0; }
+.split-row.is-drop-after::after { bottom: 0; }
+/* The button is 36px to hit, the drawn box is smaller. */
+.split-check { position: relative; display: grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0; color: transparent; border: 0; border-radius: 10px; background: none; cursor: pointer; }
+.split-check::before { content: ''; position: absolute; inset: 8px; border: 2px solid color-mix(in srgb, var(--app-ink) 38%, transparent); border-radius: 6px; }
+.split-check .icon { position: relative; color: var(--app-bg); opacity: 0; }
+.split-check[aria-checked=true] .icon { opacity: 1; }
+.split-check[aria-checked=true] { color: var(--app-bg); }
+.split-check[aria-checked=true]::before { border-color: transparent; background: var(--app-ink); }
+.split-song { display: grid; flex: 1; min-width: 0; line-height: 1.35; }
+.split-song :is(strong, small), .split-choices :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.split-song strong { font-size: .92rem; font-weight: 600; }
+.split-song small, .split-time, .split-both { color: var(--text-dim); font-size: .82rem; }
+.split-time { font-variant-numeric: tabular-nums; }
+.split-both { display: grid; flex: none; }
+.split-empty { margin: auto; padding: 2rem 1rem; color: var(--text-dim); text-align: center; }
+
+.split-choices button { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: 46px; padding: 0 .8rem; color: var(--app-ink); font: inherit; font-size: .92rem; text-align: left; border: 0; border-radius: 12px; background: none; cursor: pointer; }
+.split-choices button:hover { background: color-mix(in srgb, var(--app-ink) 9%, transparent); }
+.split-choices strong { font-weight: 600; }
+.split-choices small { flex: none; color: var(--text-dim); }
+
+.split-arrows { display: flex; flex-direction: column; justify-content: center; gap: .6rem; }
+.split-arrows button { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; color: var(--app-bg); border: 0; border-radius: 50%; background: var(--app-ink); cursor: pointer; transition: transform .15s, opacity .15s; }
+.split-arrows button:active { transform: scale(.94); }
+.split-arrows button:disabled { color: var(--app-ink); background: color-mix(in srgb, var(--app-ink) 10%, transparent); opacity: .5; cursor: default; transform: none; }
+.split-arrows .is-back .icon { transform: rotate(180deg); }
+
+.split-badge { position: fixed; top: 0; left: -999px; padding: .5rem .9rem; color: var(--app-bg); font-size: .9rem; font-weight: 600; border-radius: 999px; background: var(--app-ink); }
+
+:is(.split-check, .split-bar button, .split-choices button, .split-arrows button, .split-top .dropdown-trigger):focus-visible { outline: 3px solid var(--cyan); outline-offset: -2px; }
+
+/* Phones: one list above the other, with the arrows between them. */
+@media (max-width: 720px) {
+  .split-page { height: auto; }
+  .split-head { flex-wrap: wrap; }
+  .split-columns { display: flex; flex-direction: column; flex: none; }
+  .split-list, .split-choices { max-height: 46vh; }
+  .split-arrows { flex-direction: row; }
+  .split-arrows .icon { transform: rotate(90deg); }
+  .split-arrows .is-back .icon { transform: rotate(-90deg); }
+  .split-row { cursor: default; }
+}
+@media (prefers-reduced-motion: reduce) { .split-arrows button { transition: none; } }

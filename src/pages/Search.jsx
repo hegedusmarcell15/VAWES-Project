@@ -14,6 +14,12 @@ import { AlbumLink, ArtistLink } from '../components/TrackLinks.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import Icon from '../components/Icon.jsx'
 import { useSongDragProps } from '../drag/SongDrag.jsx'
+import { usePrefs } from '../prefs/PrefsContext.jsx'
+import AiLabel from '../smart/AiLabel.jsx'
+import BlockedLabel from '../smart/BlockedLabel.jsx'
+import LyricResults from '../smart/LyricResults.jsx'
+import { useLyricSearch } from '../smart/useLyricSearch.js'
+import { isLyricQuery } from '../smart/lyricSearch.js'
 
 const RECENT_KEY = 'vawes-recent-searches'
 const PEOPLE = 'people'
@@ -52,6 +58,7 @@ export default function Search() {
   const { current, playing } = usePlayerState()
   const { play } = usePlayerActions()
   const { t, playlistName, language } = useLanguage()
+  const { prefs, isHidden } = usePrefs()
   const term = q.trim()
   const query = norm(debouncedQuery)
   const active = query !== '' || chip !== 'all'
@@ -98,6 +105,7 @@ export default function Search() {
   const results = useMemo(() => {
     if (chip === PEOPLE) return { songs: [], artists: [], albums: [], playlists: [] }
     const songs = catalog.songs.filter((song) => {
+      if (prefs.hideAi && song.is_ai) return false
       if (chip !== 'all') {
         const selected = catalog.playlists.find((playlist) => String(playlist.id) === String(chip))
         if (!(selected?.song_ids ?? []).some((id) => String(id) === String(song.id))) return false
@@ -110,11 +118,19 @@ export default function Search() {
       : []
     const playlists = query ? catalog.playlists.filter((playlist) => matches(playlist.name, query)) : []
     return { songs: songs.slice(0, 10), artists: artists.slice(0, 6), albums: albums.slice(0, 6), playlists: playlists.slice(0, 6) }
-  }, [catalog, chip, query])
+  }, [catalog, chip, prefs.hideAi, query])
+
+  // A longer text may be a line from a song. Only then, and only without other results, are new lyrics looked up.
+  const found = results.songs.length + results.artists.length + results.albums.length + results.playlists.length
+  const longText = isLyricQuery(debouncedQuery)
+  const lyrics = useLyricSearch(debouncedQuery, {
+    enabled: status !== 'loading' && chip === 'all' && query.length >= 4 && (longText || results.songs.length <= 2),
+    lookUp: longText && found === 0,
+  })
 
   if (status === 'loading') return <CatalogSkeleton rows={7} />
 
-  const hasResults = users.length > 0 || Object.values(results).some((group) => group.length > 0)
+  const hasResults = users.length > 0 || lyrics.matches.length > 0 || Object.values(results).some((group) => group.length > 0)
   const usersSection = users.length > 0 && (
     <section className="search-section">
       <h2>{people('group', language)}</h2>
@@ -182,7 +198,12 @@ export default function Search() {
       ) : !hasResults ? (
         chip === PEOPLE && !term
           ? <p className="empty">{people('hint', language)}</p>
-          : <p className="empty">{t('noResults')} <b>{term}</b>. {t('tryAgain')}</p>
+          : (
+            <>
+              <p className="empty">{t('noResults')} <b>{term}</b>. {t('tryAgain')}</p>
+              <LyricResults lyrics={lyrics} query={debouncedQuery} />
+            </>
+          )
       ) : (
         <div className="search-results">
           {chip === PEOPLE && usersSection}
@@ -196,11 +217,17 @@ export default function Search() {
                     return (
                       <tr
                         key={song.id}
-                        className={`row ${current.id === song.id ? 'playing' : ''}`}
+                        className={`row ${current.id === song.id ? 'playing' : ''} ${isHidden(song) ? 'smart-dimmed' : ''}`}
                         {...dragProps(song)}
                         onClick={() => play(song)}
                       >
-                        <td><TrackTitle song={song} active={current.id === song.id} playing={playing} /></td>
+                        <td>
+                          <div className="smart-title">
+                            <TrackTitle song={song} active={current.id === song.id} playing={playing} />
+                            <AiLabel song={song} />
+                            <BlockedLabel song={song} />
+                          </div>
+                        </td>
                         <td className="col-album"><AlbumCell song={song} /></td>
                         <td>{fmt(song.duration_sec)}</td>
                         <td><FavoriteButton song={song} /><TrackMenu song={song} /></td>
@@ -211,6 +238,7 @@ export default function Search() {
               </table>
             </section>
           )}
+          <LyricResults lyrics={lyrics} query={debouncedQuery} />
           {chip !== PEOPLE && usersSection}
           {results.artists.length > 0 && (
             <section className="search-section">

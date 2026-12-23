@@ -13,20 +13,23 @@ import { ArtistLink } from '../components/TrackLinks.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import Icon from '../components/Icon.jsx'
 import { useSongDragProps } from '../drag/SongDrag.jsx'
+import { useSongVisibility } from '../menu/useSongVisibility.js'
 
 export default function Album() {
   const { id } = useParams()
-  const { catalog, status, updatePlaylist } = useCatalog()
+  const { catalog, status, addSongsToPlaylist } = useCatalog()
   const dragProps = useSongDragProps()
+  const { withoutAi, dimTitle, onlyAiText } = useSongVisibility()
   const { current, playing } = usePlayerState()
   const { play, playQueue } = usePlayerActions()
   const { t, playlistName } = useLanguage()
   const [selectedPlaylist, setSelectedPlaylist] = useState('')
   const [notice, setNotice] = useState('')
   const album = catalog.albums.find((item) => String(item.id) === String(id))
-  const tracks = useMemo(() => album
+  const allTracks = useMemo(() => album
     ? catalog.songs.filter((song) => String(song.album_id) === String(album.id))
     : [], [album, catalog.songs])
+  const tracks = withoutAi(allTracks)
   const artist = album
     ? catalog.artists.find((item) => String(item.id) === String(album.artist_id))
     : null
@@ -34,12 +37,14 @@ export default function Album() {
   if (status === 'loading') return <CatalogSkeleton rows={7} />
   if (!album) return <p className="empty">{t('catalogEmpty')}</p>
 
-  const addAlbumToPlaylist = () => {
-    const playlist = catalog.playlists.find((item) => String(item.id) === String(selectedPlaylist))
-    if (!playlist) return
-    const existing = new Set((playlist.song_ids ?? []).map(String))
-    updatePlaylist(playlist.id, { song_ids: [...playlist.song_ids, ...tracks.map((song) => song.id).filter((songId) => !existing.has(String(songId)))] })
-    setNotice(t('addedToPlaylist'))
+  const addAlbumToPlaylist = async () => {
+    try {
+      const added = await addSongsToPlaylist(selectedPlaylist, tracks.map((song) => song.id))
+      // Added songs show their own message, with an Undo button.
+      setNotice(added ? '' : t('playlistAddDuplicate'))
+    } catch (error) {
+      setNotice(error.message)
+    }
   }
   const duration = tracks.reduce((total, song) => total + song.duration_sec, 0) || album.duration_sec
 
@@ -69,13 +74,14 @@ export default function Album() {
       </section>
       <section className="search-section">
         <h2>{t('albumTracks')}</h2>
-        {tracks.length === 0 ? <p className="empty">{t('catalogEmpty')}</p> : (
+        {tracks.length === 0 ? <p className="empty">{allTracks.length ? onlyAiText : t('catalogEmpty')}</p> : (
           <table className="album-tracks">
             <thead><tr><th className="col-index">#</th><th>{t('title')}</th><th>{t('duration')}</th><th /></tr></thead>
             <tbody>{tracks.map((song, index) => (
               <tr
                 key={song.id}
-                className={`row ${current.id === song.id ? 'playing' : ''}`}
+                className={`row ${current.id === song.id ? 'playing' : ''} ${dimTitle(song) ? 'is-dimmed' : ''}`}
+                title={dimTitle(song)}
                 {...dragProps(song)}
                 onClick={() => play(song, tracks)}
               >

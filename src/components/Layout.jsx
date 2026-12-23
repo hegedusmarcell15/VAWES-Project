@@ -3,6 +3,11 @@ import { NavLink, Link, Outlet, useLocation, useNavigate, useNavigationType } fr
 import Cover, { resolveCoverSrc } from './Cover.jsx'
 import Player from './Player.jsx'
 import Toaster from './Toaster.jsx'
+import UndoKeys from './UndoKeys.jsx'
+import SidePanel from '../sidepanel/SidePanel.jsx'
+import SongMenus from '../menu/SongMenus.jsx'
+import QuickSearch from '../quicksearch/QuickSearch.jsx'
+import SmartDialogs from '../smart/SmartDialogs.jsx'
 import FollowAlongBar from './FollowAlongBar.jsx'
 import ShareListeningToggle from './ShareListeningToggle.jsx'
 import CoverBackdrop from './CoverBackdrop.jsx'
@@ -349,6 +354,7 @@ export default function Layout() {
           {status === 'ready' && error && <p className="catalog-offline" role="status">{t('catalogOffline')}</p>}
           <Outlet />
         </main>
+        <SidePanel />
       </div>
       <FollowAlongBar />
       <Player />
@@ -378,6 +384,10 @@ export default function Layout() {
           </section>
         </div>
       )}
+      <SongMenus />
+      <QuickSearch />
+      <SmartDialogs />
+      <UndoKeys />
       <Toaster />
     </div>
     </SongDragProvider>
