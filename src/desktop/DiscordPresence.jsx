@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
+import { useAuth } from '../AuthContext.jsx'
 import { usePlayerState, usePlayerTime } from '../PlayerContext.jsx'
+import { usePrefs } from '../prefs/PrefsContext.jsx'
 import { needsReport, presenceFor } from './presence.js'
 
 // Changing songs passes through short in-between states (new song paused at 0:00,
@@ -19,12 +21,16 @@ function send(report) {
 export default function DiscordPresence() {
   const { current, playing, duration, speed } = usePlayerState()
   const { elapsed } = usePlayerTime()
+  const { offRecord } = usePrefs()
+  const { user } = useAuth()
+  const userId = user && user.shareListening !== false ? user.id : null
   const last = useRef({ sent: undefined, at: 0 })
   const latest = useRef({ report: null, at: 0 })
   const timer = useRef(0)
 
   useEffect(() => {
-    const next = presenceFor(current, { playing, elapsed, duration, speed })
+    // Off the record: nobody sees it on Discord either.
+    const next = presenceFor(offRecord ? null : current, { playing, elapsed, duration, speed, userId })
     const now = Date.now()
     latest.current = { report: next, at: now }
     const { sent, at } = last.current
@@ -40,7 +46,7 @@ export default function DiscordPresence() {
       last.current = { sent: settled, at: Date.now() }
       send(settled)
     }, SETTLE_MS)
-  }, [current, playing, elapsed, duration, speed])
+  }, [current, playing, elapsed, duration, speed, offRecord, userId])
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
 

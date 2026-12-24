@@ -247,7 +247,9 @@ export function PlayerProvider({ children }) {
     queueRef.current = next
     setQueueState(next)
   }, [])
-  const loudness = () => volumeRef.current * (duckedRef.current ? DUCKED : 1)
+  // Lower than 1 while somebody talks (auto quiet, desktop app only).
+  const quietRef = useRef({ level: 1, timer: 0 })
+  const loudness = () => volumeRef.current * (duckedRef.current ? DUCKED : 1) * quietRef.current.level
   const trimOf = (song) => (lockedRef.current ? null : prefsRef.current.trims[String(song?.id)]) ?? { start: 0, end: 0 }
 
   // Speed and pitch of one deck: from the remix, or else the normal speed setting.
@@ -684,7 +686,7 @@ export function PlayerProvider({ children }) {
     setDucked(false)
     if (nextVolume > 0) setMuted(false)
     if (audioRef.current) {
-      audioRef.current.volume = nextVolume
+      audioRef.current.volume = loudness()
       audioRef.current.muted = nextVolume === 0
     }
   }, [])
@@ -1092,6 +1094,18 @@ export function PlayerProvider({ children }) {
     if (value) setRemix(null)
   }, [setRemix])
   const toggleDuck = useCallback(() => setDucked((value) => !value), [])
+  /** Moves the music softly to this part of its volume: down fast, back up slowly. */
+  const setQuiet = useCallback((target) => {
+    const quiet = quietRef.current
+    window.clearInterval(quiet.timer)
+    const step = target < quiet.level ? 0.12 : 0.04
+    quiet.timer = window.setInterval(() => {
+      const left = target - quiet.level
+      quiet.level = Math.abs(left) <= step ? target : quiet.level + Math.sign(left) * step
+      if (audioRef.current) audioRef.current.volume = loudness()
+      if (quiet.level === target) window.clearInterval(quiet.timer)
+    }, 40)
+  }, [])
 
   const state = useMemo(() => ({
     current, playing, duration, volume, muted, status, shuffle, repeat, queue,
@@ -1100,11 +1114,11 @@ export function PlayerProvider({ children }) {
   const time = useMemo(() => ({ elapsed, sleepRemaining }), [elapsed, sleepRemaining])
   const actions = useMemo(() => ({
     play, playQueue, playAt, toggle, seek, getPosition, next, prev, changeVolume, toggleMute,
-    toggleShuffle, takeOver, getSnapshot, playManyNext, addManyToQueue, setUpcoming, toggleDuck, setRemix,
+    toggleShuffle, takeOver, getSnapshot, playManyNext, addManyToQueue, setUpcoming, toggleDuck, setQuiet, setRemix,
     cycleRepeat, setSpeed, setSleepTimer, setResume, clearRecent,
     playNext, addToQueue, removeFromQueue, clearUpcoming, shuffleUpcoming, reorderQueue, jumpTo,
     setCrossfade, setAutoplay, setEq, setAutoAdvanceLocked,
-  }), [next, play, playQueue, playAt, prev, seek, getPosition, toggle, changeVolume, toggleMute, cycleRepeat, setSpeed, setSleepTimer, setResume, clearRecent, playNext, addToQueue, removeFromQueue, clearUpcoming, shuffleUpcoming, reorderQueue, jumpTo, setCrossfade, setAutoplay, setEq, setAutoAdvanceLocked, toggleShuffle, takeOver, getSnapshot, playManyNext, addManyToQueue, setUpcoming, toggleDuck, setRemix])
+  }), [next, play, playQueue, playAt, prev, seek, getPosition, toggle, changeVolume, toggleMute, cycleRepeat, setSpeed, setSleepTimer, setResume, clearRecent, playNext, addToQueue, removeFromQueue, clearUpcoming, shuffleUpcoming, reorderQueue, jumpTo, setCrossfade, setAutoplay, setEq, setAutoAdvanceLocked, toggleShuffle, takeOver, getSnapshot, playManyNext, addManyToQueue, setUpcoming, toggleDuck, setQuiet, setRemix])
   return (
     <StateCtx.Provider value={state}>
       <ActionsCtx.Provider value={actions}>

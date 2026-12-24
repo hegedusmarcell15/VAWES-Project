@@ -161,3 +161,15 @@
   .lib-meta { font-size: .76rem; }
 }
 @media (prefers-reduced-motion: reduce) { .lib-item, .lib-dialog, .lib-play { animation: none !important; transition: none !important; } }
+
+/* ---- Every playlist in the sidebar. Only this part scrolls; the account stays at the bottom. ---- */
+.side-lists-head { display: flex; flex: none; align-items: center; justify-content: space-between; margin: 1.1rem 0 .3rem; }
+.side-lists-head .label { margin: 0; }
+.side-lists-head button { display: grid; place-items: center; width: 32px; height: 32px; color: var(--text-dim); border: 0; border-radius: 10px; background: none; cursor: pointer; }
+.side-lists-head button:hover { color: var(--app-ink); background: color-mix(in srgb, var(--app-ink) 12%, transparent); }
+.side-lists-head button:focus-visible { outline: 3px solid var(--cyan); }
+.side-lists { flex: 1 1 auto; min-height: 5.5rem; margin: 0 -.4rem; padding: 0 .4rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.side-lists .pl-item { margin: 0 -.4rem; padding: .42rem .6rem; }
+.side-lists .pl-item span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-lists .pl-item.active { color: var(--app-ink); font-weight: 600; background: color-mix(in srgb, var(--app-ink) 14%, transparent); }
+.sidebar .side-lists ~ .language-picker { margin-top: .8rem; padding-top: .8rem; }

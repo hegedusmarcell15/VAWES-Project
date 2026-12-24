@@ -4,7 +4,7 @@ import Icon from '../components/Icon.jsx'
 
 /**
  * The options of one playlist, opened by its "..." button or a right click.
- * `items` is a list of { icon, label, run, danger }. `at` is where to open it.
+ * `items` is a list of { icon, label, run, danger }; the icon is a name or an element. `at` is where to open it.
  */
 export default function PlaylistMenu({ title, items, at, onClose }) {
   const menuRef = useRef(null)
@@ -61,7 +61,7 @@ export default function PlaylistMenu({ title, items, at, onClose }) {
           role="menuitem"
           onClick={() => { onClose(); item.run() }}
         >
-          <Icon name={item.icon} size={16} /><span>{item.label}</span>
+          {typeof item.icon === 'string' ? <Icon name={item.icon} size={16} /> : item.icon}<span>{item.label}</span>
         </button>
       ))}
     </div>,

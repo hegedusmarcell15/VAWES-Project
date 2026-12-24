@@ -53,6 +53,12 @@ export function coversOf(playlist, songs) {
   return covers.length >= 4 ? covers.slice(0, 4) : covers.slice(0, 1)
 }
 
+/** The picture of an album or an artist: its own, or else the cover of one of its `songs`. */
+export function coverOf(item, songs) {
+  const cover = item.cover_url ?? songs.find((song) => song.cover_url)?.cover_url
+  return cover ? [cover] : []
+}
+
 /** True when the player's queue holds exactly this playlist, in any order. */
 export function isQueued(songs, queue) {
   if (!songs.length || songs.length !== queue.length) return false

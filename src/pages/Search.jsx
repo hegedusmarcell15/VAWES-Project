@@ -1,36 +1,39 @@
-import { Link, useSearchParams } from 'react-router-dom'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { apiGet } from '../api/client.js'
-import { resolveCoverSrc } from '../components/Cover.jsx'
-import { fmt, norm } from '../catalogUtils.js'
-import { usePlayerActions, usePlayerState } from '../PlayerContext.jsx'
 import { useCatalog } from '../CatalogContext.jsx'
-import Cover from '../components/Cover.jsx'
+import { norm } from '../catalogUtils.js'
 import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
-import FavoriteButton from '../components/FavoriteButton.jsx'
-import TrackMenu from '../components/TrackMenu.jsx'
-import TrackTitle, { AlbumCell } from '../components/TrackTitle.jsx'
+import { resolveCoverSrc } from '../components/Cover.jsx'
+import SearchField from '../components/SearchField.jsx'
+import SongTable from '../components/SongTable.jsx'
 import { AlbumLink, ArtistLink } from '../components/TrackLinks.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
-import Icon from '../components/Icon.jsx'
-import { useSongDragProps } from '../drag/SongDrag.jsx'
-import { usePrefs } from '../prefs/PrefsContext.jsx'
-import AiLabel from '../smart/AiLabel.jsx'
+import { coverOf, coversOf, songsOf } from '../library/libraryUtils.js'
+import PlaylistArt from '../library/PlaylistArt.jsx'
+import { useSongVisibility } from '../menu/useSongVisibility.js'
+import { usePlayerActions } from '../PlayerContext.jsx'
+import { searchSongs } from '../playlist/suggest.js'
 import BlockedLabel from '../smart/BlockedLabel.jsx'
 import LyricResults from '../smart/LyricResults.jsx'
-import { useLyricSearch } from '../smart/useLyricSearch.js'
 import { isLyricQuery } from '../smart/lyricSearch.js'
+import { useLyricSearch } from '../smart/useLyricSearch.js'
+import { useText } from '../text.js'
+import '../library/library.css'
+import '../playlist/playlist.css'
 
-const RECENT_KEY = 'vawes-recent-searches'
-const PEOPLE = 'people'
-const PEOPLE_TEXT = {
-  chip: { hu: 'Felhasználók', en: 'Users', zh: '用户' },
-  group: { hu: 'Felhasználók', en: 'Users', zh: '用户' },
-  followers: { hu: 'követő', en: 'followers', zh: '粉丝' },
+const TEXT = {
+  users: { hu: 'Felhasználók', en: 'Users', zh: '用户' },
+  followers: { hu: (count) => `${count} követő`, en: (count) => `${count} followers`, zh: (count) => `${count} 位粉丝` },
   following: { hu: 'Követed', en: 'Following', zh: '已关注' },
   hint: { hu: 'Írd be valakinek a nevét.', en: 'Type someone’s name.', zh: '输入用户名进行搜索。' },
+  all: { hu: (count) => `Mind a ${count} szám`, en: (count) => `All ${count} songs`, zh: (count) => `全部 ${count} 首歌曲` },
+  less: { hu: 'Kevesebb', en: 'Show less', zh: '收起' },
 }
-const people = (key, language) => PEOPLE_TEXT[key]?.[language] ?? PEOPLE_TEXT[key].en
+
+const RECENT_KEY = 'vawes-recent-searches'
+const FIRST_SONGS = 8
+const CARDS = 6
 
 function readRecentSearches() {
   try {
@@ -41,113 +44,122 @@ function readRecentSearches() {
   }
 }
 
-function matches(value, query) {
-  return norm(value).includes(query)
+/** One group of results, with its title. Nothing at all when it's empty. */
+function Cards({ title, items, children }) {
+  if (!items.length) return null
+  return (
+    <section className="search-section">
+      <h2>{title}</h2>
+      <div className="pp-cards">{items.map(children)}</div>
+    </section>
+  )
 }
 
 export default function Search() {
   const { catalog, status } = useCatalog()
-  const dragProps = useSongDragProps()
-  const [q, setQ] = useState('')
-  const [debouncedQuery, setDebouncedQuery] = useState('')
+  const { withoutAi } = useSongVisibility()
+  const { play } = usePlayerActions()
+  const { t } = useLanguage()
+  const say = useText(TEXT)
   const [searchParams] = useSearchParams()
-  const [chip, setChip] = useState(() => (searchParams.get('people') ? PEOPLE : 'all'))
+  const [typed, setTyped] = useState('')
+  const [text, setText] = useState('') // what is typed, once the typing stops
+  const [onlyUsers, setOnlyUsers] = useState(Boolean(searchParams.get('people')))
+  const [showAll, setShowAll] = useState(false)
   const [recent, setRecent] = useState(readRecentSearches)
   const [users, setUsers] = useState([])
-  const searchInputRef = useRef(null)
-  const { current, playing } = usePlayerState()
-  const { play } = usePlayerActions()
-  const { t, playlistName, language } = useLanguage()
-  const { prefs, isHidden } = usePrefs()
-  const term = q.trim()
-  const query = norm(debouncedQuery)
-  const active = query !== '' || chip !== 'all'
-  const chips = [
-    { id: 'all', name: t('all') },
-    { id: PEOPLE, name: people('chip', language) },
-    ...catalog.playlists.slice(0, 4).map((p) => ({ ...p, name: playlistName(p.id) })),
-  ]
-
-  // Users come from the API (the catalog only holds music).
-  useEffect(() => {
-    // The Users chip lists everyone (newest search first); "All" adds a few matching users to results.
-    const wantUsers = chip === PEOPLE || (chip === 'all' && debouncedQuery !== '')
-    if (!wantUsers) {
-      setUsers([])
-      return undefined
-    }
-    const controller = new AbortController()
-    const size = chip === PEOPLE ? 30 : 6
-    apiGet(`profiles?search=${encodeURIComponent(debouncedQuery)}&pageSize=${size}`, { signal: controller.signal })
-      .then((data) => setUsers(data.items ?? []))
-      .catch(() => { if (!controller.signal.aborted) setUsers([]) })
-    return () => controller.abort()
-  }, [chip, debouncedQuery])
+  const inputRef = useRef(null)
+  const query = norm(text)
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedQuery(q.trim()), 250)
+    const timer = window.setTimeout(() => { setText(typed.trim()); setShowAll(false) }, 200)
     return () => window.clearTimeout(timer)
-  }, [q])
+  }, [typed])
 
   useEffect(() => {
-    const focusSearch = () => searchInputRef.current?.focus()
+    const focusSearch = () => inputRef.current?.focus()
     window.addEventListener('vawes-focus-search-input', focusSearch)
     return () => window.removeEventListener('vawes-focus-search-input', focusSearch)
   }, [])
 
+  // Remember a search after two quiet seconds, so half-typed words don't end up in the list.
   useEffect(() => {
-    if (!query || query !== norm(term)) return
-    const next = [term, ...recent.filter((item) => norm(item) !== query)].slice(0, 8)
-    setRecent(next)
-    localStorage.setItem(RECENT_KEY, JSON.stringify(next))
-  }, [query, term])
+    if (text.length < 2 || onlyUsers) return undefined
+    const timer = window.setTimeout(() => {
+      setRecent((current) => {
+        const next = [text, ...current.filter((item) => norm(item) !== norm(text))].slice(0, 8)
+        localStorage.setItem(RECENT_KEY, JSON.stringify(next))
+        return next
+      })
+    }, 2000)
+    return () => window.clearTimeout(timer)
+  }, [text, onlyUsers])
 
+  // Users come from the server, the catalog only holds music.
+  useEffect(() => {
+    if (!onlyUsers && !text) {
+      setUsers([])
+      return undefined
+    }
+    const controller = new AbortController()
+    apiGet(`profiles?search=${encodeURIComponent(text)}&pageSize=${onlyUsers ? 30 : CARDS}`, { signal: controller.signal })
+      .then((data) => setUsers(data.items ?? []))
+      .catch(() => { if (!controller.signal.aborted) setUsers([]) })
+    return () => controller.abort()
+  }, [text, onlyUsers])
+
+  const songsById = useMemo(() => new Map(catalog.songs.map((song) => [String(song.id), song])), [catalog.songs])
   const results = useMemo(() => {
-    if (chip === PEOPLE) return { songs: [], artists: [], albums: [], playlists: [] }
-    const songs = catalog.songs.filter((song) => {
-      if (prefs.hideAi && song.is_ai) return false
-      if (chip !== 'all') {
-        const selected = catalog.playlists.find((playlist) => String(playlist.id) === String(chip))
-        if (!(selected?.song_ids ?? []).some((id) => String(id) === String(song.id))) return false
-      }
-      return !query || [song.title, song.artist, song.album].some((field) => matches(field, query))
-    })
-    const artists = query ? catalog.artists.filter((artist) => matches(artist.name, query)) : []
-    const albums = query
-      ? catalog.albums.filter((album) => [album.title, album.artist].some((field) => matches(field, query)))
-      : []
-    const playlists = query ? catalog.playlists.filter((playlist) => matches(playlist.name, query)) : []
-    return { songs: songs.slice(0, 10), artists: artists.slice(0, 6), albums: albums.slice(0, 6), playlists: playlists.slice(0, 6) }
-  }, [catalog, chip, prefs.hideAi, query])
+    if (onlyUsers || !query) return { songs: [], artists: [], albums: [], playlists: [] }
+    const has = (value) => norm(value ?? '').includes(query)
+    return {
+      songs: searchSongs(withoutAi(catalog.songs), text, 100),
+      artists: catalog.artists.filter((artist) => has(artist.name)).slice(0, CARDS),
+      albums: catalog.albums.filter((album) => has(album.title) || has(album.artist)).slice(0, CARDS),
+      playlists: catalog.playlists.filter((playlist) => has(playlist.name)).slice(0, CARDS),
+    }
+  }, [catalog, onlyUsers, query, text, withoutAi])
 
   // A longer text may be a line from a song. Only then, and only without other results, are new lyrics looked up.
   const found = results.songs.length + results.artists.length + results.albums.length + results.playlists.length
-  const longText = isLyricQuery(debouncedQuery)
-  const lyrics = useLyricSearch(debouncedQuery, {
-    enabled: status !== 'loading' && chip === 'all' && query.length >= 4 && (longText || results.songs.length <= 2),
+  const longText = isLyricQuery(text)
+  const lyrics = useLyricSearch(text, {
+    enabled: status !== 'loading' && !onlyUsers && query.length >= 4 && (longText || results.songs.length <= 2),
     lookUp: longText && found === 0,
   })
 
   if (status === 'loading') return <CatalogSkeleton rows={7} />
 
-  const hasResults = users.length > 0 || lyrics.matches.length > 0 || Object.values(results).some((group) => group.length > 0)
-  const usersSection = users.length > 0 && (
-    <section className="search-section">
-      <h2>{people('group', language)}</h2>
-      <div className="entity-grid user-results">
-        {users.map((person) => (
-          <Link key={person.id} className="entity-card glass user-result" to={`/u/${person.id}`}>
-            <span className="user-result-avatar">
-              {person.avatarUrl
-                ? <img src={resolveCoverSrc(person.avatarUrl)} alt="" loading="lazy" referrerPolicy="no-referrer" />
-                : <span aria-hidden="true">{(person.username ?? '?').trim().charAt(0).toUpperCase()}</span>}
-            </span>
-            <strong>{person.username}</strong>
-            <small>{person.isFollowing ? people('following', language) : `${person.followers} ${people('followers', language)}`}</small>
-          </Link>
-        ))}
-      </div>
-    </section>
+  const nothing = found === 0 && users.length === 0 && lyrics.matches.length === 0
+
+  const artistCard = (artist) => (
+    <ArtistLink key={artist.id} id={artist.id}>
+      <PlaylistArt color="violet" covers={coverOf(artist, catalog.songs.filter((song) => song.artist === artist.name))} className="is-round" />
+      <strong>{artist.name}</strong>
+    </ArtistLink>
+  )
+  const albumCard = (album) => (
+    <AlbumLink key={album.id} id={album.id}>
+      <PlaylistArt color="violet" covers={coverOf(album, catalog.songs.filter((song) => song.album_id === album.id))} />
+      <strong>{album.title}</strong><small>{album.artist}</small>
+    </AlbumLink>
+  )
+  const playlistCard = (playlist) => (
+    <Link key={playlist.id} to={`/lista/${encodeURIComponent(playlist.id)}`}>
+      <PlaylistArt color={playlist.color} covers={coversOf(playlist, songsOf(playlist, songsById))} />
+      <strong>{playlist.name}</strong><small>{t('tracks', playlist.tracks, playlist.minutes)}</small>
+    </Link>
+  )
+  const userCard = (person) => (
+    <Link key={person.id} to={`/u/${person.id}`}>
+      <span className="user-result-avatar">
+        {person.avatarUrl
+          ? <img src={resolveCoverSrc(person.avatarUrl)} alt="" loading="lazy" referrerPolicy="no-referrer" />
+          : <span aria-hidden="true">{(person.username ?? '?').trim().charAt(0).toUpperCase()}</span>}
+      </span>
+      <strong>{person.username}</strong>
+      <small>{person.isFollowing ? say('following') : say('followers', person.followers)}</small>
+    </Link>
   )
   const clearRecent = () => {
     setRecent([])
@@ -155,136 +167,65 @@ export default function Search() {
   }
 
   return (
-    <>
+    <div className="pp-page">
       {/* Phone layout: big page title like the other tabs. */}
       <div className="page-head m-only"><h1>{t('search')}</h1></div>
-      <div className={`search-box ${term ? 'has-text' : ''}`}>
-        <button className="ico" type="button" aria-label={t('search')} onClick={() => searchInputRef.current?.focus()}><Icon name="search" size={18} /></button>
-        <input ref={searchInputRef} type="search" value={q} onChange={(event) => setQ(event.target.value)} autoComplete="off"
-          placeholder={t('searchPlaceholder')} aria-label={t('search')} />
-        {term && <button className="clear" aria-label={t('clear')} onClick={() => setQ('')}><Icon name="close" size={15} /></button>}
+      <div className="lib-bar pp-search">
+        <SearchField value={typed} onChange={setTyped} label={t('searchPlaceholder')} inputRef={inputRef} />
+        <div className="lib-switch">
+          <button type="button" aria-pressed={!onlyUsers} onClick={() => setOnlyUsers(false)}>{t('all')}</button>
+          <button type="button" aria-pressed={onlyUsers} onClick={() => setOnlyUsers(true)}>{say('users')}</button>
+        </div>
       </div>
 
-      <div className="chips">
-        {chips.map((item) => (
-          <button key={item.id} className={`chip ${chip === item.id ? 'on' : ''}`} onClick={() => setChip(item.id)}>{item.name}</button>
-        ))}
-      </div>
-
-      {!active ? (
+      {!text && !onlyUsers && (
         <>
           {recent.length > 0 && (
             <section className="search-section">
               <div className="section-heading">
                 <h2>{t('recentSearches')}</h2>
-                <button className="text-button" type="button" onClick={clearRecent}>{t('clearRecent')}</button>
+                <button className="pa-all" type="button" onClick={clearRecent}>{t('clearRecent')}</button>
               </div>
               <div className="recent-searches">
-                {recent.map((item) => <button className="chip" key={item} type="button" onClick={() => setQ(item)}>{item}</button>)}
+                {recent.map((item) => <button className="chip" key={item} type="button" onClick={() => setTyped(item)}>{item}</button>)}
               </div>
             </section>
           )}
-          <section className="search-section">
-            <h2>{t('browseMoods')}</h2>
-            <div className="tiles">
-              {catalog.playlists.slice(0, 12).map((playlist) => (
-                <button key={playlist.id} className="tile" style={{ '--c': `var(--${playlist.color})` }} onClick={() => setChip(playlist.id)}>
-                  {playlistName(playlist.id)}
-                </button>
-              ))}
-            </div>
-          </section>
+          <Cards title={t('artistsGroup')} items={catalog.artists.slice(0, 12)}>{artistCard}</Cards>
+          <Cards title={t('albumsGroup')} items={catalog.albums.slice(-12).reverse()}>{albumCard}</Cards>
+          <Cards title={t('playlistsGroup')} items={catalog.playlists.slice(0, 12)}>{playlistCard}</Cards>
         </>
-      ) : !hasResults ? (
-        chip === PEOPLE && !term
-          ? <p className="empty">{people('hint', language)}</p>
-          : (
-            <>
-              <p className="empty">{t('noResults')} <b>{term}</b>. {t('tryAgain')}</p>
-              <LyricResults lyrics={lyrics} query={debouncedQuery} />
-            </>
-          )
-      ) : (
-        <div className="search-results">
-          {chip === PEOPLE && usersSection}
+      )}
+
+      {onlyUsers && (users.length > 0
+        ? <Cards title={say('users')} items={users}>{userCard}</Cards>
+        : <p className="empty">{text ? <>{t('noResults')} <b>{text}</b>. {t('tryAgain')}</> : say('hint')}</p>)}
+
+      {text && !onlyUsers && (
+        <>
+          {nothing && <p className="empty">{t('noResults')} <b>{text}</b>. {t('tryAgain')}</p>}
           {results.songs.length > 0 && (
             <section className="search-section">
-              <h2>{t('songsGroup')}</h2>
-              <table>
-                <thead><tr><th>{t('title')}</th><th className="col-album">{t('album')}</th><th>{t('duration')}</th><th /></tr></thead>
-                <tbody>
-                  {results.songs.map((song) => {
-                    return (
-                      <tr
-                        key={song.id}
-                        className={`row ${current.id === song.id ? 'playing' : ''} ${isHidden(song) ? 'smart-dimmed' : ''}`}
-                        {...dragProps(song)}
-                        onClick={() => play(song)}
-                      >
-                        <td>
-                          <div className="smart-title">
-                            <TrackTitle song={song} active={current.id === song.id} playing={playing} />
-                            <AiLabel song={song} />
-                            <BlockedLabel song={song} />
-                          </div>
-                        </td>
-                        <td className="col-album"><AlbumCell song={song} /></td>
-                        <td>{fmt(song.duration_sec)}</td>
-                        <td><FavoriteButton song={song} /><TrackMenu song={song} /></td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </section>
-          )}
-          <LyricResults lyrics={lyrics} query={debouncedQuery} />
-          {chip !== PEOPLE && usersSection}
-          {results.artists.length > 0 && (
-            <section className="search-section">
-              <h2>{t('artistsGroup')}</h2>
-              <div className="entity-grid">
-                {results.artists.map((artist) => (
-                  <ArtistLink key={artist.id} id={artist.id}>
-                    <span className="entity-card glass">
-                      <Cover color="violet" size="big" image={artist.cover_url} />
-                      <strong>{artist.name}</strong><small>{t('artist')}</small>
-                    </span>
-                  </ArtistLink>
-                ))}
+              <div className="section-heading">
+                <h2>{t('songsGroup')}</h2>
+                {results.songs.length > FIRST_SONGS && (
+                  <button className="pa-all" type="button" onClick={() => setShowAll(!showAll)}>{showAll ? say('less') : say('all', results.songs.length)}</button>
+                )}
               </div>
+              <SongTable
+                songs={showAll ? results.songs : results.songs.slice(0, FIRST_SONGS)}
+                onPlay={(song) => play(song)}
+                label={(song) => <BlockedLabel song={song} />}
+              />
             </section>
           )}
-          {results.albums.length > 0 && (
-            <section className="search-section">
-              <h2>{t('albumsGroup')}</h2>
-              <div className="entity-grid">
-                {results.albums.map((album) => (
-                  <AlbumLink key={album.id} id={album.id}>
-                    <span className="entity-card glass">
-                      <Cover color="violet" size="big" image={album.cover_url} />
-                      <strong>{album.title}</strong><small>{album.artist}</small>
-                    </span>
-                  </AlbumLink>
-                ))}
-              </div>
-            </section>
-          )}
-          {results.playlists.length > 0 && (
-            <section className="search-section">
-              <h2>{t('playlistsGroup')}</h2>
-              <div className="entity-grid">
-                {results.playlists.map((playlist) => (
-                  <Link key={playlist.id} className="entity-card glass" to={`/lista/${encodeURIComponent(playlist.id)}`}>
-                    <Cover color={playlist.color} size="big" image={playlist.cover_url} />
-                    <strong>{playlistName(playlist.id)}</strong><small>{t('tracks', playlist.tracks, playlist.minutes)}</small>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
-        </div>
+          <LyricResults lyrics={lyrics} query={text} />
+          <Cards title={t('artistsGroup')} items={results.artists}>{artistCard}</Cards>
+          <Cards title={t('albumsGroup')} items={results.albums}>{albumCard}</Cards>
+          <Cards title={t('playlistsGroup')} items={results.playlists}>{playlistCard}</Cards>
+          <Cards title={say('users')} items={users}>{userCard}</Cards>
+        </>
       )}
-    </>
+    </div>
   )
 }

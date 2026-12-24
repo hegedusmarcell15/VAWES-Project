@@ -3,6 +3,7 @@ import { useAuth } from '../AuthContext.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import { apiGet } from '../api/client.js'
 import { toast } from '../toast.js'
+import { SettingRow, Switch } from './SettingRow.jsx'
 
 const TEXT = {
   title: { hu: 'Mutasd, mit hallgatok', en: 'Share what I’m listening to', zh: '分享我正在听的内容' },
@@ -36,13 +37,8 @@ export default function ShareListeningToggle() {
   }
 
   return (
-    <label className="visibility-toggle share-listening-toggle">
-      <input type="checkbox" role="switch" checked={sharing} disabled={busy} onChange={onChange} />
-      <span className="visibility-switch" aria-hidden="true" />
-      <span className="visibility-copy">
-        <strong>{say('title', language)}</strong>
-        <small>{sharing ? say('on', language) : say('off', language)}</small>
-      </span>
-    </label>
+    <SettingRow title={say('title', language)} text={say(sharing ? 'on' : 'off', language)}>
+      <Switch label={say('title', language)} on={sharing} onClick={() => { if (!busy) void onChange() }} />
+    </SettingRow>
   )
 }

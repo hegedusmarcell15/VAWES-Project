@@ -6,12 +6,69 @@
 //   - MAJOR (1.x -> 2.0): a huge change, like a redesign. Add a release entry at the top.
 // Keep APP_VERSION in sync with "version" in package.json.
 
-export const APP_VERSION = '2.0.0'
+export const APP_VERSION = '2.2.0'
 
 const L = (hu, en, zh) => ({ hu, en, zh })
 
 /** Newest first. Each entry is one feature release; users see the newest one once. */
 export const RELEASES = [
+  {
+    version: '2.2.0',
+    date: '2026-12-24',
+    title: L('VAWES 2.2', 'VAWES 2.2', 'VAWES 2.2'),
+    intro: L(
+      'Egyszerűbb listakészítés, és rendbe tettük az oldalakat.',
+      'Making playlists is simpler, and every page got a clean-up.',
+      '制作歌单更简单，各个页面也焕然一新。',
+    ),
+    features: [
+      {
+        icon: 'plus',
+        title: L('Listakészítés egy helyen', 'Make a playlist in one place', '一处完成歌单制作'),
+        text: L(
+          'Keress rá egy dalra, és a plusszal már a listádban is van. Ajánlunk is hozzá illő számokat.',
+          'Search for a song and press plus to add it. We also suggest songs that fit.',
+          '搜索歌曲，点加号即可加入，还会推荐合适的歌曲。',
+        ),
+      },
+      {
+        icon: 'edit',
+        title: L('Nincs többé szerkesztés mód', 'No more edit mode', '不再需要编辑模式'),
+        text: L(
+          'Húzd a számokat a helyükre, írd át a nevet, vagy vegyél ki egy dalt. Minden azonnal mentődik, és visszavonható.',
+          'Drag songs into place, rename, or remove a song. Everything saves at once and can be undone.',
+          '直接拖动歌曲、重命名或移除歌曲，立即保存，并可撤销。',
+        ),
+      },
+      {
+        icon: 'library',
+        title: L('Minden listád oldalt', 'All your playlists on the side', '所有歌单都在侧边栏'),
+        text: L(
+          'Elöl a rögzítettek, és rájuk is húzhatsz számokat.',
+          'Pinned ones come first, and you can drop songs on them.',
+          '置顶歌单排在最前，也可以把歌曲拖到上面。',
+        ),
+      },
+      {
+        icon: 'search',
+        title: L('Áttekinthetőbb keresés', 'Clearer search', '更清晰的搜索'),
+        text: L(
+          'Előadók, albumok és listák már gépelés előtt is, a kedvenceidben és a listáidban pedig külön kereső van.',
+          'Artists, albums and playlists before you even type, plus a search inside your favorites and playlists.',
+          '输入前即可浏览歌手、专辑和歌单，收藏和歌单内也能搜索。',
+        ),
+      },
+      {
+        icon: 'users',
+        title: L('Hallgassátok együtt egy linkkel', 'Listen together with a link', '通过链接一起听'),
+        text: L(
+          'Az asztali appból a Discord-profilodra kerül egy gomb, amellyel a barátaid csatlakozhatnak hozzád.',
+          'The desktop app puts a button on your Discord profile that lets friends join you.',
+          '桌面应用会在你的 Discord 资料上显示按钮，好友可以加入你。',
+        ),
+      },
+    ],
+  },
   {
     version: '2.0.0',
     date: '2026-12-24',

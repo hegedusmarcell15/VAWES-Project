@@ -11,7 +11,8 @@ export function publicCover(cover) {
   return /^https:\/\//i.test(cover) ? cover : null
 }
 
-export function presenceFor(song, { playing, elapsed, duration, speed }) {
+/** `userId`: whose listening friends can join from Discord, or null for nobody. */
+export function presenceFor(song, { playing, elapsed, duration, speed, userId = null }) {
   if (!song?.title) return null
   const albumUrl = song.album_id != null ? `${site}/album/${encodeURIComponent(song.album_id)}` : null
   const artistUrl = song.artist_id != null ? `${site}/eloado/${encodeURIComponent(song.artist_id)}` : null
@@ -23,6 +24,7 @@ export function presenceFor(song, { playing, elapsed, duration, speed }) {
     songUrl: albumUrl,
     albumUrl,
     artistUrl,
+    joinUrl: userId == null ? null : `${site}/egyutt/${encodeURIComponent(userId)}`,
     // Whole seconds: the file's exact length arrives a moment after the song starts.
     durationSec: Math.round(Number(duration || song.duration_sec || 0)),
     positionSec: Number(elapsed || 0),

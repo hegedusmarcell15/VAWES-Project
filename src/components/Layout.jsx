@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Link, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
-import Cover, { resolveCoverSrc } from './Cover.jsx'
+import { resolveCoverSrc } from './Cover.jsx'
 import Player from './Player.jsx'
 import Toaster from './Toaster.jsx'
 import UndoKeys from './UndoKeys.jsx'
@@ -9,7 +9,6 @@ import SongMenus from '../menu/SongMenus.jsx'
 import QuickSearch from '../quicksearch/QuickSearch.jsx'
 import SmartDialogs from '../smart/SmartDialogs.jsx'
 import FollowAlongBar from './FollowAlongBar.jsx'
-import ShareListeningToggle from './ShareListeningToggle.jsx'
 import CoverBackdrop from './CoverBackdrop.jsx'
 import ChristmasScene from '../christmas/ChristmasScene.jsx'
 import SettingsModal from './SettingsModal.jsx'
@@ -20,28 +19,26 @@ import { useAuth } from '../AuthContext.jsx'
 import { useTheme } from '../ThemeContext.jsx'
 import { isAllowedAdmin } from '../adminAccess.js'
 import { toast } from '../toast.js'
-import { clearProfileImage, imageProblem, shrinkImage, uploadProfileImage } from '../api/profile.js'
-import { SongDragProvider, useDropTarget } from '../drag/SongDrag.jsx'
+import { uploadProfileImage } from '../api/profile.js'
+import { SongDragProvider } from '../drag/SongDrag.jsx'
+import SidebarPlaylists from '../library/SidebarPlaylists.jsx'
 
 export default function Layout() {
-  const { catalog, status, error } = useCatalog()
+  const { status, error } = useCatalog()
   const { user, logout, refreshUser } = useAuth()
-  const { language, setLanguage, t, playlistName } = useLanguage()
+  const { language, setLanguage, t } = useLanguage()
   const { christmas } = useTheme()
   const navigate = useNavigate()
   const location = useLocation()
   const navigationType = useNavigationType()
   const [languageOpen, setLanguageOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
-  const [profileSettingsOpen, setProfileSettingsOpen] = useState(false)
   // The photo now lives on the server (shared with the public profile page).
   // `legacyAvatar` is the old browser-only copy, kept only until it is migrated.
   const [legacyAvatar, setLegacyAvatar] = useState(() => localStorage.getItem('vawes-avatar') ?? '')
-  const [avatarBusy, setAvatarBusy] = useState(false)
   const avatar = user?.avatarUrl ? resolveCoverSrc(user.avatarUrl) : (user ? legacyAvatar : '')
-  const [avatarError, setAvatarError] = useState('')
   const [profileError, setProfileError] = useState('')
-  // The open settings tab: 'appearance', 'playback' or 'shortcuts'. Empty means closed.
+  // The open settings tab: 'appearance', 'playback', 'shortcuts', 'games' or 'app'. Empty means closed.
   const [settingsTab, setSettingsTab] = useState('')
   const [online, setOnline] = useState(() => navigator.onLine !== false)
   const languageRef = useRef(null)
@@ -51,43 +48,6 @@ export default function Layout() {
   const isTabPage = ['/', '/kereses', '/konyvtar', '/kedvencek'].includes(location.pathname)
   const contentRef = useRef(null)
   const languages = [['hu', 'Magyar'], ['en', 'English'], ['zh', '中文']]
-  const handleAvatarChange = async (event) => {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-    if (!file || avatarBusy) return
-    const problem = imageProblem(file)
-    if (problem) {
-      setAvatarError(t(problem))
-      return
-    }
-    setAvatarBusy(true)
-    try {
-      await uploadProfileImage('avatar', await shrinkImage(file))
-      localStorage.removeItem('vawes-avatar')
-      setLegacyAvatar('')
-      await refreshUser()
-      setAvatarError('')
-    } catch (error) {
-      setAvatarError(error.message)
-    } finally {
-      setAvatarBusy(false)
-    }
-  }
-  const removeAvatar = async () => {
-    if (avatarBusy) return
-    setAvatarBusy(true)
-    try {
-      if (user?.avatarUrl) await clearProfileImage('avatar')
-      localStorage.removeItem('vawes-avatar')
-      setLegacyAvatar('')
-      await refreshUser()
-      setAvatarError('')
-    } catch (error) {
-      setAvatarError(error.message)
-    } finally {
-      setAvatarBusy(false)
-    }
-  }
   // One-time move of the old browser-only photo to the account, so the public
   // profile shows the same picture as the sidebar.
   const migratedAvatarFor = useRef(null)
@@ -121,14 +81,17 @@ export default function Layout() {
 
   useEffect(() => {
     const openShortcuts = () => setSettingsTab('shortcuts')
+    const openSettings = (event) => setSettingsTab(event.detail)
     const focusSearch = () => {
       navigate('/kereses')
       window.setTimeout(() => window.dispatchEvent(new CustomEvent('vawes-focus-search-input')), 120)
     }
     window.addEventListener('vawes-shortcuts', openShortcuts)
+    window.addEventListener('vawes-open-settings', openSettings)
     window.addEventListener('vawes-focus-search', focusSearch)
     return () => {
       window.removeEventListener('vawes-shortcuts', openShortcuts)
+      window.removeEventListener('vawes-open-settings', openSettings)
       window.removeEventListener('vawes-focus-search', focusSearch)
     }
   }, [navigate])
@@ -144,7 +107,6 @@ export default function Layout() {
         setLanguageOpen(false)
         setProfileOpen(false)
         setSettingsTab('')
-        setProfileSettingsOpen(false)
       }
     }
     document.addEventListener('keydown', closeAppearance)
@@ -256,10 +218,7 @@ export default function Layout() {
             <NavLink to="/kedvencek"><Icon name="heart" size={17} /><span>{t('favorites')}</span></NavLink>
             {user && isAllowedAdmin(user) && <NavLink to="/admin"><Icon name="shield" size={17} /><span>{t('adminNav')}</span></NavLink>}
           </nav>
-          <p className="label">{t('playlists')}</p>
-          {catalog.playlists.slice(0, 4).map((p) => (
-            <SidebarPlaylist key={p.id} playlist={p} name={playlistName(p.id)} />
-          ))}
+          <SidebarPlaylists />
           <div className={`language-picker ${languageOpen ? 'open' : ''}`} ref={languageRef}>
             <span className="language-label"><span className="language-icon"><Icon name="globe" size={15} /></span>{t('language')}</span>
             <div className="language-select">
@@ -359,31 +318,6 @@ export default function Layout() {
       <FollowAlongBar />
       <Player />
       {settingsTab && <SettingsModal tab={settingsTab} onTabChange={setSettingsTab} onClose={() => setSettingsTab('')} />}
-      {profileSettingsOpen && (
-        <div className="appearance-backdrop" role="presentation" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setProfileSettingsOpen(false)
-        }}>
-          <section className="appearance-modal profile-settings-modal glass" role="dialog" aria-modal="true" aria-labelledby="profile-settings-title">
-            <div className="appearance-heading">
-              <div><p className="eyebrow">{t('account')}</p><h2 id="profile-settings-title">{t('profileSettings')}</h2></div>
-              <button className="appearance-close" type="button" aria-label={t('close')} onClick={() => setProfileSettingsOpen(false)}><Icon name="close" size={17} /></button>
-            </div>
-            <p className="appearance-copy">{t('accountDescription')}</p>
-            <div className="profile-editor">
-              <span className="profile-avatar profile-avatar-large">{avatar ? <img src={avatar} alt="" /> : <Icon name="user" size={30} />}</span>
-              <div><strong>{user?.username}</strong><small>{t('profilePhotoDescription')}</small></div>
-            </div>
-            <label className="upload-button">
-              <Icon name="user" size={15} />{t('choosePhoto')}
-              <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={avatarBusy} onChange={handleAvatarChange} />
-            </label>
-            {avatar && <button className="remove-photo" type="button" disabled={avatarBusy} onClick={removeAvatar}>{t('removePhoto')}</button>}
-            {avatarError && <p className="avatar-error" role="alert">{avatarError}</p>}
-            <p className="appearance-copy profile-file-hint">{t('imageHint')}</p>
-            <ShareListeningToggle />
-          </section>
-        </div>
-      )}
       <SongMenus />
       <QuickSearch />
       <SmartDialogs />
@@ -391,15 +325,5 @@ export default function Layout() {
       <Toaster />
     </div>
     </SongDragProvider>
-  )
-}
-
-/** A sidebar playlist link; your own playlists also take dropped songs. */
-function SidebarPlaylist({ playlist, name }) {
-  const dropRef = useDropTarget(playlist.type === 'mine' ? playlist.id : null)
-  return (
-    <Link ref={dropRef} className="pl-item" to={`/lista/${playlist.id}`}>
-      <Cover color={playlist.color} size="xs" image={playlist.cover_url} />{name}
-    </Link>
   )
 }

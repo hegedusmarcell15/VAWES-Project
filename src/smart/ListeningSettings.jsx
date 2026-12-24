@@ -1,5 +1,7 @@
 import { useCatalog } from '../CatalogContext.jsx'
 import Icon from '../components/Icon.jsx'
+import { SettingRow, Switch } from '../components/SettingRow.jsx'
+import ShareListeningToggle from '../components/ShareListeningToggle.jsx'
 import { usePrefs } from '../prefs/PrefsContext.jsx'
 import { useText } from '../text.js'
 import { toast } from '../toast.js'
@@ -60,6 +62,7 @@ export default function ListeningSettings() {
   return (
     <div className="smart-settings">
       <p className="appearance-label">{say('title')}</p>
+      <ShareListeningToggle />
       <Row title={say('offRecord')} text={say('offRecordText')} on={offRecord} onChange={setOffRecord} />
       <Row title={say('hideAi')} text={say('hideAiText')} on={prefs.hideAi} onChange={setHideAi} />
       {lists.length === 0 && <p className="smart-hint">{say('empty')}</p>}
@@ -96,11 +99,8 @@ export default function ListeningSettings() {
 
 function Row({ title, text, on, onChange }) {
   return (
-    <div className="appearance-row">
-      <span><strong>{title}</strong><small>{text}</small></span>
-      <button type="button" role="switch" aria-checked={on} aria-label={title} className={`switch ${on ? 'on' : ''}`} onClick={() => onChange(!on)}>
-        <span className="switch-thumb" />
-      </button>
-    </div>
+    <SettingRow title={title} text={text}>
+      <Switch label={title} on={on} onClick={() => onChange(!on)} />
+    </SettingRow>
   )
 }

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { PlayerProvider } from './PlayerContext.jsx'
 import Layout from './components/Layout.jsx'
 import WhatsNew from './components/WhatsNew.jsx'
@@ -30,10 +30,13 @@ const AllSongs = lazy(() => import('./pages/AllSongs.jsx'))
 const WrappedPage = lazy(() => import('./wrapped/WrappedPage.jsx'))
 const SplitPage = lazy(() => import('./split/SplitPage.jsx'))
 const MoveInPage = lazy(() => import('./movein/MoveInPage.jsx'))
+const TogetherPage = lazy(() => import('./listening/TogetherPage.jsx'))
 // Desktop app only (set by the vawes-desktop build): shows the song on Discord.
 const DiscordPresence = import.meta.env.VITE_DESKTOP === '1' ? lazy(() => import('./desktop/DiscordPresence.jsx')) : null
 // Desktop app only: popup for a new app version, with its changelog and an update button.
 const UpdatePopup = import.meta.env.VITE_DESKTOP === '1' ? lazy(() => import('./desktop/UpdatePopup.jsx')) : null
+// Desktop app only: shortcuts, playlists per game and auto quiet.
+const GameMode = import.meta.env.VITE_DESKTOP === '1' ? lazy(() => import('./desktop/GameMode.jsx')) : null
 
 function RouteFallback() {
   return <main className="auth-page" aria-busy="true" />
@@ -41,9 +44,11 @@ function RouteFallback() {
 
 function RequireAuth() {
   const { user, status } = useAuth()
+  const location = useLocation()
 
   if (status === 'loading') return <RouteFallback />
-  if (!user) return <Navigate to="/login" replace />
+  // After signing in, this page opens again.
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
   return <Outlet />
 }
 
@@ -94,12 +99,15 @@ export default function App() {
                       <Route path="wrapped/:year" element={<WrappedPage />} />
                       <Route path="ket-lista" element={<SplitPage />} />
                       <Route path="atkoltozes" element={<MoveInPage />} />
+                      <Route path="egyutt/:id" element={<TogetherPage />} />
+                      <Route path="*" element={<Navigate to="/" replace />} />
                     </Route>
                   </Route>
                 </Routes>
               </Suspense>
               <WhatsNew />
               {DiscordPresence && <Suspense fallback={null}><DiscordPresence /></Suspense>}
+              {GameMode && <Suspense fallback={null}><GameMode /></Suspense>}
               {UpdatePopup && <Suspense fallback={null}><UpdatePopup /></Suspense>}
              </DevicesProvider>
              </ListeningProvider>

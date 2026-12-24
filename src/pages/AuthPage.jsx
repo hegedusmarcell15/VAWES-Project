@@ -21,7 +21,10 @@ function passwordScore(password) {
 }
 
 export default function AuthPage() {
-  const isRegister = useLocation().pathname === '/register'
+  const location = useLocation()
+  const isRegister = location.pathname === '/register'
+  // The page that asked for signing in.
+  const next = location.state?.from ?? '/'
   const navigate = useNavigate()
   const { t, language } = useLanguage()
   const { login, register, authError } = useAuth()
@@ -82,7 +85,7 @@ export default function AuthPage() {
         else setSuccess(t('authRegisterSuccess'))
       } else {
         await login(identifier, password, rememberMe)
-        navigate('/', { replace: true })
+        navigate(next, { replace: true })
       }
     } catch (requestError) {
       if (requestError.code === 'email_unconfirmed' && requestError.email) {
@@ -107,7 +110,7 @@ export default function AuthPage() {
         <ConfirmCodeForm
           email={pendingEmail}
           rememberMe={rememberMe}
-          onConfirmed={() => navigate('/', { replace: true })}
+          onConfirmed={() => navigate(next, { replace: true })}
           onBack={() => setPendingEmail('')}
         />
       ) : (

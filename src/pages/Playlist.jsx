@@ -1,301 +1,265 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { apiGet } from '../api/client.js'
-import { fmt, shuffleSongs } from '../catalogUtils.js'
-import { useCatalog } from '../CatalogContext.jsx'
-import { usePlayerActions, usePlayerState } from '../PlayerContext.jsx'
-import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
-import Cover from '../components/Cover.jsx'
-import FavoriteButton from '../components/FavoriteButton.jsx'
-import TrackMenu from '../components/TrackMenu.jsx'
-import PlaylistPicker from '../components/PlaylistPicker.jsx'
-import PlayingBars from '../components/PlayingBars.jsx'
-import TrackTitle, { AlbumCell } from '../components/TrackTitle.jsx'
-import { useLanguage } from '../LanguageContext.jsx'
-import Icon from '../components/Icon.jsx'
-import { useAuth } from '../AuthContext.jsx'
 import { exportPlaylistJson, exportPlaylistText } from '../api/playlistIO.js'
+import { useAuth } from '../AuthContext.jsx'
+import { useCatalog } from '../CatalogContext.jsx'
+import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
 import CollaboratorsPanel from '../components/CollaboratorsPanel.jsx'
-import { useSongDragProps } from '../drag/SongDrag.jsx'
-import { rememberPlayed } from '../library/libraryUtils.js'
-import { ColumnsIcon, HistoryIcon } from '../library/icons.jsx'
+import Icon from '../components/Icon.jsx'
+import Modal from '../components/Modal.jsx'
+import SearchField from '../components/SearchField.jsx'
+import SongTable from '../components/SongTable.jsx'
+import SortPicker from '../components/SortPicker.jsx'
 import PlaylistHistory from '../history/PlaylistHistory.jsx'
+import { useLanguage } from '../LanguageContext.jsx'
+import { ColumnsIcon, HistoryIcon } from '../library/icons.jsx'
+import { rememberPlayed } from '../library/libraryUtils.js'
+import PlaylistDialog from '../library/PlaylistDialog.jsx'
+import { usePlayerActions } from '../PlayerContext.jsx'
+import AddSongs from '../playlist/AddSongs.jsx'
+import PlaylistHeader from '../playlist/PlaylistHeader.jsx'
+import { orderSongs, searchSongs } from '../playlist/suggest.js'
 import { useText } from '../text.js'
-import { useSongVisibility } from '../menu/useSongVisibility.js'
+import { toast } from '../toast.js'
+import '../library/library.css'
+import '../playlist/playlist.css'
 
 const TEXT = {
   history: { hu: 'Előzmények', en: 'History', zh: '历史记录' },
   split: { hu: 'Két lista egymás mellett', en: 'Side by side', zh: '并排编辑' },
+  people: { hu: 'Közös szerkesztés', en: 'Edit together', zh: '共同编辑' },
+  arrange: { hu: 'Átrendezés nyilakkal', en: 'Reorder with arrows', zh: '用箭头调整顺序' },
+  dragHint: { hu: 'Húzd a számokat a kívánt sorrendbe.', en: 'Drag the songs into the order you like.', zh: '拖动歌曲即可调整顺序。' },
+  search: { hu: 'Keresés a listában', en: 'Search in the playlist', zh: '在列表中搜索' },
+  sort: { hu: 'Rendezés', en: 'Sort by', zh: '排序' },
+  own: { hu: 'Saját sorrend', en: 'Playlist order', zh: '列表顺序' },
+  artist: { hu: 'Előadó', en: 'Artist', zh: '艺人' },
+  keep: { hu: 'Sorrend mentése', en: 'Keep this order', zh: '保存此顺序' },
+  noMatch: { hu: 'Ebben a listában nincs ilyen szám.', en: 'No song like that in this playlist.', zh: '列表中没有这样的歌曲。' },
+  emptyMine: { hu: 'Ez a lista még üres. Válassz fent pár számot.', en: 'This playlist is still empty. Pick a few songs above.', zh: '列表还是空的，在上方挑几首歌吧。' },
+  emptyOther: { hu: 'Ezen a listán még nincsenek számok.', en: 'There are no songs in this playlist yet.', zh: '此列表中还没有歌曲。' },
+  saveFile: { hu: 'Mentés fájlba (visszatölthető)', en: 'Save as a file (can be imported)', zh: '保存为文件（可再导入）' },
+  saveText: { hu: 'Mentés szövegként', en: 'Save as text', zh: '保存为文本' },
+  isPublic: { hu: 'A lista mostantól nyilvános.', en: 'The playlist is public now.', zh: '列表现已公开。' },
+  isPrivate: { hu: 'A listát mostantól csak te látod.', en: 'Only you can see the playlist now.', zh: '现在只有你能看到此列表。' },
 }
 
+// From this many songs, searching and sorting are worth the space.
+const LONG_LIST = 8
+
+/** Every playlist starts fresh: no leftover search or open panel from the one before. */
 export default function Playlist() {
   const { id } = useParams()
-  const { catalog, status, updatePlaylist, deletePlaylist, playlistError, setPlaylistCover, addToPlaylist, removeSongsFromPlaylist, uploadPlaylistCover } = useCatalog()
-  const dragProps = useSongDragProps()
-  const { dimTitle } = useSongVisibility()
+  return <PlaylistPage key={id} id={id} />
+}
+
+/** The playlist, or somebody else's public one from the server. */
+function usePlaylist(id) {
+  const { catalog, status } = useCatalog()
+  const local = catalog.playlists.find((item) => String(item.id) === String(id))
+  const known = Boolean(local)
+  const [remote, setRemote] = useState(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    if (status === 'loading' || known) return undefined
+    const controller = new AbortController()
+    setFailed(false)
+    apiGet(`playlists/${encodeURIComponent(id)}`, { signal: controller.signal })
+      .then(setRemote)
+      .catch(() => { if (!controller.signal.aborted) setFailed(true) })
+    return () => controller.abort()
+  }, [id, status, known])
+
+  const playlist = local ?? remote
+  return { playlist, isLocal: known, loading: status === 'loading' || (!playlist && !failed) }
+}
+
+function PlaylistPage({ id }) {
+  const { catalog, updatePlaylist, deletePlaylist, setPlaylistCover, addSongsToPlaylist, removeSongsFromPlaylist, uploadPlaylistCover } = useCatalog()
+  const { playlist, isLocal, loading } = usePlaylist(id)
   const { user } = useAuth()
-  const { current, playing } = usePlayerState()
-  const { play, playQueue } = usePlayerActions()
+  const { play } = usePlayerActions()
   const { t } = useLanguage()
   const say = useText(TEXT)
   const navigate = useNavigate()
-  const [editing, setEditing] = useState(false)
-  const [draftName, setDraftName] = useState('')
-  const [historyOpen, setHistoryOpen] = useState(false)
-  const [notice, setNotice] = useState('')
-  const coverFileRef = useRef(null)
+  const fileRef = useRef(null)
+  const [adding, setAdding] = useState(false)
+  const [arranging, setArranging] = useState(false)
+  const [open, setOpen] = useState('') // 'history', 'people' or 'delete'
+  const [query, setQuery] = useState('')
+  const [sort, setSort] = useState('own')
   // The order just chosen, shown until the saved playlist comes back.
   const [order, setOrder] = useState(null)
-  const localPlaylist = catalog.playlists.find((item) => String(item.id) === String(id))
-  const hasLocal = Boolean(localPlaylist)  // Playlists that are not in the catalog (someone else's public playlist, opened
-  // from their profile) are fetched on their own and shown read-only.
-  const [remote, setRemote] = useState(null)
-  const [remoteStatus, setRemoteStatus] = useState('idle') // idle | loading | ready | error
+
+  const isMine = Boolean(user && isLocal && playlist?.type === 'mine')
+  const isOwner = isMine && playlist.is_owner !== false
+  const canEdit = isMine && playlist.can_edit !== false
+  const isEmpty = playlist && !playlist.song_ids?.length
+
+  const songs = useMemo(() => {
+    const byId = new Map(catalog.songs.map((song) => [String(song.id), song]))
+    return (order ?? playlist?.song_ids ?? []).map((songId) => byId.get(String(songId))).filter(Boolean)
+  }, [catalog.songs, playlist, order])
+
+  // A new playlist needs songs first, so the panel is already open.
   useEffect(() => {
-    if (status === 'loading' || hasLocal) {
-      setRemote(null)
-      setRemoteStatus('idle')
-      return undefined
-    }
-    const controller = new AbortController()
-    setRemoteStatus('loading')
-    apiGet(`playlists/${encodeURIComponent(id)}`, { signal: controller.signal })
-      .then((data) => { setRemote(data); setRemoteStatus('ready') })
-      .catch(() => { if (!controller.signal.aborted) { setRemote(null); setRemoteStatus('error') } })
-    return () => controller.abort()
-  }, [id, status, hasLocal])
-  const playlist = localPlaylist ?? remote
-  const songs = useMemo(() => playlist
-    ? (order ?? playlist.song_ids ?? []).map((songId) => catalog.songs.find((song) => String(song.id) === String(songId))).filter(Boolean)
-    : [], [catalog.songs, playlist, order])
+    if (canEdit && isEmpty) setAdding(true)
+  }, [canEdit, isEmpty])
 
-  if (status === 'loading' || (!playlist && remoteStatus !== 'error')) return <CatalogSkeleton rows={8} />
-  if (!playlist) return <p className="empty">{t('catalogEmpty')}</p>
+  if (loading) return <CatalogSkeleton rows={8} />
+  if (!playlist) return <p className="empty">{t(catalog.songs.length ? 'itemGone' : 'catalogEmpty')}</p>
 
-  const startEditing = () => {
-    setDraftName(playlist.name)
-    setEditing(true)
-    setNotice('')
-  }
-  const saveName = async (event) => {
-    event.preventDefault()
-    const name = draftName.trim()
-    if (!name) {
-      setNotice(t('playlistNameRequired'))
-      return
-    }
+  const isLong = songs.length >= LONG_LIST
+  const searched = isLong && query.trim() !== ''
+  const sorted = isLong && sort !== 'own'
+  const shown = orderSongs(searched ? searchSongs(songs, query, songs.length) : songs, isLong ? sort : 'own')
+  // Moving a song only makes sense while the whole list is there in its own order.
+  const canMove = canEdit && !searched && !sorted
+
+  // Runs a change, and shows a message if it fails. The catalog itself shows the Undo button.
+  const attempt = async (work, message) => {
     try {
-      if (name !== playlist.name) await updatePlaylist(playlist.id, { name })
-      setEditing(false)
-      setNotice('')
+      await work()
+      if (message) toast(message)
     } catch (error) {
-      setNotice(error.message)
+      toast(error.message, 'error')
     }
   }
-  const removePhoto = async () => {
-    try {
-      await setPlaylistCover(playlist.id, '')
-      setNotice(t('photoRemoved'))
-    } catch (error) {
-      setNotice(error.message)
-    }
-  }
-  const uploadPhoto = async (file) => {
-    if (!file) return
-    try {
-      await uploadPlaylistCover(playlist.id, file)
-      setNotice(t('photoUpdated'))
-    } catch (error) {
-      setNotice(error.message)
-    }
-  }
-  // The catalog shows a message with an Undo button when it's saved.
-  const updateSongs = async (nextSongs, save = (ids) => updatePlaylist(playlist.id, { song_ids: ids })) => {
+  const saveOrder = (nextSongs) => attempt(async () => {
     const ids = nextSongs.map((song) => song.id)
     setOrder(ids)
     try {
-      await save(ids)
-      setNotice('')
-    } catch (error) {
-      setNotice(error.message)
+      await updatePlaylist(playlist.id, { song_ids: ids })
     } finally {
-      setOrder((shown) => (shown === ids ? null : shown))
+      setOrder((shownOrder) => (shownOrder === ids ? null : shownOrder))
     }
-  }
-  const moveSong = (index, direction) => {
-    const target = index + direction
-    if (target < 0 || target >= songs.length) return
+  })
+  const moveSong = (from, to) => {
+    if (to < 0 || to >= songs.length || from === to) return
     const next = [...songs]
-    ;[next[index], next[target]] = [next[target], next[index]]
-    void updateSongs(next)
-  }
-
-  // Drag reordering in edit mode: move the song at fromIndex to toIndex.
-  const moveSongTo = (fromIndex, toIndex) => {
-    if (toIndex < 0 || toIndex >= songs.length || fromIndex === toIndex) return
-    const next = [...songs]
-    const [moved] = next.splice(fromIndex, 1)
-    next.splice(toIndex, 0, moved)
-    void updateSongs(next)
+    next.splice(to, 0, ...next.splice(from, 1))
+    void saveOrder(next)
   }
 
   // Playing from here also moves the playlist up in the Library.
-  const playList = (list) => { playQueue(list); rememberPlayed(user?.id, playlist.id) }
-  const playSong = (song) => { play(song, songs); rememberPlayed(user?.id, playlist.id) }
+  const remember = () => rememberPlayed(user?.id, playlist.id)
+  const playSong = (song) => { play(song, shown); remember() }
 
-  const isOwner = Boolean(user && localPlaylist && playlist.type === 'mine' && playlist.is_owner !== false)
-  const canEdit = Boolean(user && localPlaylist && playlist.type === 'mine' && playlist.can_edit !== false)
-  const isPersonal = canEdit
-  const addSong = (songId) => {
-    const song = catalog.songs.find((item) => String(item.id) === String(songId))
-    if (song && !songs.some((item) => String(item.id) === String(song.id)))
-      void updateSongs([...songs, song])
-  }
   const share = async () => {
     const url = `${import.meta.env.VITE_PUBLIC_ORIGIN || window.location.origin}/lista/${playlist.id}`
     try {
-      if (navigator.share) { await navigator.share({ title: playlist.name, url }); return }
       await navigator.clipboard.writeText(url)
-      setNotice(t('linkCopied'))
-    } catch { /* user cancelled / clipboard blocked */ }
-  }
-  const togglePublic = async () => {
-    try {
-      await updatePlaylist(playlist.id, { is_public: !playlist.is_public })
-      setNotice(t('playlistUpdated'))
-    } catch (error) {
-      setNotice(error.message)
+      const hidden = isMine && !playlist.is_public
+      toast(t(hidden ? 'libLinkPrivate' : 'linkCopied'), hidden ? 'info' : 'success')
+    } catch {
+      toast(t('libCopyFailed'), 'error')
     }
   }
-  const handleDeletePlaylist = async () => {
-    if (!window.confirm(t('playlistDeleteConfirm', playlist.name))) return
-    try {
-      await deletePlaylist(playlist.id)
-      navigate('/konyvtar', { replace: true })
-    } catch (error) {
-      setNotice(error.message)
-    }
+  const setPublic = (isPublic) => {
+    if (isPublic === Boolean(playlist.is_public)) return
+    void attempt(() => updatePlaylist(playlist.id, { is_public: isPublic }), say(isPublic ? 'isPublic' : 'isPrivate'))
   }
+
+  const menuItems = []
+  if (isOwner) {
+    menuItems.push({ icon: 'users', label: say('people'), run: () => setOpen('people') })
+    if (playlist.cover_url) menuItems.push({ icon: 'close', label: t('removePhoto'), run: () => attempt(() => setPlaylistCover(playlist.id, ''), t('photoRemoved')) })
+  }
+  if (canEdit) {
+    if (songs.length > 1) menuItems.push({ icon: 'up', label: say('arrange'), run: () => { setQuery(''); setSort('own'); setArranging(true) } })
+    menuItems.push({ icon: <ColumnsIcon size={16} />, label: say('split'), run: () => navigate(`/ket-lista?a=${encodeURIComponent(playlist.id)}`) })
+    menuItems.push({ icon: <HistoryIcon size={16} />, label: say('history'), run: () => setOpen('history') })
+  }
+  if (songs.length) {
+    menuItems.push({ icon: 'download', label: say('saveFile'), run: () => exportPlaylistJson(playlist, songs) })
+    menuItems.push({ icon: 'text', label: say('saveText'), run: () => exportPlaylistText(playlist, songs) })
+  }
+  if (isOwner) menuItems.push({ icon: 'trash', label: t('deletePlaylist'), danger: true, run: () => setOpen('delete') })
 
   return (
-    <>
-      <section className={`playlist-header ${editing ? 'is-editing' : ''}`}>
-        {editing && isOwner ? (
-          <div className="cover-edit">
-            <button className="cover-edit-btn" type="button" aria-label={t('changePhoto')} onClick={() => coverFileRef.current?.click()}>
-              <Cover color={playlist.color} size="big" image={playlist.cover_url} />
-              <span className="cover-edit-label"><Icon name="upload" size={14} />{t('changePhoto')}</span>
-            </button>
-            {playlist.cover_url && <button className="cover-remove" type="button" onClick={removePhoto}>{t('removePhoto')}</button>}
-            <input
-              ref={coverFileRef}
-              className="playlist-cover-file-input"
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
-              onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; void uploadPhoto(file) }}
-            />
-          </div>
-        ) : <Cover color={playlist.color} size="big" image={playlist.cover_url} />}
-        <div className="playlist-heading-copy">
-          <p className="meta">{t('playlist')}</p>
-          {editing && isOwner ? (
-            <>
-              <form className="rename-form" onSubmit={saveName}>
-                <input className="field" value={draftName} maxLength="150" autoFocus aria-label={t('rename')} onChange={(event) => setDraftName(event.target.value)} />
-                <button className="chip on" type="submit">{t('done')}</button>
-                <button className="chip" type="button" onClick={() => { setEditing(false); setNotice('') }}>{t('cancel')}</button>
-              </form>
-              <p className="edit-hint">{t('editHint')}</p>
-            </>
-          ) : <h1>{playlist.name}</h1>}
-          <p className="meta">
-            VAWES · {t('tracks', songs.length, playlist.minutes)}
-            {isPersonal && (
-              <span className="visibility-pill">
-                <Icon name={playlist.is_public ? 'globe' : 'lock'} size={12} />
-                {playlist.is_public ? t('visibilityPublic') : t('visibilityPrivate')}
-              </span>
-            )}
-          </p>
-          {!editing && (
-            <div className="playlist-actions">
-                <button className="chip" type="button" onClick={share} title={t('copyLink')}><Icon name="upload" size={15} />{t('copyLink')}</button>
-              <button className="chip on" type="button" disabled={!songs.length} onClick={() => playList(songs)}>{t('playAll')}</button>
-              <button className="chip" type="button" disabled={!songs.length} onClick={() => playList(shuffleSongs(songs))}><Icon name="shuffle" size={15} />{t('shuffle')}</button>
-              {canEdit && <button className="chip" type="button" onClick={startEditing}><Icon name="edit" size={15} />{t('playlistEdit')}</button>}
-              {canEdit && <button className="chip" type="button" onClick={() => setHistoryOpen(true)}><HistoryIcon size={15} />{say('history')}</button>}
-              {canEdit && <Link className="chip" to={`/ket-lista?a=${encodeURIComponent(playlist.id)}`}><ColumnsIcon size={15} />{say('split')}</Link>}
-              <button className="chip" type="button" disabled={!songs.length} onClick={() => exportPlaylistJson(playlist, songs)} title={t('exportJson')}><Icon name="download" size={15} />{t('exportJson')}</button>
-              <button className="chip" type="button" disabled={!songs.length} onClick={() => exportPlaylistText(playlist, songs)} title={t('exportText')}><Icon name="download" size={15} />{t('exportText')}</button>
-            </div>
-          )}
-          {(notice || playlistError) && <p className="inline-notice" role="status">{notice || playlistError}</p>}
-          {editing && canEdit && (
-            <>
-              {isOwner && (
-                <label className="visibility-toggle">
-                  <input type="checkbox" role="switch" checked={Boolean(playlist.is_public)} onChange={togglePublic} />
-                  <span className="visibility-switch" aria-hidden="true" />
-                  <span className="visibility-copy">
-                    <strong>{playlist.is_public ? t('visibilityPublic') : t('visibilityPrivate')}</strong>
-                    <small>{playlist.is_public ? t('visibilityPublicHint') : t('visibilityPrivateHint')}</small>
-                  </span>
-                </label>
-              )}
-              <PlaylistPicker
-                songs={catalog.songs.filter((song) => !songs.some((item) => String(item.id) === String(song.id)))}
-                onAdd={(songId) => { void addToPlaylist(playlist.id, songId).then(() => setNotice('')).catch((error) => setNotice(error.message)) }}
-                label={t('addToPlaylist')}
-                placeholder={t('search')}
-                emptyLabel={t('catalogEmpty')}
-              />
-              {isOwner && (
-                <>
-                  <CollaboratorsPanel playlistId={playlist.id} t={t} />
-                  <button className="chip danger" type="button" onClick={handleDeletePlaylist}>{t('deletePlaylist')}</button>
-                </>
-              )}
-            </>
-          )}
-        </div>
-      </section>
-      {historyOpen && canEdit && <PlaylistHistory playlist={playlist} onClose={() => setHistoryOpen(false)} />}
-      {songs.length === 0 ? <p className="empty">{t('catalogEmpty')}</p> : (
-        <table>
-          <thead><tr><th className="col-index">#</th><th>{t('title')}</th><th className="col-album">{t('album')}</th><th>{t('duration')}</th><th /></tr></thead>
-          <tbody>{songs.map((song, index) => (
-            <tr
-              key={song.id}
-              className={`row ${current.id === song.id ? 'playing' : ''} ${dimTitle(song) ? 'is-dimmed' : ''}`}
-              title={dimTitle(song)}
-              onClick={() => playSong(song)}
-              {...dragProps(song, editing ? { list: `playlist-${playlist.id}`, index, move: moveSongTo } : undefined)}
-            >
-              <td className="col-index">{current.id === song.id ? <PlayingBars active={playing} /> : (<><span className="idx-num">{index + 1}</span><span className="idx-play"><Icon name="play" size={13} /></span></>)}</td>
-              <td><TrackTitle song={song} showBars={false} /></td>
-              <td className="col-album"><AlbumCell song={song} /></td>
-              <td>{fmt(song.duration_sec)}</td>
-              <td className="track-actions">
-                <FavoriteButton song={song} />
-                {!editing && <TrackMenu song={song} />}
-                {editing && (
-                  <>
-                    <button className="icon-action" type="button" aria-label={`${t('moveUp')}: ${song.title}`} disabled={index === 0} onClick={(event) => { event.stopPropagation(); moveSong(index, -1) }}><Icon name="up" size={16} /></button>
-                    <button className="icon-action" type="button" aria-label={`${t('moveDown')}: ${song.title}`} disabled={index === songs.length - 1} onClick={(event) => { event.stopPropagation(); moveSong(index, 1) }}><Icon name="down" size={16} /></button>
-                    <button className="icon-action remove-track" type="button" aria-label={`${t('removeFromPlaylist')}: ${song.title}`} onClick={(event) => { event.stopPropagation(); void updateSongs(songs.filter((item) => item.id !== song.id), () => removeSongsFromPlaylist(playlist.id, [song.id])) }}><Icon name="close" size={16} /></button>
-                  </>
-                )}
-              </td>
-            </tr>
-          ))}</tbody>
-        </table>
+    <div className="pp-page">
+      <PlaylistHeader
+        playlist={playlist}
+        songs={songs}
+        playable={shown.length ? shown : songs}
+        minutes={playlist.minutes}
+        isOwner={isOwner}
+        canEdit={canEdit}
+        adding={adding}
+        menuItems={menuItems}
+        fileRef={fileRef}
+        onRename={(name) => attempt(() => updatePlaylist(playlist.id, { name }))}
+        onPicture={(file) => attempt(() => uploadPlaylistCover(playlist.id, file), t('photoUpdated'))}
+        onPublic={setPublic}
+        onStart={remember}
+        onAdd={() => setAdding(!adding)}
+        onShare={share}
+      />
+
+      {adding && canEdit && (
+        <AddSongs
+          songs={songs}
+          onAdd={(ids) => addSongsToPlaylist(playlist.id, ids)}
+          onRemove={(ids) => removeSongsFromPlaylist(playlist.id, ids)}
+          onClose={() => setAdding(false)}
+        />
       )}
-    </>
+
+      {isLong && !arranging && (
+        <div className="lib-bar pp-bar">
+          <SearchField value={query} onChange={setQuery} label={say('search')} />
+          {canEdit && sorted && !searched && <button className="lib-button" type="button" onClick={() => { void saveOrder(shown); setSort('own') }}><Icon name="check" size={16} />{say('keep')}</button>}
+          <SortPicker
+            value={sort}
+            onChange={setSort}
+            label={say('sort')}
+            options={[['own', say('own')], ['title', t('title')], ['artist', say('artist')], ['album', t('album')], ['length', t('duration')]]}
+          />
+        </div>
+      )}
+      {arranging && canEdit && (
+        <div className="pp-arranging">
+          <p>{say('dragHint')}</p>
+          <button className="lib-button is-main" type="button" onClick={() => setArranging(false)}>{t('done')}</button>
+        </div>
+      )}
+
+      {songs.length === 0 && <p className="empty">{say(canEdit ? 'emptyMine' : 'emptyOther')}</p>}
+      {songs.length > 0 && shown.length === 0 && <p className="empty">{say('noMatch')}</p>}
+      {shown.length > 0 && (
+        <SongTable
+          songs={shown}
+          onPlay={playSong}
+          reorder={canMove ? (index) => ({ list: `playlist-${playlist.id}`, index, move: moveSong }) : undefined}
+          extra={canEdit ? (song) => (
+            <button className="icon-action pp-remove" type="button" title={t('removeFromPlaylist')} aria-label={`${t('removeFromPlaylist')}: ${song.title}`} onClick={() => attempt(() => removeSongsFromPlaylist(playlist.id, [song.id]))}><Icon name="close" size={16} /></button>
+          ) : undefined}
+          actions={arranging && canMove ? (song, index) => (
+            <>
+              <button className="icon-action" type="button" aria-label={`${t('moveUp')}: ${song.title}`} disabled={index === 0} onClick={() => moveSong(index, index - 1)}><Icon name="up" size={17} /></button>
+              <button className="icon-action" type="button" aria-label={`${t('moveDown')}: ${song.title}`} disabled={index === songs.length - 1} onClick={() => moveSong(index, index + 1)}><Icon name="down" size={17} /></button>
+            </>
+          ) : undefined}
+        />
+      )}
+      {canMove && !arranging && songs.length > 1 && <p className="pp-hint">{say('dragHint')}</p>}
+
+      {open === 'history' && <PlaylistHistory playlist={playlist} onClose={() => setOpen('')} />}
+      {open === 'people' && <Modal title={say('people')} className="pp-people" onClose={() => setOpen('')}><CollaboratorsPanel playlistId={playlist.id} t={t} /></Modal>}
+      {open === 'delete' && (
+        <PlaylistDialog
+          mode="delete"
+          playlist={playlist}
+          onClose={() => setOpen('')}
+          onSubmit={async () => {
+            await deletePlaylist(playlist.id)
+            toast(t('libDeleted'))
+            navigate('/konyvtar', { replace: true })
+          }}
+        />
+      )}
+    </div>
   )
 }
-
-
-
-
-
-

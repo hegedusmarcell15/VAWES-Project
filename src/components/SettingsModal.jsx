@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useLanguage } from '../LanguageContext.jsx'
 import { usePlayerActions, usePlayerState, usePlayerTime } from '../PlayerContext.jsx'
 import { useTheme } from '../ThemeContext.jsx'
@@ -9,8 +9,16 @@ import ColorPicker from './ColorPicker.jsx'
 import { CoverBackdropSwitch } from './CoverBackdrop.jsx'
 import Icon from './Icon.jsx'
 import PlaybackSettings from './PlaybackSettings.jsx'
+import { Choices, SettingRow, Switch } from './SettingRow.jsx'
+import { isDesktop } from '../desktop/appLink.js'
 import '../settings.css'
 
+// Desktop app only.
+const GamingSettings = isDesktop ? lazy(() => import('../desktop/GamingSettings.jsx')) : null
+const AppSettings = isDesktop ? lazy(() => import('../desktop/AppSettings.jsx')) : null
+
+const GAMES_TITLE = { hu: 'Játékok', en: 'Games', zh: '游戏' }
+const APP_TITLE = { hu: 'Alkalmazás', en: 'App', zh: '应用' }
 const PLAYBACK_TITLE = { hu: 'Lejátszás', en: 'Playback', zh: '播放' }
 const SHORTCUT_TEXT = {
   search: { hu: 'Gyorskereső', en: 'Quick search', zh: '快速搜索' },
@@ -25,13 +33,17 @@ const SHORTCUT_TEXT = {
 const SPEEDS = [0.75, 1, 1.25, 1.5]
 const SLEEP_MINUTES = [0, 15, 30, 60]
 
-/** The settings window. `tab` is 'appearance', 'playback' or 'shortcuts'. */
+/** The settings window. `tab` is 'appearance', 'playback', 'shortcuts', or in the app 'games' or 'app'. */
 export default function SettingsModal({ tab, onTabChange, onClose }) {
   const { language, t } = useLanguage()
   const tabs = [
     { id: 'appearance', icon: 'eye', label: t('appearance') },
     { id: 'playback', icon: 'disc', label: PLAYBACK_TITLE[language] ?? PLAYBACK_TITLE.en },
     { id: 'shortcuts', icon: 'text', label: t('keyboardShortcuts') },
+    ...(isDesktop ? [
+      { id: 'games', icon: 'sparkle', label: GAMES_TITLE[language] ?? GAMES_TITLE.en },
+      { id: 'app', icon: 'download', label: APP_TITLE[language] ?? APP_TITLE.en },
+    ] : []),
   ]
 
   const closeOnBackdrop = (event) => {
@@ -60,6 +72,10 @@ export default function SettingsModal({ tab, onTabChange, onClose }) {
           {tab === 'appearance' && <AppearancePage />}
           {tab === 'playback' && <PlaybackPage />}
           {tab === 'shortcuts' && <ShortcutsPage />}
+          <Suspense fallback={null}>
+            {isDesktop && tab === 'games' && <GamingSettings />}
+            {isDesktop && tab === 'app' && <AppSettings />}
+          </Suspense>
         </div>
       </section>
     </div>
@@ -206,40 +222,9 @@ function ShortcutsPage() {
   )
 }
 
-// ---- Small building blocks ----
-
-function SettingRow({ title, text, children }) {
-  return (
-    <div className="appearance-row">
-      <span><strong>{title}</strong>{text && <small>{text}</small>}</span>
-      {children}
-    </div>
-  )
-}
-
-function Switch({ label, on, onClick }) {
-  return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} className={`switch ${on ? 'on' : ''}`} onClick={onClick}>
-      <span className="switch-thumb" />
-    </button>
-  )
-}
-
 // A small picture of the play button in one of its styles.
 function PlayIcon({ style }) {
   return <span className={`style-swatch play-style-${style}`}><Icon name="play" size={12} /></span>
-}
-
-// A row of buttons where one is picked. Each option is [value, content, name for screen readers].
-// The name is only needed when the content is a picture.
-function Choices({ label, value, options, onChange }) {
-  return (
-    <div className="choices" role="group" aria-label={label}>
-      {options.map(([id, content, name]) => (
-        <button key={id} type="button" title={name} aria-label={name} aria-pressed={value === id} onClick={() => onChange(id)}>{content}</button>
-      ))}
-    </div>
-  )
 }
 
 // A theme shown as a tiny version of the app: menu, two covers and the player.

@@ -19,7 +19,8 @@ export default function Toaster() {
       const { message, tone = 'success', action = null } = event.detail ?? {}
       if (!message) return
       const id = ++nextId
-      setItems((current) => [...current.slice(-2), { id, message, tone, action }])
+      // The same message again takes the place of the old one.
+      setItems((current) => [...current.filter((item) => item.message !== message).slice(-2), { id, message, tone, action }])
       timers.current.set(id, window.setTimeout(() => dismiss(id), action ? 7000 : 2800))
     }
     window.addEventListener(toastEventName, onToast)

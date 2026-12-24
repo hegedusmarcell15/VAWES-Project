@@ -1,82 +1,84 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { fmt } from '../catalogUtils.js'
 import { useCatalog } from '../CatalogContext.jsx'
-import { usePlayerActions, usePlayerState } from '../PlayerContext.jsx'
+import { fmt, totalMinutes } from '../catalogUtils.js'
+import AddToPlaylistButton from '../components/AddToPlaylistButton.jsx'
 import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
-import Cover from '../components/Cover.jsx'
-import FavoriteButton from '../components/FavoriteButton.jsx'
-import TrackMenu from '../components/TrackMenu.jsx'
+import PlayButtons from '../components/PlayButtons.jsx'
+import SongTable from '../components/SongTable.jsx'
 import { AlbumLink } from '../components/TrackLinks.jsx'
-import TrackTitle, { AlbumCell } from '../components/TrackTitle.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
-import { useSongDragProps } from '../drag/SongDrag.jsx'
+import { coverOf, coversOf } from '../library/libraryUtils.js'
+import PlaylistArt from '../library/PlaylistArt.jsx'
 import { useSongVisibility } from '../menu/useSongVisibility.js'
+import { newestFirst } from '../playlist/suggest.js'
+import { useText } from '../text.js'
+import '../library/library.css'
+import '../playlist/playlist.css'
 
+const TEXT = {
+  songs: { hu: 'Számok, a legújabb elöl', en: 'Songs, newest first', zh: '歌曲（最新在前）' },
+  all: { hu: (count) => `Mind a ${count} szám`, en: (count) => `All ${count} songs`, zh: (count) => `全部 ${count} 首歌曲` },
+  less: { hu: 'Kevesebb', en: 'Show less', zh: '收起' },
+}
+const FIRST = 8
+
+/** Every artist starts closed again. */
 export default function Artist() {
   const { id } = useParams()
+  return <ArtistPage key={id} id={id} />
+}
+
+function ArtistPage({ id }) {
   const { catalog, status } = useCatalog()
-  const dragProps = useSongDragProps()
-  const { withoutAi, dimTitle, onlyAiText } = useSongVisibility()
-  const { current, playing } = usePlayerState()
-  const { play, playQueue } = usePlayerActions()
+  const { withoutAi, onlyAiText } = useSongVisibility()
   const { t } = useLanguage()
+  const say = useText(TEXT)
+  const [showAll, setShowAll] = useState(false)
   const artist = catalog.artists.find((item) => String(item.id) === String(id))
-  const tracks = useMemo(() => artist
-    ? catalog.songs.filter((song) => String(song.artist_id) === String(artist.id) || song.artist === artist.name)
-    : [], [artist, catalog.songs])
-  const discography = useMemo(() => artist
-    ? catalog.albums.filter((album) => String(album.artist_id) === String(artist.id))
-    : [], [artist, catalog.albums])
+  const all = useMemo(() => (artist
+    ? newestFirst(catalog.songs.filter((song) => String(song.artist_id) === String(artist.id) || song.artist === artist.name))
+    : []), [artist, catalog.songs])
 
   if (status === 'loading') return <CatalogSkeleton rows={8} />
-  if (!artist) return <p className="empty">{t('catalogEmpty')}</p>
+  if (!artist) return <p className="empty">{t(catalog.songs.length ? 'itemGone' : 'catalogEmpty')}</p>
 
-  const popular = [...withoutAi(tracks)].sort((a, b) => b.duration_sec - a.duration_sec).slice(0, 8)
+  const songs = withoutAi(all)
+  const albums = catalog.albums.filter((album) => String(album.artist_id) === String(artist.id))
+
   return (
-    <>
-      <section className="artist-hero">
-        <Cover color="violet" size="big" image={artist.cover_url} />
-        <div>
-          <p className="meta">{t('artist')}</p>
-          <h1>{artist.name}</h1>
-          <p className="meta">{artist.bio || t('artistBio')}</p>
+    <div className="pp-page">
+      <section className="playlist-header pp-header">
+        <PlaylistArt color="violet" covers={coversOf(artist, songs)} className="pp-art is-round" />
+        <div className="playlist-heading-copy">
+          <h1 className="pp-title">{artist.name}</h1>
+          <p className="pp-meta">{t('tracks', songs.length, totalMinutes(songs))}</p>
+          {artist.bio && <p className="pp-bio">{artist.bio}</p>}
+          <div className="pp-actions"><PlayButtons songs={songs} /><AddToPlaylistButton songs={songs} /></div>
         </div>
       </section>
       <section className="search-section">
         <div className="section-heading">
-          <h2>{t('popularTracks')}</h2>
-          {popular.length > 0 && <button className="chip" type="button" onClick={() => playQueue(popular)}>{t('playAll')}</button>}
+          <h2>{say('songs')}</h2>
+          {songs.length > FIRST && <button className="pa-all" type="button" onClick={() => setShowAll(!showAll)}>{showAll ? say('less') : say('all', songs.length)}</button>}
         </div>
-        {popular.length === 0 ? <p className="empty">{tracks.length ? onlyAiText : t('catalogEmpty')}</p> : (
-          <table>
-            <thead><tr><th>{t('title')}</th><th className="col-album">{t('album')}</th><th>{t('duration')}</th><th /></tr></thead>
-            <tbody>{popular.map((song) => (
-              <tr key={song.id} {...dragProps(song)} className={`row ${current.id === song.id ? 'playing' : ''} ${dimTitle(song) ? 'is-dimmed' : ''}`} title={dimTitle(song)} onClick={() => play(song, popular)}>
-                <td><TrackTitle song={song} active={current.id === song.id} playing={playing} showArtist={false} /></td>
-                <td className="col-album"><AlbumCell song={song} /></td>
-                <td>{fmt(song.duration_sec)}</td>
-                <td><FavoriteButton song={song} /><TrackMenu song={song} /></td>
-              </tr>
-            ))}</tbody>
-          </table>
-        )}
+        {songs.length > 0
+          ? <SongTable songs={showAll ? songs : songs.slice(0, FIRST)} showArtist={false} />
+          : <p className="empty">{all.length ? onlyAiText : t('catalogEmpty')}</p>}
       </section>
-      <section className="search-section">
-        <h2>{t('discography')}</h2>
-        {discography.length === 0 ? <p className="empty">{t('catalogEmpty')}</p> : (
-          <div className="entity-grid">
-            {discography.map((album) => (
+      {albums.length > 0 && (
+        <section className="search-section pp-more">
+          <h2>{t('discography')}</h2>
+          <div className="pp-cards">
+            {albums.map((album) => (
               <AlbumLink key={album.id} id={album.id}>
-                <span className="entity-card glass">
-                  <Cover color="violet" size="big" image={album.cover_url} />
-                  <strong>{album.title}</strong><small>{artist.name} · {fmt(album.duration_sec)}</small>
-                </span>
+                <PlaylistArt color="violet" covers={coverOf(album, songs.filter((song) => song.album_id === album.id))} />
+                <strong>{album.title}</strong><small>{fmt(album.duration_sec)}</small>
               </AlbumLink>
             ))}
           </div>
-        )}
-      </section>
-    </>
+        </section>
+      )}
+    </div>
   )
 }
