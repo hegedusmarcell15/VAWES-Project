@@ -1,0 +1,15 @@
+{
+  "name": "vawes-desktop",
+  "private": true,
+  "version": "2.2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tauri dev",
+    "site": "node scripts/build-site.js",
+    "build": "tauri build",
+    "release": "node scripts/make-release.js"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
+  }
+}

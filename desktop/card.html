@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="hu">
+<meta charset="utf-8">
+<title>VAWES</title>
+<style>
+  * { box-sizing: border-box; margin: 0 }
+  html, body { height: 100%; overflow: hidden; background: transparent }
+  body { padding: 8px; font: 14px/1.35 "Segoe UI Variable Text", "Segoe UI", sans-serif; color: #fff }
+  #card {
+    display: flex; align-items: center; gap: 14px; height: 100%; padding: 12px;
+    border: 1px solid rgba(255, 255, 255, .16); border-radius: 18px;
+    background: rgba(18, 26, 32, .92); opacity: 0;
+  }
+  #card.on { animation: card 2.8s cubic-bezier(.22, 1, .36, 1) both }
+  @keyframes card {
+    0% { opacity: 0; transform: translateX(24px) }
+    10%, 88% { opacity: 1; transform: none }
+    100% { opacity: 0 }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    @keyframes card { 0%, 90% { opacity: 1 } 100% { opacity: 0 } }
+  }
+  img { width: 64px; height: 64px; flex: none; border-radius: 11px; object-fit: cover; background: #2f4650 }
+  div > div { flex: 1; min-width: 0 }
+  b, span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  b { font-size: 15.5px; font-weight: 600 }
+  span { color: #b9c8ce }
+  #bar { height: 5px; margin-top: 7px; border-radius: 3px; background: rgba(255, 255, 255, .18); overflow: hidden }
+  #bar i { display: block; height: 100%; border-radius: 3px; background: #8fdcec }
+  [hidden] { display: none !important }
+</style>
+<div id="card"><img alt=""><div><b></b><span></span><p id="bar" hidden><i></i></p></div></div>
+<script>
+  const card = document.getElementById('card')
+  const [picture, title, text, bar] = ['img', 'b', 'span', '#bar'].map((name) => card.querySelector(name))
+
+  const LOGO = '/favicon-512x512.png'
+  // The internet may be gone, or the picture deleted.
+  picture.onerror = () => { if (!picture.src.endsWith(LOGO)) picture.src = LOGO }
+
+  // Called by the app (src-tauri/src/card.rs).
+  function show(song) {
+    if (!song) return
+    title.textContent = song.title
+    text.textContent = song.text
+    picture.src = song.cover ?? LOGO
+    bar.hidden = song.volume == null
+    bar.firstElementChild.style.width = `${(song.volume ?? 0) * 100}%`
+    // Start the animation from the beginning.
+    card.classList.remove('on')
+    void card.offsetWidth
+    card.classList.add('on')
+  }
+</script>
+</html>

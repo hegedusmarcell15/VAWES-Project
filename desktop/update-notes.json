@@ -1,0 +1,80 @@
+{
+  "version": "2.2.0",
+  "title": {
+    "hu": "VAWES 2.2",
+    "en": "VAWES 2.2",
+    "zh": "VAWES 2.2"
+  },
+  "intro": {
+    "hu": "Zene játék közben, a játék elhagyása nélkül.",
+    "en": "Music while you play, without leaving the game.",
+    "zh": "边玩边听，无需离开游戏。"
+  },
+  "features": [
+    {
+      "icon": "settings",
+      "title": {
+        "hu": "Játék mód",
+        "en": "Game mode",
+        "zh": "游戏模式"
+      },
+      "text": {
+        "hu": "Gyorsbillentyűk, amelyek játék közben is működnek, és egy kis dalkártya a sarokban.",
+        "en": "Shortcuts that work inside games, and a small song card in the corner.",
+        "zh": "游戏中也能使用的快捷键，以及角落里的小歌曲卡片。"
+      }
+    },
+    {
+      "icon": "volume",
+      "title": {
+        "hu": "Halkítás, ha valaki beszél",
+        "en": "Quieter when someone talks",
+        "zh": "有人说话时降低音量"
+      },
+      "text": {
+        "hu": "Lejjebb veszi a zenét, amíg a Discordon vagy a TeamSpeaken beszélnek.",
+        "en": "Turns the music down while people talk on Discord or TeamSpeak.",
+        "zh": "有人在 Discord 或 TeamSpeak 上说话时自动降低音乐音量。"
+      }
+    },
+    {
+      "icon": "queue",
+      "title": {
+        "hu": "Lista minden játékhoz",
+        "en": "A playlist for each game",
+        "zh": "每个游戏的歌单"
+      },
+      "text": {
+        "hu": "Megnyitod a játékot, és indul a hozzá választott lista.",
+        "en": "Open a game and the playlist you chose for it starts.",
+        "zh": "打开游戏，就会播放你为它选择的歌单。"
+      }
+    },
+    {
+      "icon": "users",
+      "title": {
+        "hu": "Csatlakozás Discordról",
+        "en": "Join from Discord",
+        "zh": "从 Discord 加入"
+      },
+      "text": {
+        "hu": "A barátaid egy gombbal veled hallgathatják a zenét.",
+        "en": "Friends can listen along with you with one button.",
+        "zh": "好友点一下按钮就能和你一起听。"
+      }
+    },
+    {
+      "icon": "download",
+      "title": {
+        "hu": "Frissítés a beállításokban",
+        "en": "Updates in settings",
+        "zh": "在设置中更新"
+      },
+      "text": {
+        "hu": "Bármikor megnézheted, van-e új verzió, és telepítheted is.",
+        "en": "Check for a new version and install it whenever you like.",
+        "zh": "随时检查并安装新版本。"
+      }
+    }
+  ]
+}

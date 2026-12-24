@@ -1,0 +1,39 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "VAWES",
+  "mainBinaryName": "vawes-desktop",
+  "identifier": "app.vawes.desktop",
+  "version": "../package.json",
+  "build": {
+    "beforeBuildCommand": "npm run site",
+    "beforeDevCommand": "npm run site",
+    "frontendDist": "../site"
+  },
+  "app": {
+    "windows": []
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "VAWES",
+    "copyright": "© 2026 VAWES",
+    "shortDescription": "VAWES",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "createUpdaterArtifacts": true,
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Hungarian", "English", "SimpChinese"],
+        "installerIcon": "icons/icon.ico"
+      }
+    }
+  },
+  "plugins": {
+    "deep-link": { "desktop": { "schemes": ["vawes"] } },
+    "updater": {
+      "endpoints": ["https://api.vawes.app/api/desktop/latest.json"],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDg0RkU0MjFFOTA0RTY3OTMKUldTVFowNlFIa0wraEtWbHR1eTUzajB3REx5djRCZWR4OGpiNHNESExxcWl0TVJiQnpDMXZjNkYK",
+      "windows": { "installMode": "passive" }
+    }
+  }
+}
