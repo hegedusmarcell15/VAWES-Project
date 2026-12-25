@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { findArtist, songsOfArtist } from '../artists.js'
 import { useCatalog } from '../CatalogContext.jsx'
 import { fmt, totalMinutes } from '../catalogUtils.js'
 import AddToPlaylistButton from '../components/AddToPlaylistButton.jsx'
@@ -35,9 +36,9 @@ function ArtistPage({ id }) {
   const { t } = useLanguage()
   const say = useText(TEXT)
   const [showAll, setShowAll] = useState(false)
-  const artist = catalog.artists.find((item) => String(item.id) === String(id))
+  const artist = useMemo(() => findArtist(catalog, id), [catalog, id])
   const all = useMemo(() => (artist
-    ? newestFirst(catalog.songs.filter((song) => String(song.artist_id) === String(artist.id) || song.artist === artist.name))
+    ? newestFirst(songsOfArtist(catalog.songs, artist))
     : []), [artist, catalog.songs])
 
   if (status === 'loading') return <CatalogSkeleton rows={8} />
@@ -63,7 +64,7 @@ function ArtistPage({ id }) {
           {songs.length > FIRST && <button className="pa-all" type="button" onClick={() => setShowAll(!showAll)}>{showAll ? say('less') : say('all', songs.length)}</button>}
         </div>
         {songs.length > 0
-          ? <SongTable songs={showAll ? songs : songs.slice(0, FIRST)} showArtist={false} />
+          ? <SongTable songs={showAll ? songs : songs.slice(0, FIRST)} showArtist={songs.some((song) => song.artist !== artist.name)} />
           : <p className="empty">{all.length ? onlyAiText : t('catalogEmpty')}</p>}
       </section>
       {albums.length > 0 && (

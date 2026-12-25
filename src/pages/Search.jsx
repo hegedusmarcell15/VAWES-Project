@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { apiGet } from '../api/client.js'
+import { songsOfArtist } from '../artists.js'
 import { useCatalog } from '../CatalogContext.jsx'
 import { norm } from '../catalogUtils.js'
 import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
@@ -114,7 +115,7 @@ export default function Search() {
     const has = (value) => norm(value ?? '').includes(query)
     return {
       songs: searchSongs(withoutAi(catalog.songs), text, 100),
-      artists: catalog.artists.filter((artist) => has(artist.name)).slice(0, CARDS),
+      artists: catalog.singleArtists.filter((artist) => has(artist.name)).slice(0, CARDS),
       albums: catalog.albums.filter((album) => has(album.title) || has(album.artist)).slice(0, CARDS),
       playlists: catalog.playlists.filter((playlist) => has(playlist.name)).slice(0, CARDS),
     }
@@ -134,7 +135,7 @@ export default function Search() {
 
   const artistCard = (artist) => (
     <ArtistLink key={artist.id} id={artist.id}>
-      <PlaylistArt color="violet" covers={coverOf(artist, catalog.songs.filter((song) => song.artist === artist.name))} className="is-round" />
+      <PlaylistArt color="violet" covers={coverOf(artist, songsOfArtist(catalog.songs, artist))} className="is-round" />
       <strong>{artist.name}</strong>
     </ArtistLink>
   )
@@ -191,7 +192,7 @@ export default function Search() {
               </div>
             </section>
           )}
-          <Cards title={t('artistsGroup')} items={catalog.artists.slice(0, 12)}>{artistCard}</Cards>
+          <Cards title={t('artistsGroup')} items={catalog.singleArtists.slice(0, 12)}>{artistCard}</Cards>
           <Cards title={t('albumsGroup')} items={catalog.albums.slice(-12).reverse()}>{albumCard}</Cards>
           <Cards title={t('playlistsGroup')} items={catalog.playlists.slice(0, 12)}>{playlistCard}</Cards>
         </>

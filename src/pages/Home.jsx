@@ -7,7 +7,7 @@ import { useCatalog } from '../CatalogContext.jsx'
 import Cover, { resolveCoverSrc } from '../components/Cover.jsx'
 import FavoriteButton from '../components/FavoriteButton.jsx'
 import PlayingBars from '../components/PlayingBars.jsx'
-import { ArtistLink } from '../components/TrackLinks.jsx'
+import { ArtistLinks } from '../components/TrackLinks.jsx'
 import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import { useAuth } from '../AuthContext.jsx'
@@ -180,7 +180,7 @@ function DiscoverHome() {
                 <Cover color={playlist?.color ?? 'violet'} size="sm" image={song.cover_url} />
                 <span className="release-copy">
                   <strong><button className="text-button" type="button" onClick={() => play(song)}>{song.title}</button></strong>
-                  <small><ArtistLink id={song.artist_id}>{song.artist}</ArtistLink></small>
+                  <small><ArtistLinks artist={song.artist} /></small>
                 </span>
                 <span className="release-duration">{fmt(song.duration_sec)}</span>
                 <FavoriteButton song={song} />

@@ -1,9 +1,9 @@
 {
-  "version": "2.2.1",
+  "version": "2.2.2",
   "title": {
-    "hu": "VAWES 2.2.1",
-    "en": "VAWES 2.2.1",
-    "zh": "VAWES 2.2.1"
+    "hu": "VAWES 2.2.2",
+    "en": "VAWES 2.2.2",
+    "zh": "VAWES 2.2.2"
   },
   "intro": {
     "hu": "Hibajavítás.",
@@ -12,16 +12,16 @@
   },
   "features": [
     {
-      "icon": "volume",
+      "icon": "users",
       "title": {
-        "hu": "Halkítás, ha valaki beszél",
-        "en": "Quieter when someone talks",
-        "zh": "有人说话时降低音量"
+        "hu": "Minden előadó külön",
+        "en": "Every artist on their own",
+        "zh": "每位艺人单独显示"
       },
       "text": {
-        "hu": "Néhány gépen a zenét is beszédnek hallotta, ezért nem működött. Most már jól megkülönbözteti.",
-        "en": "On some computers it mistook the music for talking, so it didn’t work. Now it can tell them apart.",
-        "zh": "在部分电脑上会把音乐误认为说话声，因此无法正常工作，现在已修复。"
+        "hu": "A közös számoknál mindegyik névre külön kattinthatsz, és az előadó oldalán a vendégszereplései is ott vannak.",
+        "en": "On songs with guests you can click each name, and an artist’s page also shows the songs they are a guest on.",
+        "zh": "合作歌曲中的每位艺人都可以单独点击，艺人页面也会显示其客串的歌曲。"
       }
     }
   ]

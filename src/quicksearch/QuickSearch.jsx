@@ -90,7 +90,7 @@ function Palette({ onClose }) {
   const index = useMemo(() => buildIndex([
     ...catalog.songs.filter((song) => !isHidden(song))
       .map((song) => ({ kind: 'song', name: song.title, extra: `${song.artist} ${song.album ?? ''}`, item: song })),
-    ...catalog.artists.map((artist) => ({ kind: 'artist', name: artist.name, extra: '', item: artist })),
+    ...catalog.singleArtists.map((artist) => ({ kind: 'artist', name: artist.name, extra: '', item: artist })),
     ...catalog.albums.map((album) => ({ kind: 'album', name: album.title, extra: album.artist, item: album })),
     ...catalog.playlists.map((playlist) => ({ kind: 'playlist', name: playlistName(playlist.id), extra: '', item: playlist })),
     ...pages,

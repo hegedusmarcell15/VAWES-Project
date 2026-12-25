@@ -2,7 +2,7 @@ import { useCatalog } from '../CatalogContext.jsx'
 import AiLabel from '../smart/AiLabel.jsx'
 import Cover from './Cover.jsx'
 import PlayingBars from './PlayingBars.jsx'
-import { AlbumLink, ArtistLink } from './TrackLinks.jsx'
+import { AlbumLink, ArtistLinks } from './TrackLinks.jsx'
 
 // Title cell for song tables: cover art, title (with the animated bars while it
 // plays) and the artist underneath. Keeps every track list looking the same.
@@ -14,7 +14,7 @@ export default function TrackTitle({ song, active = false, playing = false, show
       <span className="cover-ring"><Cover color={playlist?.color ?? 'violet'} size="sm" image={song.cover_url} /></span>
       <span className="t">
         <span className="title-with-bars">{active && showBars && <PlayingBars active={playing} />}{song.title}<AiLabel song={song} /></span>
-        {showArtist && <small className="result-artist"><ArtistLink id={song.artist_id}>{song.artist}</ArtistLink></small>}
+        {showArtist && <small className="result-artist"><ArtistLinks artist={song.artist} /></small>}
       </span>
     </div>
   )

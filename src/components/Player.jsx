@@ -12,7 +12,7 @@ import SidePanelButton from '../sidepanel/SidePanelButton.jsx'
 import { isDesktop, showSidePanel, toggleSidePanel } from '../sidepanel/panelState.js'
 import '../sidepanel/sidepanel.css'
 import OffRecordButton from '../smart/OffRecordButton.jsx'
-import { AlbumLink, ArtistLink } from './TrackLinks.jsx'
+import { AlbumLink, ArtistLinks } from './TrackLinks.jsx'
 import SoundWave from './SoundWave.jsx'
 import MiniPlayer from './MiniPlayer.jsx'
 import { useText } from '../text.js'
@@ -146,7 +146,7 @@ export default function Player() {
           <div>
             <p>{current.title}</p>
             <p className="muted">
-              <ArtistLink id={current.artist_id}>{current.artist}</ArtistLink>
+              <ArtistLinks artist={current.artist} />
               {' · '}
               <AlbumLink id={current.album_id}>{current.album}</AlbumLink>
             </p>

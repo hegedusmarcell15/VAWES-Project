@@ -3,7 +3,7 @@ import { useLanguage } from '../LanguageContext.jsx'
 import { usePlayerState } from '../PlayerContext.jsx'
 import Cover from '../components/Cover.jsx'
 import FavoriteButton from '../components/FavoriteButton.jsx'
-import { AlbumLink, ArtistLink } from '../components/TrackLinks.jsx'
+import { AlbumLink, ArtistLinks } from '../components/TrackLinks.jsx'
 import UpNext, { WhyButton } from '../nowplaying/UpNext.jsx'
 import { upcomingOf } from '../player/queue.js'
 import FillQueue from '../smart/FillQueue.jsx'
@@ -22,7 +22,7 @@ export default function QueueTab() {
         <Cover size="sm" image={current.cover_url} />
         <div>
           <strong><AlbumLink id={current.album_id}>{current.title}</AlbumLink></strong>
-          <small><ArtistLink id={current.artist_id}>{current.artist}</ArtistLink></small>
+          <small><ArtistLinks artist={current.artist} /></small>
         </div>
         {reasons[String(current.id)] && <WhyButton song={current} />}
         <FavoriteButton song={current} />

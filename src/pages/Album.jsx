@@ -5,7 +5,7 @@ import AddToPlaylistButton from '../components/AddToPlaylistButton.jsx'
 import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
 import PlayButtons from '../components/PlayButtons.jsx'
 import SongTable from '../components/SongTable.jsx'
-import { AlbumLink, ArtistLink } from '../components/TrackLinks.jsx'
+import { AlbumLink, ArtistLinks } from '../components/TrackLinks.jsx'
 import { useLanguage } from '../LanguageContext.jsx'
 import { coverOf } from '../library/libraryUtils.js'
 import PlaylistArt from '../library/PlaylistArt.jsx'
@@ -41,7 +41,7 @@ export default function Album() {
         <div className="playlist-heading-copy">
           <h1 className="pp-title">{album.title}</h1>
           <p className="pp-meta">
-            <ArtistLink id={album.artist_id}>{artistName}</ArtistLink>
+            <ArtistLinks artist={artistName} />
             <span>{t('tracks', songs.length || album.tracks, Math.ceil(seconds / 60))}</span>
           </p>
           <div className="pp-actions"><PlayButtons songs={songs} /><AddToPlaylistButton songs={songs} /></div>

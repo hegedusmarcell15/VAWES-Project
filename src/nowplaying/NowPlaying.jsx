@@ -12,7 +12,7 @@ import Dropdown from '../components/Dropdown.jsx'
 import FavoriteButton from '../components/FavoriteButton.jsx'
 import Icon from '../components/Icon.jsx'
 import SoundWave from '../components/SoundWave.jsx'
-import { AlbumLink, ArtistLink } from '../components/TrackLinks.jsx'
+import { AlbumLink, ArtistLinks } from '../components/TrackLinks.jsx'
 import DevicesButton from '../devices/DevicesButton.jsx'
 import { useDevices } from '../devices/DevicesProvider.jsx'
 import { TEXT as DEVICE_TEXT } from '../devices/text.js'
@@ -224,7 +224,7 @@ export default function NowPlaying({ onClose, playStyle }) {
         <div className="np-name">
           <h2 id="np-title" className={current.title.length > 16 ? 'is-long' : ''}>{current.title}</h2>
           <p>
-            <ArtistLink id={current.artist_id}>{current.artist}</ArtistLink>
+            <ArtistLinks artist={current.artist} />
             {current.album && <span className="np-album"><AlbumLink id={current.album_id}>{current.album}</AlbumLink></span>}
           </p>
         </div>

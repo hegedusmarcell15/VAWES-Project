@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { apiGet } from '../api/client.js'
+import { artistNames, findArtist, songsOfArtist } from '../artists.js'
 import { useAuth } from '../AuthContext.jsx'
 import { shuffleSongs } from '../catalogUtils.js'
 import { useCatalog } from '../CatalogContext.jsx'
@@ -91,7 +92,7 @@ function SongItems({ target, onRun, onChoosePlaylist }) {
       </div>
       {!many && (song.artist_id || song.album_id) && (
         <div role="group">
-          {song.artist_id && <MenuItem icon="user" label={say('toArtist')} onClick={() => onRun(() => navigate(`/eloado/${encodeURIComponent(song.artist_id)}`))} />}
+          {song.artist_id && <MenuItem icon="user" label={say('toArtist')} onClick={() => onRun(() => navigate(`/eloado/${encodeURIComponent(artistNames(song.artist)[0])}`))} />}
           {song.album_id && <MenuItem icon="disc" label={say('toAlbum')} onClick={() => onRun(() => navigate(`/album/${encodeURIComponent(song.album_id)}`))} />}
         </div>
       )}
@@ -116,8 +117,10 @@ const PATHS = { album: 'album', artist: 'eloado', playlist: 'lista' }
 
 /** The menu of an album, an artist or a playlist. */
 function CollectionItems({ target, onRun }) {
-  const { kind, id } = target
+  const { kind } = target
   const { catalog } = useCatalog()
+  const artist = kind === 'artist' ? findArtist(catalog, target.id) : null
+  const id = String(artist?.id ?? target.id)
   const { user } = useAuth()
   const { prefs, isHidden } = usePrefs()
   const { t } = useLanguage()
@@ -128,7 +131,7 @@ function CollectionItems({ target, onRun }) {
   const [remote, setRemote] = useState(null)
 
   const same = (item) => String(item.id) === id
-  const local = catalog[`${kind}s`].find(same)
+  const local = artist ?? catalog[`${kind}s`].find(same)
   const known = Boolean(local)
 
   // Somebody else's public playlist isn't in the catalog.
@@ -142,7 +145,7 @@ function CollectionItems({ target, onRun }) {
   const item = local ?? remote
   let songs = []
   if (kind === 'album') songs = catalog.songs.filter((song) => String(song.album_id) === id)
-  if (kind === 'artist') songs = catalog.songs.filter((song) => String(song.artist_id) === id || (item && song.artist === item.name))
+  if (artist) songs = songsOfArtist(catalog.songs, artist)
   if (kind === 'playlist') {
     const byId = new Map(catalog.songs.map((song) => [String(song.id), song]))
     songs = (item?.song_ids ?? []).map((songId) => byId.get(String(songId))).filter(Boolean)
@@ -150,7 +153,7 @@ function CollectionItems({ target, onRun }) {
   const wanted = songs.filter((song) => !isHidden(song))
   const name = item?.title ?? item?.name ?? ''
   const path = `/${PATHS[kind]}/${encodeURIComponent(id)}`
-  const isOpen = decodeURIComponent(pathname) === `/${PATHS[kind]}/${id}`
+  const isOpen = [id, name].some((part) => decodeURIComponent(pathname) === `/${PATHS[kind]}/${part}`)
   const blocked = prefs.blockedArtists.includes(id)
   const less = prefs.lessArtists.includes(id)
 
@@ -183,7 +186,8 @@ function CollectionItems({ target, onRun }) {
         {!isOpen && <MenuItem icon="arrowRight" label={say('open')} onClick={() => onRun(() => navigate(path))} />}
         <MenuItem icon="external" label={t('copyLink')} onClick={() => onRun(copyLink)} />
       </div>
-      {kind === 'artist' && (
+      {/* Blocking needs an artist the server knows, not one who is only ever a guest. */}
+      {catalog.artists.includes(artist) && (
         <div role="group">
           <MenuItem icon="down" label={say(less ? 'usual' : 'less')} onClick={() => onRun(() => actions.setLessArtist(id, name, !less))} />
           <MenuItem icon={blocked ? 'eye' : 'eyeOff'} label={say(blocked ? 'allowArtist' : 'blockArtist')} onClick={() => onRun(() => actions.blockArtist(id, name, !blocked))} />

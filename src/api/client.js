@@ -1,6 +1,7 @@
 import { catalogStamp } from './catalogStamp.js'
+import { singleArtists } from '../artists.js'
 export const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')
-export const emptyCatalog = { artists: [], albums: [], songs: [], playlists: [] }
+export const emptyCatalog = { artists: [], singleArtists: [], albums: [], songs: [], playlists: [] }
 const pageSize = 100
 
 export class ApiError extends Error {
@@ -204,8 +205,10 @@ export async function loadCatalog(signal) {
       .map((song) => ({ ...song, is_ai: Boolean(song.is_ai) }))
     const artistIds = new Set(playableSongs.map((song) => String(song.artist_id ?? '')))
     const albumIds = new Set(playableSongs.map((song) => String(song.album_id ?? '')))
+    const heardArtists = artists.filter((artist) => artistIds.has(String(artist.id)))
     const catalog = {
-      artists: artists.filter((artist) => artistIds.has(String(artist.id))),
+      artists: heardArtists,
+      singleArtists: singleArtists(heardArtists),
       albums: albums.filter((album) => albumIds.has(String(album.id))),
       songs: playableSongs,
       playlists,
