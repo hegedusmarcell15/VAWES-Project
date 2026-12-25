@@ -1,4 +1,5 @@
 import { catalogStamp } from './catalogStamp.js'
+import { joinAlbums } from '../albums.js'
 import { singleArtists } from '../artists.js'
 export const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')
 export const emptyCatalog = { artists: [], singleArtists: [], albums: [], songs: [], playlists: [] }
@@ -209,8 +210,7 @@ export async function loadCatalog(signal) {
     const catalog = {
       artists: heardArtists,
       singleArtists: singleArtists(heardArtists),
-      albums: albums.filter((album) => albumIds.has(String(album.id))),
-      songs: playableSongs,
+      ...joinAlbums(albums.filter((album) => albumIds.has(String(album.id))), playableSongs),
       playlists,
     }
     return { catalog, source: 'api', error: null }

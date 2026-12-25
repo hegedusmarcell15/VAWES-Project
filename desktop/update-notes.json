@@ -1,9 +1,9 @@
 {
-  "version": "2.2.2",
+  "version": "2.2.3",
   "title": {
-    "hu": "VAWES 2.2.2",
-    "en": "VAWES 2.2.2",
-    "zh": "VAWES 2.2.2"
+    "hu": "VAWES 2.2.3",
+    "en": "VAWES 2.2.3",
+    "zh": "VAWES 2.2.3"
   },
   "intro": {
     "hu": "Hibajavítás.",
@@ -12,16 +12,16 @@
   },
   "features": [
     {
-      "icon": "users",
+      "icon": "disc",
       "title": {
-        "hu": "Minden előadó külön",
-        "en": "Every artist on their own",
-        "zh": "每位艺人单独显示"
+        "hu": "Egyben vannak az albumok",
+        "en": "Albums are whole again",
+        "zh": "专辑不再分散"
       },
       "text": {
-        "hu": "A közös számoknál mindegyik névre külön kattinthatsz, és az előadó oldalán a vendégszereplései is ott vannak.",
-        "en": "On songs with guests you can click each name, and an artist’s page also shows the songs they are a guest on.",
-        "zh": "合作歌曲中的每位艺人都可以单独点击，艺人页面也会显示其客串的歌曲。"
+        "hu": "A vendégek miatt szétesett albumok most egy oldalon vannak, minden számukkal.",
+        "en": "Albums that were split up by their guest artists are now on one page, with all their songs.",
+        "zh": "因客串艺人而被拆分的专辑，现在合并到同一页面，包含全部歌曲。"
       }
     }
   ]

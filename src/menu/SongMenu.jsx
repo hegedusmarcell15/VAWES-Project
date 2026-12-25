@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { findAlbum } from '../albums.js'
 import { apiGet } from '../api/client.js'
 import { artistNames, findArtist, songsOfArtist } from '../artists.js'
 import { useAuth } from '../AuthContext.jsx'
@@ -120,7 +121,8 @@ function CollectionItems({ target, onRun }) {
   const { kind } = target
   const { catalog } = useCatalog()
   const artist = kind === 'artist' ? findArtist(catalog, target.id) : null
-  const id = String(artist?.id ?? target.id)
+  const album = kind === 'album' ? findAlbum(catalog, target.id) : null
+  const id = String(artist?.id ?? album?.id ?? target.id)
   const { user } = useAuth()
   const { prefs, isHidden } = usePrefs()
   const { t } = useLanguage()
@@ -153,7 +155,7 @@ function CollectionItems({ target, onRun }) {
   const wanted = songs.filter((song) => !isHidden(song))
   const name = item?.title ?? item?.name ?? ''
   const path = `/${PATHS[kind]}/${encodeURIComponent(id)}`
-  const isOpen = [id, name].some((part) => decodeURIComponent(pathname) === `/${PATHS[kind]}/${part}`)
+  const isOpen = [id, name, target.id].some((part) => decodeURIComponent(pathname) === `/${PATHS[kind]}/${part}`)
   const blocked = prefs.blockedArtists.includes(id)
   const less = prefs.lessArtists.includes(id)
 

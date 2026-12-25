@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
 import { useParams } from 'react-router-dom'
+import { albumsOfArtist, findAlbum } from '../albums.js'
+import { artistNames } from '../artists.js'
 import { useCatalog } from '../CatalogContext.jsx'
 import AddToPlaylistButton from '../components/AddToPlaylistButton.jsx'
 import CatalogSkeleton from '../components/CatalogSkeleton.jsx'
@@ -22,16 +24,16 @@ export default function Album() {
   const { withoutAi, onlyAiText } = useSongVisibility()
   const { t } = useLanguage()
   const say = useText(TEXT)
-  const album = catalog.albums.find((item) => String(item.id) === String(id))
-  const all = useMemo(() => catalog.songs.filter((song) => String(song.album_id) === String(id)), [id, catalog.songs])
+  const album = findAlbum(catalog, id)
+  const all = useMemo(() => catalog.songs.filter((song) => album && song.album_id === album.id), [album, catalog.songs])
   const songs = withoutAi(all)
 
   if (status === 'loading') return <CatalogSkeleton rows={7} />
   if (!album) return <p className="empty">{t(catalog.songs.length ? 'itemGone' : 'catalogEmpty')}</p>
 
-  const artist = catalog.artists.find((item) => String(item.id) === String(album.artist_id))
-  const artistName = artist?.name ?? album.artist
-  const others = catalog.albums.filter((item) => item.id !== album.id && String(item.artist_id) === String(album.artist_id)).slice(0, 6)
+  const artistName = album.artist
+  const mainArtist = artistNames(artistName)[0]
+  const others = albumsOfArtist(catalog.albums, mainArtist).filter((item) => item.id !== album.id).slice(0, 6)
   const seconds = songs.reduce((total, song) => total + song.duration_sec, 0) || album.duration_sec
 
   return (
@@ -41,7 +43,7 @@ export default function Album() {
         <div className="playlist-heading-copy">
           <h1 className="pp-title">{album.title}</h1>
           <p className="pp-meta">
-            <ArtistLinks artist={artistName} />
+            <span><ArtistLinks artist={artistName} /></span>
             <span>{t('tracks', songs.length || album.tracks, Math.ceil(seconds / 60))}</span>
           </p>
           <div className="pp-actions"><PlayButtons songs={songs} /><AddToPlaylistButton songs={songs} /></div>
@@ -52,7 +54,7 @@ export default function Album() {
         : <p className="empty">{all.length ? onlyAiText : t('catalogEmpty')}</p>}
       {others.length > 0 && (
         <section className="search-section pp-more">
-          <h2>{say('more', artistName)}</h2>
+          <h2>{say('more', mainArtist)}</h2>
           <div className="pp-cards">
             {others.map((item) => (
               <AlbumLink key={item.id} id={item.id}>

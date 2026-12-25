@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { albumsOfArtist } from '../albums.js'
 import { findArtist, songsOfArtist } from '../artists.js'
 import { useCatalog } from '../CatalogContext.jsx'
 import { fmt, totalMinutes } from '../catalogUtils.js'
@@ -45,7 +46,7 @@ function ArtistPage({ id }) {
   if (!artist) return <p className="empty">{t(catalog.songs.length ? 'itemGone' : 'catalogEmpty')}</p>
 
   const songs = withoutAi(all)
-  const albums = catalog.albums.filter((album) => String(album.artist_id) === String(artist.id))
+  const albums = albumsOfArtist(catalog.albums, artist.name)
 
   return (
     <div className="pp-page">
